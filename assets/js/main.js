@@ -83,7 +83,7 @@
       { k: ['process', 'how we work', 'how do you work', 'work', 'steps', 'start'], a: 'We work in six steps: Discover, Strategize, Design, Develop, Deploy and Improve. See <a href="index.html#process">How we work</a>.' },
       { k: ['price', 'pricing', 'cost', 'quote', 'budget', 'charge', 'fee', 'time', 'long', 'deadline'], a: 'Cost and timeline depend on the project, so we do not list fixed prices. Share your requirement on WhatsApp or the <a href="contact.html">contact form</a> and we will reply with an approach.' },
       { k: ['where', 'location', 'address', 'pune', 'office'], a: 'We are based in Pune, Maharashtra, India.' },
-      { k: ['phone', 'email', 'contact', 'reach', 'number'], a: 'Phone: <a href="tel:+917066100748">+91 7066100748</a>. Email: <a href="mailto:shrikantmaid9@gmail.com">shrikantmaid9@gmail.com</a>.' },
+      { k: ['phone', 'email', 'contact', 'reach', 'number'], a: 'Phone: <a href="tel:+917066100748">+91 7066100748</a>. Email: <a href="mailto:hello.shrikantai@gmail.com">hello.shrikantai@gmail.com</a>.' },
       { k: ['service', 'offer', 'do you', 'what'], a: 'We offer AI agents, voice AI, WhatsApp automation, CRM workflows, clinic software, custom web apps and API integration. See <a href="services.html">all services</a>.' }
     ];
     var CHIPS = ['Services', 'Clinic software', 'Pricing', 'How we work', 'Contact'];
