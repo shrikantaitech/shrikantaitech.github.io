@@ -1,0 +1,19 @@
+# ShrikantAI Innovation
+
+> ShrikantAI Innovation is an AI automation company based in Pune, Maharashtra, India. It builds AI agents, voice AI calling agents, WhatsApp AI automation, CRM and workflow automation, clinic management software, custom web applications and API integrations for businesses and clinics.
+
+Founder: Shrikant Maid, Founder & AI Solutions Architect.
+Contact: hello.shrikantai@gmail.com | +91 7066100748 | WhatsApp https://wa.me/917066100748
+
+## Key pages
+- [Home](https://shrikantaitech.github.io/): Overview, services, process and FAQ
+- [Services](https://shrikantaitech.github.io/services.html): The seven services, each with the business problem, what is built and the benefits
+- [Products](https://shrikantaitech.github.io/products.html): ShrikantAI DentalDesk, a dental clinic software initiative (in development, not yet released)
+- [About](https://shrikantaitech.github.io/about.html): Company background and approach
+- [Contact](https://shrikantaitech.github.io/contact.html): Project enquiries by WhatsApp, phone or email
+- [Founder card](https://shrikantaitech.github.io/card/): Shrikant Maid, contact card
+
+## Facts
+- Location: Pune, Maharashtra, India
+- Services: AI agents and business automation; voice AI calling agents; WhatsApp AI automation; CRM and workflow automation; healthcare and clinic management software; custom web application development; API integration and business consulting
+- Product status: ShrikantAI DentalDesk is in development and is not a finished release
