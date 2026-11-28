@@ -11,6 +11,9 @@ Contact: hello.shrikantai@gmail.com | +91 7066100748 | WhatsApp https://wa.me/91
 - [Services](https://shrikantaitech.github.io/services.html): The seven services, each with the business problem, what is built and the benefits
 - [Products](https://shrikantaitech.github.io/products.html): ShrikantAI DentalDesk, a dental clinic software initiative
 - [Recall Radar](https://shrikantaitech.github.io/dentaldesk/): Free working MVP of DentalDesk. Lists overdue dental patients, shows treatment value waiting, and opens WhatsApp reminders in English, Marathi or Hindi. Data stays in the user's browser
+- [Dental clinic software, Pune](https://shrikantaitech.github.io/dental-clinic-software-pune.html): Patient recall, reminders and enquiry tracking for dental clinics in Pune. Try the free Recall Radar tool today, or get a system built around your front desk.
+- [WhatsApp automation for clinics](https://shrikantaitech.github.io/whatsapp-automation-for-clinics-pune.html): WhatsApp enquiry replies, appointment reminders and follow-ups for clinics in Pune, in English, Marathi and Hindi. Start with a free 30-minute enquiry audit.
+- [Voice AI for clinics](https://shrikantaitech.github.io/voice-ai-receptionist-for-clinics.html): A voice AI agent that answers clinic calls, collects the caller's details and passes them to your team. Built for clinics in Pune. Free 30-minute enquiry audit.
 - [About](https://shrikantaitech.github.io/about.html): Company background and approach
 - [Contact](https://shrikantaitech.github.io/contact.html): Project enquiries by WhatsApp, phone or email
 - [Founder card](https://shrikantaitech.github.io/card/): Shrikant Maid, contact card
