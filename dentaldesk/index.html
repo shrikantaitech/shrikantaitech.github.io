@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DentalDesk Recall Radar | Free Patient Recall Tool for Dental Clinics</title>
+<meta name="description" content="DentalDesk Recall Radar is a free working tool from ShrikantAI Innovation, Pune. See which dental patients are overdue, how much treatment value is waiting, and send a one-tap WhatsApp reminder in English, Marathi or Hindi.">
+<link rel="canonical" href="https://shrikantaitech.github.io/dentaldesk/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ShrikantAI Innovation">
+<meta property="og:title" content="DentalDesk Recall Radar | Free Patient Recall Tool for Dental Clinics">
+<meta property="og:description" content="Find overdue dental patients, see the treatment value waiting, and remind them on WhatsApp in English, Marathi or Hindi. Data stays in your browser.">
+<meta property="og:url" content="https://shrikantaitech.github.io/dentaldesk/">
+<meta property="og:image" content="https://shrikantaitech.github.io/assets/og-image.png">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="ShrikantAI Innovation">
+<meta name="theme-color" content="#F6F5F1">
+<link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../assets/favicon-48.png" type="image/png" sizes="48x48"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="app.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DentalDesk Recall Radar","applicationCategory":"BusinessApplication","operatingSystem":"Any modern web browser","description":"A free patient recall tool for dental clinics. Shows overdue patients, treatment value waiting, and opens WhatsApp reminders in English, Marathi or Hindi. Data is stored only in the user's browser.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"url":"https://shrikantaitech.github.io/dentaldesk/","creator":{"@type":"Organization","name":"ShrikantAI Innovation","url":"https://shrikantaitech.github.io/"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="wrap">
+<a class="logo" href="../" aria-label="ShrikantAI Innovation home"><img src="../assets/logo-mark.png" alt="" width="40" height="40">Shrikant<span>AI</span></a>
+<button class="toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+<ul class="menu" id="menu"><li><a href="../">Home</a></li><li><a href="../services.html">Services</a></li><li><a href="../products.html" aria-current="page">Products</a></li><li><a href="../about.html">About</a></li><li><a href="../contact.html">Contact</a></li><li><a class="btn accent" href="../contact.html">Let's talk</a></li></ul>
+</div></header>
+
+<main id="main">
+<section class="dd-head"><div class="wrap">
+<span class="status avail">Working MVP &middot; free to use</span>
+<h1>Recall Radar</h1>
+<p class="lead">Your patients who are overdue for a visit, ranked by how much treatment is waiting, with a WhatsApp reminder ready in English, Marathi or Hindi. One tap each.</p>
+<p class="dd-privacy"><strong>Private by design.</strong> Everything you enter is saved only in this browser on this device. Nothing is uploaded. Enter name, phone and visit dates only, no clinical details.</p>
+</div></section>
+
+<div class="wrap dd-app">
+<p class="dd-warn" id="storage-warn" hidden>Your browser is blocking storage, so data will be lost when you close this page. Use "Download backup" before leaving.</p>
+
+<section aria-label="Summary" class="dd-stats" id="stats"></section>
+
+<section class="dd-bar" aria-label="Clinic settings and actions">
+<div class="field dd-clinic"><label for="clinic">Clinic name (used in messages)</label><input id="clinic" type="text" maxlength="60" autocomplete="organization" placeholder="e.g. Smile Dental Care, Kothrud"></div>
+<div class="dd-actions">
+<button class="btn accent" type="button" id="add">Add patient</button>
+<button class="btn" type="button" id="next">Remind next in queue</button>
+</div>
+</section>
+
+<div class="dd-tabs" role="tablist" aria-label="Patient lists" id="tabs"></div>
+<div id="list" role="tabpanel" aria-live="polite"></div>
+
+<section class="dd-tools" aria-label="Data tools">
+<h2>Your data</h2>
+<div class="btn-row" style="margin-top:0">
+<button class="btn ghost" type="button" id="sample">Load sample patients</button>
+<button class="btn ghost" type="button" id="csv">Download CSV</button>
+<button class="btn ghost" type="button" id="backup">Download backup</button>
+<label class="btn ghost" for="restore" tabindex="0" id="restore-label">Restore backup</label>
+<input type="file" id="restore" accept="application/json,.json" hidden>
+<button class="btn ghost dd-danger" type="button" id="clear">Delete all data</button>
+</div>
+<p class="muted" style="margin-top:1rem;font-size:.92rem">Clearing your browser data removes patients saved here, so download a backup now and then. A backup file lets you move to another computer.</p>
+</section>
+
+<section class="dd-how" aria-labelledby="how-h">
+<h2 id="how-h">How it works</h2>
+<ol>
+<li><strong>Add patients</strong> with their last visit date and treatment. The recall gap is set for you (for example 6 months for a check-up, 1 month for braces) and you can change it.</li>
+<li><strong>Radar</strong> shows who is overdue and the treatment value waiting for those patients.</li>
+<li><strong>One tap</strong> opens WhatsApp with a polite message already written in the patient's language. The patient then moves to "Awaiting reply" for 7 days.</li>
+<li><strong>Visited</strong> resets the clock when the patient comes in.</li>
+</ol>
+<div class="dd-cta"><p>Want reminders to go out automatically, linked to your own patient records and booking calendar? That is the full DentalDesk build.</p><a class="btn accent" href="../contact.html?service=Healthcare%20%26%20Clinic%20Management%20Software">Discuss automatic reminders for my clinic</a></div>
+</section>
+</div>
+
+<dialog id="pdlg" aria-labelledby="pdlg-title">
+<form id="pform" novalidate>
+<h2 id="pdlg-title" style="font-size:1.8rem">Add patient</h2>
+<div class="dd-grid">
+<div class="field"><label for="f-name">Patient name</label><input id="f-name" name="name" type="text" maxlength="80" autocomplete="off" required><span class="err" data-for="name"></span></div>
+<div class="field"><label for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="10-digit mobile" autocomplete="off" required><span class="err" data-for="phone"></span></div>
+<div class="field"><label for="f-treat">Last treatment</label><select id="f-treat" name="treatment"></select></div>
+<div class="field"><label for="f-last">Last visit date</label><input id="f-last" name="lastVisit" type="date" required><span class="err" data-for="lastVisit"></span></div>
+<div class="field"><label for="f-months">Recall after (months)</label><input id="f-months" name="months" type="number" min="1" max="36" step="1" required><span class="err" data-for="months"></span></div>
+<div class="field"><label for="f-value">Pending treatment value (&#8377;, optional)</label><input id="f-value" name="value" type="number" min="0" max="10000000" step="100" inputmode="numeric"><span class="err" data-for="value"></span></div>
+<div class="field"><label for="f-lang">Message language</label><select id="f-lang" name="lang"><option value="en">English</option><option value="mr">&#2350;&#2352;&#2366;&#2336;&#2368; (Marathi)</option><option value="hi">&#2361;&#2367;&#2306;&#2342;&#2368; (Hindi)</option></select></div>
+</div>
+<div class="btn-row"><button class="btn accent" type="submit">Save patient</button><button class="btn ghost" type="button" id="pcancel">Cancel</button></div>
+</form>
+</dialog>
+</main>
+
+<footer><div class="wrap">
+<div class="fgrid">
+<div><a class="logo" href="../" style="color:#F6F5F1"><img src="../assets/logo-mark.png" alt="" width="40" height="40">Shrikant<span style="color:#9db3f5">AI</span></a>
+<p style="margin-top:1rem;max-width:34ch">ShrikantAI Innovation is a Pune-based technology initiative building practical AI solutions, automation and custom software.</p></div>
+<nav aria-label="Footer pages"><h2>Pages</h2><ul>
+<li><a href="../">Home</a></li><li><a href="../services.html">Services</a></li><li><a href="../products.html">Products</a></li><li><a href="../about.html">About</a></li><li><a href="../contact.html">Contact</a></li><li><a href="../privacy.html">Privacy</a></li></ul></nav>
+<div><h2>Contact</h2><ul>
+<li><a href="tel:+917066100748">+91 7066100748</a></li>
+<li><a href="mailto:hello.shrikantai@gmail.com">hello.shrikantai@gmail.com</a></li>
+<li><a href="https://www.linkedin.com/company/shrikantaiinnovationpune/" target="_blank" rel="noopener">LinkedIn</a></li>
+<li>Pune, Maharashtra, India</li></ul></div>
+</div>
+<div class="copy"><span>&copy; <span data-year>2026</span> ShrikantAI Innovation. All rights reserved.</span><a href="../privacy.html">Privacy</a></div>
+</div></footer>
+<script src="../assets/js/main.js" defer></script>
+<script src="app.js" defer></script>
+</body></html>

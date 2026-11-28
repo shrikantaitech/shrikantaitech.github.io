@@ -1,0 +1,395 @@
+(function () {
+  'use strict';
+
+  var KEY = 'sai_dd_recall_v1';
+  var RECENT_DAYS = 7;
+  var SOON_DAYS = 30;
+
+  var TREATMENTS = {
+    checkup:    { label: 'Check-up & cleaning',        months: 6,
+                  en: 'dental check-up and cleaning', mr: 'दंत तपासणी व स्वच्छता', hi: 'दंत जांच और सफाई' },
+    ortho:      { label: 'Braces / aligners',          months: 1,
+                  en: 'braces adjustment visit',      mr: 'ब्रेसेस ॲडजस्टमेंट',     hi: 'ब्रेसेस एडजस्टमेंट' },
+    pending:    { label: 'Root canal / crown / filling in progress', months: 1,
+                  en: 'follow-up for your pending treatment', mr: 'बाकी उपचारासाठी पुढील भेट', hi: 'बाकी इलाज की अगली विज़िट' },
+    implant:    { label: 'Implant review',             months: 6,
+                  en: 'implant review',               mr: 'इम्प्लांट तपासणी',        hi: 'इम्प्लांट की जांच' },
+    extraction: { label: 'Extraction / surgery review', months: 1,
+                  en: 'post-procedure review',        mr: 'उपचारानंतरची तपासणी',     hi: 'इलाज के बाद की जांच' },
+    other:      { label: 'Other follow-up',            months: 6,
+                  en: 'follow-up visit',              mr: 'पुढील तपासणी',            hi: 'फॉलो-अप विज़िट' }
+  };
+
+  var TEMPLATES = {
+    en: function (n, c, r, d) {
+      return 'Hello ' + n + ', a gentle reminder from ' + (c || 'our clinic') + '.\nRegarding: ' + r + '.\nYour last visit was on ' + d + ', and it is now time for your next visit.\nPlease reply to this message and we will find a convenient slot. Thank you!';
+    },
+    mr: function (n, c, r, d) {
+      return 'नमस्कार ' + n + ', ' + (c || 'आमचे क्लिनिक') + ' कडून आठवण.\nविषय: ' + r + '.\nतुमची शेवटची भेट ' + d + ' रोजी होती. आता पुढील भेट घेण्याची वेळ झाली आहे.\nसोयीची वेळ ठरवण्यासाठी कृपया या मेसेजला उत्तर द्या. धन्यवाद!';
+    },
+    hi: function (n, c, r, d) {
+      return 'नमस्ते ' + n + ', ' + (c || 'हमारे क्लिनिक') + ' की ओर से याद दिलाना चाहते हैं।\nविषय: ' + r + '।\nआपकी पिछली विज़िट ' + d + ' को थी। अब अगली विज़िट का समय हो गया है।\nसुविधाजनक समय तय करने के लिए कृपया इस संदेश का उत्तर दें। धन्यवाद!';
+    }
+  };
+
+  var state = { clinic: '', patients: [], tab: 'call' };
+  var memoryOnly = false;
+  var editingId = null;
+
+  /* ---------- helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+
+  function h(tag, attrs, kids) {
+    var e = document.createElement(tag), k, v;
+    if (attrs) for (k in attrs) {
+      v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    (kids || []).forEach(function (c) {
+      if (c == null) return;
+      e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return e;
+  }
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function today() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function parse(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getMonth() === +m[2] - 1 ? d : null;
+  }
+  function addMonths(d, n) {
+    var t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    var last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(d.getDate(), last));
+    return t;
+  }
+  function daysBetween(a, b) {
+    return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+  }
+  function fmtDate(d) { return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function rupees(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function normPhone(raw) {
+    var d = String(raw || '').replace(/\D/g, '');
+    if (d.length === 10) return '91' + d;
+    if (d.length === 11 && d.charAt(0) === '0') return '91' + d.slice(1);
+    if (d.length >= 11 && d.length <= 15) return d;
+    return '';
+  }
+  function showPhone(p) { return p.length === 12 && p.slice(0, 2) === '91' ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; }
+
+  /* ---------- storage ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && Array.isArray(o.patients)) {
+          state.clinic = typeof o.clinic === 'string' ? o.clinic.slice(0, 60) : '';
+          state.patients = o.patients.map(sanitize).filter(Boolean);
+        }
+      }
+    } catch (e) { memoryOnly = true; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ clinic: state.clinic, patients: state.patients })); memoryOnly = false; }
+    catch (e) { memoryOnly = true; }
+    var w = $('storage-warn'); if (w) w.hidden = !memoryOnly;
+  }
+
+  function sanitize(p) {
+    if (!p || typeof p !== 'object') return null;
+    var name = String(p.name || '').trim().slice(0, 80);
+    var phone = normPhone(p.phone);
+    var last = parse(p.lastVisit);
+    var months = Math.round(Number(p.months));
+    if (!name || !phone || !last || !(months >= 1 && months <= 36)) return null;
+    var value = Math.max(0, Math.min(10000000, Math.round(Number(p.value) || 0)));
+    return {
+      id: String(p.id || uid()).slice(0, 40),
+      name: name, phone: phone,
+      treatment: TREATMENTS[p.treatment] ? p.treatment : 'other',
+      lastVisit: iso(last), months: months, value: value,
+      lang: TEMPLATES[p.lang] ? p.lang : 'en',
+      contacted: parse(p.contacted) ? p.contacted : ''
+    };
+  }
+
+  /* ---------- derived data ---------- */
+  function derive(p) {
+    var t = today(), due = addMonths(parse(p.lastVisit), p.months);
+    var left = daysBetween(t, due);
+    var recent = p.contacted && daysBetween(parse(p.contacted), t) < RECENT_DAYS;
+    var status = left < 0 ? (recent ? 'awaiting' : 'overdue') : (recent ? 'awaiting' : (left <= SOON_DAYS ? 'soon' : 'ok'));
+    var late = Math.max(0, -left);
+    return { p: p, due: due, left: left, late: late, status: status, score: Math.min(late, 180) + p.value / 500 };
+  }
+  function all() { return state.patients.map(derive); }
+
+  function message(p) {
+    var T = TREATMENTS[p.treatment], lang = p.lang;
+    return TEMPLATES[lang](p.name, state.clinic.trim(), T[lang], fmtDate(parse(p.lastVisit)));
+  }
+  function waUrl(p) { return 'https://wa.me/' + p.phone + '?text=' + encodeURIComponent(message(p)); }
+
+  /* ---------- actions ---------- */
+  function markContacted(id) {
+    state.patients.forEach(function (p) { if (p.id === id) p.contacted = iso(today()); });
+    save(); render();
+  }
+  function markVisited(id) {
+    state.patients.forEach(function (p) { if (p.id === id) { p.lastVisit = iso(today()); p.contacted = ''; } });
+    save(); render();
+  }
+  function remove(id) {
+    var p = state.patients.filter(function (x) { return x.id === id; })[0];
+    if (p && window.confirm('Delete ' + p.name + '?')) {
+      state.patients = state.patients.filter(function (x) { return x.id !== id; });
+      save(); render();
+    }
+  }
+
+  /* ---------- render ---------- */
+  var TABS = [
+    { id: 'call',     label: 'Call today',      test: function (d) { return d.status === 'overdue'; } },
+    { id: 'awaiting', label: 'Awaiting reply',  test: function (d) { return d.status === 'awaiting'; } },
+    { id: 'soon',     label: 'Due in 30 days',  test: function (d) { return d.status === 'soon'; } },
+    { id: 'all',      label: 'All patients',    test: function () { return true; } }
+  ];
+
+  function renderStats(list) {
+    var overdue = list.filter(function (d) { return d.late > 0; });
+    var money = overdue.reduce(function (s, d) { return s + d.p.value; }, 0);
+    var soon = list.filter(function (d) { return d.left >= 0 && d.left <= SOON_DAYS; }).length;
+    var wait = list.filter(function (d) { return d.status === 'awaiting'; }).length;
+    var box = $('stats'); box.textContent = '';
+    [['hot', overdue.length, 'Overdue patients'], ['money', rupees(money), 'Treatment value waiting'],
+     ['', soon, 'Due in next 30 days'], ['', wait, 'Awaiting reply']].forEach(function (s) {
+      box.appendChild(h('div', { class: 'dd-stat ' + s[0] }, [h('b', { text: String(s[1]) }), h('span', { text: s[2] })]));
+    });
+  }
+
+  function renderTabs(list) {
+    var box = $('tabs'); box.textContent = '';
+    TABS.forEach(function (t) {
+      var n = list.filter(t.test).length;
+      box.appendChild(h('button', {
+        class: 'dd-tab', type: 'button', role: 'tab', 'aria-selected': String(state.tab === t.id),
+        onclick: function () { state.tab = t.id; render(); }
+      }, [t.label, h('span', { class: 'n', text: String(n) })]));
+    });
+  }
+
+  function badge(d) {
+    var txt = { overdue: d.late + ' day' + (d.late === 1 ? '' : 's') + ' overdue', awaiting: 'Awaiting reply',
+                soon: 'Due in ' + d.left + ' day' + (d.left === 1 ? '' : 's'), ok: 'On track' }[d.status];
+    if (d.status === 'awaiting' && d.late > 0) txt = 'Awaiting reply · ' + d.late + 'd overdue';
+    return h('span', { class: 'dd-badge ' + d.status, text: txt });
+  }
+
+  function card(d) {
+    var p = d.p;
+    var prev = h('p', { class: 'dd-prev', text: message(p) });
+    var wa = h('a', { class: 'btn dd-wa', href: waUrl(p), target: '_blank', rel: 'noopener', text: 'WhatsApp reminder' });
+    wa.addEventListener('click', function () { setTimeout(function () { markContacted(p.id); }, 400); });
+    var sel = h('select', { 'aria-label': 'Message language for ' + p.name }, [
+      h('option', { value: 'en', text: 'English' }), h('option', { value: 'mr', text: 'मराठी' }), h('option', { value: 'hi', text: 'हिंदी' })]);
+    sel.value = p.lang;
+    sel.addEventListener('change', function () {
+      p.lang = sel.value; save(); prev.textContent = message(p); wa.setAttribute('href', waUrl(p));
+    });
+    var meta = TREATMENTS[p.treatment].label + ' · last visit ' + fmtDate(parse(p.lastVisit)) + ' · due ' + fmtDate(d.due);
+    return h('article', { class: 'dd-card' }, [
+      h('header', null, [h('div', null, [h('h3', { text: p.name }), h('p', { class: 'dd-meta', text: showPhone(p.phone) })]), badge(d)]),
+      h('p', { class: 'dd-meta', text: meta }),
+      p.value ? h('p', { class: 'dd-meta' }, ['Pending treatment: ', h('span', { class: 'dd-money', text: rupees(p.value) })]) : null,
+      h('div', { class: 'dd-row' }, [wa, sel]),
+      h('details', null, [h('summary', { text: 'Preview message' }), prev]),
+      h('div', { class: 'dd-row' }, [
+        h('a', { class: 'dd-link', href: 'tel:+' + p.phone, text: 'Call' }),
+        h('button', { class: 'dd-link', type: 'button', text: 'Visited today', onclick: function () { markVisited(p.id); } }),
+        h('button', { class: 'dd-link', type: 'button', text: 'Edit', onclick: function () { openDialog(p); } }),
+        h('button', { class: 'dd-link', type: 'button', text: 'Delete', onclick: function () { remove(p.id); } })
+      ])
+    ]);
+  }
+
+  function empty(total) {
+    if (total === 0) {
+      return h('div', { class: 'dd-empty' }, [
+        h('h3', { text: 'No patients yet' }),
+        h('p', { text: 'Add your first patient, or load a few sample patients to see how Recall Radar works.' }),
+        h('div', { class: 'btn-row', style: 'justify-content:center' }, [
+          h('button', { class: 'btn accent', type: 'button', text: 'Add patient', onclick: function () { openDialog(null); } }),
+          h('button', { class: 'btn ghost', type: 'button', text: 'Load sample patients', onclick: loadSample })])]);
+    }
+    var msg = { call: 'Nobody is overdue and waiting for a reminder. Good work.', awaiting: 'No reminders are waiting for a reply.',
+                soon: 'Nobody is due in the next 30 days.', all: '' }[state.tab];
+    return h('div', { class: 'dd-empty' }, [h('p', { text: msg })]);
+  }
+
+  function render() {
+    var list = all();
+    renderStats(list); renderTabs(list);
+    var tab = TABS.filter(function (t) { return t.id === state.tab; })[0];
+    var rows = list.filter(tab.test).sort(function (a, b) {
+      return state.tab === 'soon' ? a.left - b.left : b.score - a.score || a.left - b.left;
+    });
+    var box = $('list'); box.textContent = '';
+    if (!rows.length) { box.appendChild(empty(list.length)); return; }
+    var grid = h('div', { class: 'dd-list' });
+    rows.forEach(function (d) { grid.appendChild(card(d)); });
+    box.appendChild(grid);
+  }
+
+  /* ---------- dialog ---------- */
+  function fld() {
+    return { name: $('f-name'), phone: $('f-phone'), treatment: $('f-treat'), lastVisit: $('f-last'),
+             months: $('f-months'), value: $('f-value'), lang: $('f-lang') };
+  }
+  function setErr(name, msg) {
+    var s = document.querySelector('.err[data-for="' + name + '"]');
+    if (s) { s.textContent = msg || ''; s.parentNode.classList.toggle('invalid', !!msg); }
+  }
+  function openDialog(p) {
+    $('pform').reset(); var f = fld();
+    ['name', 'phone', 'lastVisit', 'months', 'value'].forEach(function (n) { setErr(n, ''); });
+    editingId = p ? p.id : null;
+    $('pdlg-title').textContent = p ? 'Edit patient' : 'Add patient';
+    if (p) {
+      f.name.value = p.name; f.phone.value = p.phone.length === 12 ? p.phone.slice(2) : p.phone;
+      f.treatment.value = p.treatment; f.lastVisit.value = p.lastVisit; f.months.value = p.months;
+      f.value.value = p.value || ''; f.lang.value = p.lang;
+    } else {
+      f.treatment.value = 'checkup'; f.months.value = TREATMENTS.checkup.months; f.lang.value = 'en';
+      f.lastVisit.value = iso(today());
+    }
+    f.lastVisit.max = iso(today());
+    if (typeof $('pdlg').showModal === 'function') $('pdlg').showModal(); else $('pdlg').setAttribute('open', '');
+    f.name.focus();
+  }
+  function closeDialog() { var d = $('pdlg'); if (d.close) d.close(); else d.removeAttribute('open'); }
+
+  function submitForm(e) {
+    e.preventDefault();
+    var f = fld(), ok = true;
+    var name = f.name.value.trim(), phone = normPhone(f.phone.value), last = parse(f.lastVisit.value);
+    var months = Math.round(Number(f.months.value)), value = f.value.value === '' ? 0 : Number(f.value.value);
+    setErr('name', name ? '' : 'Enter the patient name.'); if (!name) ok = false;
+    setErr('phone', phone ? '' : 'Enter a valid mobile number (10 digits).'); if (!phone) ok = false;
+    var lastMsg = !last ? 'Choose the last visit date.' : (last > today() ? 'Last visit cannot be in the future.' : '');
+    setErr('lastVisit', lastMsg); if (lastMsg) ok = false;
+    var mMsg = (months >= 1 && months <= 36) ? '' : 'Enter 1 to 36 months.';
+    setErr('months', mMsg); if (mMsg) ok = false;
+    var vMsg = (value >= 0 && value <= 10000000) ? '' : 'Enter an amount between 0 and 1,00,00,000.';
+    setErr('value', vMsg); if (vMsg) ok = false;
+    if (!ok) { var bad = $('pform').querySelector('.invalid input'); if (bad) bad.focus(); return; }
+    var rec = sanitize({ id: editingId || uid(), name: name, phone: phone, treatment: f.treatment.value, lastVisit: iso(last),
+                         months: months, value: value, lang: f.lang.value,
+                         contacted: editingId ? (state.patients.filter(function (x) { return x.id === editingId; })[0] || {}).contacted : '' });
+    if (editingId) state.patients = state.patients.map(function (x) { return x.id === editingId ? rec : x; });
+    else state.patients.push(rec);
+    save(); closeDialog(); render();
+  }
+
+  /* ---------- data tools ---------- */
+  function loadSample() {
+    var t = today();
+    function ago(days) { var d = new Date(t); d.setDate(d.getDate() - days); return iso(d); }
+    var S = [
+      ['Sample: Aarav K.', '9800000001', 'pending', 70, 1, 18000, 'en'],
+      ['Sample: Sneha P.', '9800000002', 'checkup', 250, 6, 3500, 'mr'],
+      ['Sample: Rohan D.', '9800000003', 'ortho', 62, 1, 6000, 'hi'],
+      ['Sample: Meera J.', '9800000004', 'implant', 220, 6, 0, 'en'],
+      ['Sample: Vikram S.', '9800000005', 'checkup', 165, 6, 2500, 'mr'],
+      ['Sample: Anita R.', '9800000006', 'extraction', 20, 1, 0, 'en'],
+      ['Sample: Kabir M.', '9800000007', 'checkup', 30, 6, 0, 'hi']
+    ];
+    S.forEach(function (s) {
+      var rec = sanitize({ id: uid(), name: s[0], phone: s[1], treatment: s[2], lastVisit: ago(s[3]), months: s[4], value: s[5], lang: s[6] });
+      if (rec) state.patients.push(rec);
+    });
+    if (!state.clinic) { state.clinic = 'Smile Dental Care'; $('clinic').value = state.clinic; }
+    save(); render();
+  }
+
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var a = h('a', { href: URL.createObjectURL(blob), download: name });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function csvCell(v) {
+    v = String(v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+    return '"' + v.replace(/"/g, '""') + '"';
+  }
+  function exportCsv() {
+    var rows = [['Name', 'Phone', 'Treatment', 'Last visit', 'Recall months', 'Next due', 'Status', 'Pending value (INR)', 'Last reminded']];
+    all().sort(function (a, b) { return b.score - a.score; }).forEach(function (d) {
+      rows.push([d.p.name, d.p.phone, TREATMENTS[d.p.treatment].label, d.p.lastVisit, d.p.months, iso(d.due), d.status, d.p.value, d.p.contacted]);
+    });
+    download('recall-radar-' + iso(today()) + '.csv', '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n'), 'text/csv;charset=utf-8');
+  }
+  function exportBackup() {
+    download('recall-radar-backup-' + iso(today()) + '.json', JSON.stringify({ app: 'recall-radar', version: 1, clinic: state.clinic, patients: state.patients }, null, 2), 'application/json');
+  }
+  function restoreBackup(file) {
+    if (!file) return;
+    if (file.size > 5e6) { window.alert('That file is too large to be a Recall Radar backup.'); return; }
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var o = JSON.parse(r.result);
+        if (!o || o.app !== 'recall-radar' || !Array.isArray(o.patients)) throw new Error('bad');
+        var pats = o.patients.map(sanitize).filter(Boolean);
+        if (!window.confirm('Replace current data with ' + pats.length + ' patients from this backup?')) return;
+        state.patients = pats; state.clinic = typeof o.clinic === 'string' ? o.clinic.slice(0, 60) : '';
+        $('clinic').value = state.clinic; save(); render();
+      } catch (e) { window.alert('This file is not a valid Recall Radar backup.'); }
+    };
+    r.readAsText(file);
+  }
+
+  function remindNext() {
+    var rows = all().filter(function (d) { return d.status === 'overdue'; }).sort(function (a, b) { return b.score - a.score; });
+    if (!rows.length) { window.alert('No overdue patients are waiting for a reminder.'); return; }
+    var p = rows[0].p;
+    window.open(waUrl(p), '_blank', 'noopener');
+    markContacted(p.id);
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    var sel = $('f-treat');
+    Object.keys(TREATMENTS).forEach(function (k) { sel.appendChild(h('option', { value: k, text: TREATMENTS[k].label })); });
+    sel.addEventListener('change', function () { $('f-months').value = TREATMENTS[sel.value].months; });
+    load();
+    var w = $('storage-warn'); if (w) w.hidden = !memoryOnly;
+    $('clinic').value = state.clinic;
+    $('clinic').addEventListener('input', function () { state.clinic = this.value.slice(0, 60); save(); render(); });
+    $('add').addEventListener('click', function () { openDialog(null); });
+    $('next').addEventListener('click', remindNext);
+    $('pform').addEventListener('submit', submitForm);
+    $('pcancel').addEventListener('click', closeDialog);
+    $('sample').addEventListener('click', loadSample);
+    $('csv').addEventListener('click', exportCsv);
+    $('backup').addEventListener('click', exportBackup);
+    $('restore').addEventListener('change', function () { restoreBackup(this.files[0]); this.value = ''; });
+    $('restore-label').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('restore').click(); } });
+    $('clear').addEventListener('click', function () {
+      if (state.patients.length && window.confirm('Delete all patients saved in this browser? This cannot be undone.')) { state.patients = []; save(); render(); }
+    });
+    render();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
