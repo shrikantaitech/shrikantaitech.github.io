@@ -20,7 +20,7 @@
 
   var SCRIPT = {
     en: [
-      ['ai', 'Hello, thank you for calling {C}. This is Asha, the clinic\'s virtual assistant. How can I help you today?'],
+      ['ai', 'Hello, thank you for calling {C}. This is Aditi, the clinic\'s virtual assistant. How can I help you today?'],
       ['caller', 'Hi, I have had a toothache since yesterday. Can I see the doctor this week?'],
       ['ai', 'I\'m sorry to hear that. I can\'t give medical advice, but I can book you with the doctor. May I have your name, please?'],
       ['caller', 'Rahul Patil.'],
@@ -31,7 +31,7 @@
       ['ai', 'Thank you for calling. Take care, Rahul!']
     ],
     hi: [
-      ['ai', 'नमस्ते, {C} में आपका स्वागत है। मैं आशा बोल रही हूँ, क्लिनिक की वर्चुअल असिस्टेंट। मैं आपकी क्या मदद कर सकती हूँ?'],
+      ['ai', 'नमस्ते, {C} में आपका स्वागत है। मैं अदिति बोल रही हूँ, क्लिनिक की वर्चुअल असिस्टेंट। मैं आपकी क्या मदद कर सकती हूँ?'],
       ['caller', 'नमस्ते, कल से मेरे दांत में दर्द है। क्या इस हफ्ते डॉक्टर से मिल सकता हूँ?'],
       ['ai', 'यह सुनकर दुख हुआ। मैं मेडिकल सलाह नहीं दे सकती, लेकिन डॉक्टर के साथ अपॉइंटमेंट बुक कर सकती हूँ। कृपया अपना नाम बताइए।'],
       ['caller', 'राहुल पाटिल।'],
@@ -42,7 +42,7 @@
       ['ai', 'कॉल करने के लिए धन्यवाद। अपना ध्यान रखिए राहुल जी!']
     ],
     mr: [
-      ['ai', 'नमस्कार, {C} मध्ये आपले स्वागत आहे. मी आशा बोलत आहे, क्लिनिकची व्हर्च्युअल असिस्टंट. मी तुम्हाला कशी मदत करू?'],
+      ['ai', 'नमस्कार, {C} मध्ये आपले स्वागत आहे. मी अदिती बोलत आहे, क्लिनिकची व्हर्च्युअल असिस्टंट. मी तुम्हाला कशी मदत करू?'],
       ['caller', 'नमस्कार, कालपासून माझा दात दुखतोय. या आठवड्यात डॉक्टरांना भेटता येईल का?'],
       ['ai', 'हे ऐकून वाईट वाटलं. मी वैद्यकीय सल्ला देऊ शकत नाही, पण डॉक्टरांची अपॉइंटमेंट बुक करू शकते. कृपया तुमचं नाव सांगा.'],
       ['caller', 'राहुल पाटील.'],
@@ -280,7 +280,7 @@
     var empty = logEl.querySelector('.dv-empty'); if (empty) empty.remove();
     Array.prototype.forEach.call(logEl.querySelectorAll('.now'), function (n) { n.classList.remove('now'); });
     var li = document.createElement('li'), who = document.createElement('small'), p = document.createElement('span');
-    li.className = 'dv-msg ' + role + ' now'; who.textContent = role === 'ai' ? 'Asha (AI)' : 'Caller'; p.textContent = text;
+    li.className = 'dv-msg ' + role + ' now'; who.textContent = role === 'ai' ? 'Aditi (AI)' : 'Caller'; p.textContent = text;
     if (/[\u0900-\u097F]/.test(text)) li.setAttribute('lang', lang === 'mr' ? 'mr' : 'hi');
     li.appendChild(who); li.appendChild(p); logEl.appendChild(li); logEl.scrollTop = logEl.scrollHeight;
   }
@@ -296,7 +296,7 @@
   }
   function idleConnected() {
     talking = false; listening = false; setState('connected');
-    setStatus('Connected · ask Asha a question or end the call');
+    setStatus('Connected · ask Aditi a question or end the call');
   }
 
   async function playCall() {
@@ -336,10 +336,10 @@
     setBusy(true);
     if (!connected) { connected = true; scripted = false; startTimer(); logEl.textContent = ''; }
     stopBtn.disabled = false;
-    speakerState('caller'); addMsg('caller', text); setStatus('Asha is listening…');
+    speakerState('caller'); addMsg('caller', text); setStatus('Aditi is listening…');
     await wait(canSpeak() ? 500 : 350); if (my !== runId) return;
     var reply = answerFor(forced || intentOf(text));
-    speakerState('ai'); addMsg('ai', reply); setStatus('Asha is speaking…');
+    speakerState('ai'); addMsg('ai', reply); setStatus('Aditi is speaking…');
     await say(reply, 'ai'); if (my !== runId) return;
     setBusy(false); stopBtn.disabled = false; idleConnected(); qEl.value = '';
   }
@@ -443,7 +443,7 @@
     miss = 0; speakerState(null); addMsg('caller', text);
     var r = liveReply(text);
     await wait(canSpeak() ? 300 : 200); if (my !== runId) return;
-    speakerState('ai'); addMsg('ai', r.text); setStatus('Asha is speaking…');
+    speakerState('ai'); addMsg('ai', r.text); setStatus('Aditi is speaking…');
     await say(r.text, 'ai'); if (my !== runId) return;
     speakerState(null);
     if (r.done) { finishCall(true); } else { listen(my); }
@@ -456,7 +456,7 @@
     lv = { step: 'reason', reason: '', name: '', slot: '', safety: false };
     setBusy(true); stopBtn.disabled = false; startTimer();
     var g = T(SCRIPT[lang][0][1]);
-    speakerState('ai'); addMsg('ai', g); setStatus('Asha is speaking…');
+    speakerState('ai'); addMsg('ai', g); setStatus('Aditi is speaking…');
     await say(g, 'ai'); if (my !== runId) return;
     speakerState(null); listen(my);
   }
@@ -516,7 +516,7 @@
     var rb = document.querySelector('meta[name=robots]'); if (rb) rb.setAttribute('content', 'noindex,nofollow');
     set('dv-tag', CLIENT.d ? 'Made for ' + CLIENT.d + ' \u00b7 turn your sound on' : 'Personal demo \u00b7 turn your sound on');
     set('dv-h1', 'Hear a voice AI agent answer ' + CLIENT.c + '\u2019s calls.');
-    set('dv-lead', 'Meet Asha. Press play and hear how she would take a call for ' + CLIENT.c + ', handle a patient in pain safely, book a slot and leave your team a clear summary. Choose English, Hindi or Marathi.');
+    set('dv-lead', 'Meet Aditi. Press play and hear how she would take a call for ' + CLIENT.c + ', handle a patient in pain safely, book a slot and leave your team a clear summary. Choose English, Hindi or Marathi.');
     set('dv-clinic', CLIENT.c + ' (personalised demo)');
     var sm = $('dv-sample'); if (sm) sm.hidden = false;
     var ct = $('calc-title'); if (ct) ct.textContent = 'What could missed calls be costing ' + CLIENT.c + '?';
