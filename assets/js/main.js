@@ -73,12 +73,13 @@
     var WA = 'https://wa.me/' + WA_NUMBER;
     var WA_HREF = sourceText() ? WA + '?text=' + encodeURIComponent('Hello ShrikantAI Innovation.\n\nSource: ' + sourceText()) : WA;
     var TOPICS = [
-      { k: ['audit'], a: 'We offer a free 30-minute enquiry audit for Pune clinics. You describe how patient enquiries reach you today, and within 24 hours we send a one-page note with the three biggest places enquiries are lost. <a href="contact.html?service=Free%20enquiry%20audit%20for%20clinics">Request the free audit</a>.' },
+      { k: ['audit'], a: 'We offer a free 30-minute enquiry audit for dermatology practices, multispeciality hospitals and NGOs in Pune. You describe how enquiries reach you today, and within 24 hours we send a one-page note with the three biggest places enquiries are lost. <a href="contact.html?service=Free%20enquiry%20audit">Request the free audit</a>.' },
+      { k: ['ngo', 'non-profit', 'nonprofit', 'charity', 'donor', 'volunteer'], a: 'We help NGOs handle donor, volunteer and beneficiary enquiries on WhatsApp and calls, with follow-ups so nobody is forgotten. A free enquiry audit is a good place to start: <a href="contact.html?service=Free%20enquiry%20audit">request it</a>.' },
       { k: ['ai agent', 'agent', 'automation', 'automate'], a: 'We build AI agents and automations around your own process, with clear rules for when a person takes over. See <a href="services.html#s1">AI Agents & Business Automation</a>.' },
       { k: ['voice', 'call', 'calling', 'missed'], a: 'Our voice and calling workflows answer, collect the caller\'s details and pass them to your team. See <a href="services.html#s2">Voice AI Calling Agents</a>.' },
       { k: ['whatsapp', 'message', 'chat'], a: 'We set up WhatsApp flows for enquiries, reminders and follow-ups, connected to your existing systems. See <a href="services.html#s3">WhatsApp AI Automation</a>.' },
       { k: ['crm', 'lead', 'workflow', 'pipeline'], a: 'We organise leads, stages and follow-ups in one workflow and automate the hand-offs. See <a href="services.html#s4">CRM & Workflow Automation</a>.' },
-      { k: ['clinic', 'dental', 'doctor', 'health', 'hospital', 'patient'], a: 'We build software around how a clinic works. ShrikantAI DentalDesk is a dental practice workflow solution currently in development. See <a href="products.html">our products</a>.' },
+      { k: ['clinic', 'dental', 'dermatolog', 'skin', 'doctor', 'health', 'hospital', 'patient'], a: 'We build software around how a clinic works. ShrikantAI DentalDesk is a dental practice workflow solution currently in development. See <a href="products.html">our products</a>.' },
       { k: ['web', 'website', 'app', 'application', 'custom'], a: 'We design and build custom web applications for your workflow. See <a href="services.html#s6">Custom Web Application Development</a>.' },
       { k: ['api', 'integration', 'integrate', 'consult'], a: 'We connect your tools through APIs and advise on which technology fits the problem. See <a href="services.html#s7">API Integration & Business Consulting</a>.' },
       { k: ['process', 'how we work', 'how do you work', 'work', 'steps', 'start'], a: 'We work in six steps: Discover, Strategize, Design, Develop, Deploy and Improve. See <a href="index.html#process">How we work</a>.' },
@@ -146,6 +147,7 @@
   if (!form) return;
   var status = document.getElementById('form-status');
   var pre = new URLSearchParams(location.search).get('service');
+  if (pre && /^Free enquiry audit/i.test(pre)) pre = 'Free enquiry audit'; // keeps older audit links working
   if (pre) { var sel = form.elements.service; Array.prototype.some.call(sel.options, function (o) { if (o.text === pre) { sel.value = o.value; return true; } }); }
   var rules = {
     name: function (v) { return v.length >= 2 ? '' : 'Enter your full name.'; },
