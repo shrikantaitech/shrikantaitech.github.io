@@ -32,7 +32,8 @@
     }
   };
 
-  var state = { clinic: '', patients: [], tab: 'call', recovered: [], log: [], q: '' };
+  var state = { clinic: '', patients: [], tab: 'call', recovered: [], log: [], q: '', bookings: [], visits: [] };
+  var saveListeners = [];
   var LOG_KINDS = { sent: 1, back: 1, visited: 1, added: 1 };
   var memoryOnly = false;
   var editingId = null;
@@ -96,9 +97,39 @@
     if (!x || typeof x !== 'object' || !LOG_KINDS[x.k] || !isFinite(Number(x.t))) return null;
     return { t: Number(x.t), k: x.k, n: String(x.n || '').slice(0, 80) };
   }
+  var BOOK_STATUS = { booked: 1, done: 1, cancelled: 1, noshow: 1 };
+  function cleanBooking(x) {
+    if (!x || typeof x !== 'object' || !parse(x.date)) return null;
+    return {
+      id: String(x.id || uid()).slice(0, 40),
+      patientId: String(x.patientId || '').slice(0, 40),
+      name: String(x.name || '').slice(0, 80),
+      phone: normPhone(x.phone) || '',
+      date: x.date, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time || '') ? x.time : '',
+      note: String(x.note || '').slice(0, 140),
+      status: BOOK_STATUS[x.status] ? x.status : 'booked',
+      createdAt: isFinite(Number(x.createdAt)) ? Number(x.createdAt) : Date.now()
+    };
+  }
+  function cleanVisit(x) {
+    if (!x || typeof x !== 'object' || !parse(x.date)) return null;
+    return {
+      id: String(x.id || uid()).slice(0, 40),
+      patientId: String(x.patientId || '').slice(0, 40),
+      date: x.date,
+      treatment: String(x.treatment || '').slice(0, 80),
+      note: String(x.note || '').slice(0, 200),
+      charge: Math.max(0, Math.min(10000000, Math.round(Number(x.charge) || 0))),
+      paid: Math.max(0, Math.min(10000000, Math.round(Number(x.paid) || 0))),
+      mode: ['cash', 'upi', 'card', 'other'].indexOf(x.mode) >= 0 ? x.mode : 'cash',
+      createdAt: isFinite(Number(x.createdAt)) ? Number(x.createdAt) : Date.now()
+    };
+  }
   function loadExtras(o) {
     state.recovered = Array.isArray(o.recovered) ? o.recovered.map(cleanRec).filter(Boolean).slice(-300) : [];
     state.log = Array.isArray(o.log) ? o.log.map(cleanLog).filter(Boolean).slice(-30) : [];
+    state.bookings = Array.isArray(o.bookings) ? o.bookings.map(cleanBooking).filter(Boolean).slice(-2000) : [];
+    state.visits = Array.isArray(o.visits) ? o.visits.map(cleanVisit).filter(Boolean).slice(-5000) : [];
   }
   function logEvent(k, n) { state.log.push({ t: Date.now(), k: k, n: String(n || '').slice(0, 80) }); state.log = state.log.slice(-30); }
 
@@ -179,9 +210,10 @@
   }
   function save() {
     ensureUhids();
-    try { localStorage.setItem(KEY, JSON.stringify({ clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log })); memoryOnly = false; }
+    try { localStorage.setItem(KEY, JSON.stringify({ clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log, bookings: state.bookings, visits: state.visits })); memoryOnly = false; }
     catch (e) { memoryOnly = true; }
     var w = $('storage-warn'); if (w) w.hidden = !memoryOnly;
+    saveListeners.forEach(function (f) { try { f(); } catch (e) {} });
   }
 
   function sanitize(p) {
@@ -505,7 +537,7 @@
     download('recall-radar-' + iso(today()) + '.csv', '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n'), 'text/csv;charset=utf-8');
   }
   function exportBackup() {
-    download('recall-radar-backup-' + iso(today()) + '.json', JSON.stringify({ app: 'recall-radar', version: 1, clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log }, null, 2), 'application/json');
+    download('recall-radar-backup-' + iso(today()) + '.json', JSON.stringify({ app: 'recall-radar', version: 1, clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log, bookings: state.bookings, visits: state.visits }, null, 2), 'application/json');
   }
   function restoreBackup(file) {
     if (!file) return;
@@ -523,6 +555,21 @@
     };
     r.readAsText(file);
   }
+
+  /* replace all local data with a remote blob (used by cross-device sync); returns true on success */
+  function replaceAll(o, keepClinicInput) {
+    try {
+      if (!o || !Array.isArray(o.patients)) return false;
+      state.patients = o.patients.map(sanitize).filter(Boolean);
+      state.clinic = typeof o.clinic === 'string' ? o.clinic.slice(0, 60) : '';
+      loadExtras(o);
+      dedupe(); ensureUhids();
+      if (!keepClinicInput) { var c = $('clinic'); if (c) c.value = state.clinic; }
+      save(); render();
+      return true;
+    } catch (e) { return false; }
+  }
+  function snapshot() { return { clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log, bookings: state.bookings, visits: state.visits }; }
 
   function remindNext() {
     var rows = all().filter(function (d) { return d.status === 'overdue'; }).sort(function (a, b) { return b.score - a.score; });
@@ -672,6 +719,25 @@
     $('share').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent('Free tool for dental clinics: see which patients are overdue and send WhatsApp reminders in English, Marathi or Hindi. Data stays in your browser. https://shrikantaitech.github.io/dentaldesk/'));
     $('demo-open').addEventListener('click', runDemo);
     window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS, save: save, normPhone: normPhone, visited: markVisited, find: findPatient, sameName: sameName, samePhone: samePhone, patch: patch, dedupe: dedupe, showPhone: showPhone,
+      uid: uid, iso: iso, today: today, parse: parse, fmtDate: fmtDate, rupees: rupees, addMonths: addMonths, daysBetween: daysBetween, logEvent: logEvent,
+      cleanBooking: cleanBooking, cleanVisit: cleanVisit,
+      onSave: function (f) { if (typeof f === 'function') saveListeners.push(f); },
+      patientById: function (id) { return state.patients.filter(function (p) { return p.id === id; })[0] || null; },
+      addBooking: function (b) { var r = cleanBooking(b); if (!r) return null; state.bookings.push(r); save(); return r; },
+      updateBooking: function (id, f) {
+        var ok = false;
+        state.bookings = state.bookings.map(function (b) { if (b.id !== id) return b; ok = true; var o = {}; for (var k in b) o[k] = b[k]; for (k in f) o[k] = f[k]; return cleanBooking(o) || b; });
+        if (ok) save(); return ok;
+      },
+      removeBooking: function (id) { var n = state.bookings.length; state.bookings = state.bookings.filter(function (b) { return b.id !== id; }); if (state.bookings.length !== n) save(); },
+      addVisit: function (v) { var r = cleanVisit(v); if (!r) return null; state.visits.push(r); save(); return r; },
+      updateVisit: function (id, f) {
+        var ok = false;
+        state.visits = state.visits.map(function (v) { if (v.id !== id) return v; ok = true; var o = {}; for (var k in v) o[k] = v[k]; for (k in f) o[k] = f[k]; return cleanVisit(o) || v; });
+        if (ok) save(); return ok;
+      },
+      removeVisit: function (id) { var n = state.visits.length; state.visits = state.visits.filter(function (v) { return v.id !== id; }); if (state.visits.length !== n) save(); },
+      snapshot: snapshot, replaceAll: replaceAll,
       add: function (r) { var p = sanitize(r); if (!p || findPatient(p.phone, p.name, p.uhid)) return false; state.patients.push(p); logEvent('added', p.name); save(); render(); return true; } };
     tick(); setInterval(tick, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });

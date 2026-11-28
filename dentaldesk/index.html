@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="chair.css">
 <link rel="stylesheet" href="import.css">
 <link rel="stylesheet" href="radar.css">
+<link rel="stylesheet" href="records.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DentalDesk Recall Radar","applicationCategory":"BusinessApplication","operatingSystem":"Any modern web browser","description":"A free patient recall tool for dental clinics. Shows overdue patients, treatment value waiting, and opens WhatsApp reminders in English, Marathi or Hindi. Data is stored only in the user's browser.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"url":"https://shrikantaitech.github.io/dentaldesk/","creator":{"@type":"Organization","name":"ShrikantAI Innovation","url":"https://shrikantaitech.github.io/"}}</script>
 </head>
 <body>
@@ -39,8 +40,8 @@
 <span class="status avail">Working MVP &middot; free to use</span>
 <h1>Recall Radar</h1>
 <p class="lead">Recall Radar shows you which patients <strong>should have come back but have not</strong>, and lets you remind them on WhatsApp in one tap. Patients who never return are money your clinic loses without noticing.</p>
-<div class="btn-row dd-herobtns"><button class="btn accent" type="button" id="demo-open">&#9654; Watch the 25-second live demo</button><a class="btn ghost" href="#app">Use it with my patients</a><a class="btn ghost" href="#chair">Try Empty Chair Rescue</a></div>
-<p class="dd-privacy"><strong>Private by design.</strong> Everything you enter is saved only in this browser on this device. Nothing is uploaded. Enter name, phone and visit dates only, no clinical details.</p>
+<div class="btn-row dd-herobtns"><button class="btn accent" type="button" id="demo-open">&#9654; Watch the 25-second live demo</button><a class="btn ghost" href="#app">Use it with my patients</a><a class="btn ghost" href="#chair">Try Empty Chair Rescue</a><a class="btn ghost" href="#booking">Appointments</a><a class="btn ghost" href="#billing">Billing</a><a class="btn ghost" href="#cloudsync">Sync devices</a></div>
+<p class="dd-privacy"><strong>Private by design.</strong> Everything you enter is saved only in this browser on this device, by default. Nothing is uploaded unless you turn on "Sync across devices" yourself. Enter name, phone and visit dates only, no clinical details.</p>
 </div></section>
 
 <div class="wrap"><section id="radar" class="rr" aria-label="Clinic radar"></section></div>
@@ -52,6 +53,8 @@
 <li><strong>Your list goes in once.</strong> Upload the Excel/CSV export or a photo of your register. No typing patients one by one.</li>
 <li><strong>Your appointments keep it fresh.</strong> Drop your calendar or appointment list in the same box. New patients are added, and patients who came are marked Visited for you. Nobody is added twice.</li>
 <li><strong>What big software does not give a small clinic:</strong> reminders ready in Marathi and Hindi, the rupee value waiting for each patient, and one-tap WhatsApp.</li>
+<li><strong>Appointments, billing and records, built in.</strong> Book visits, mark them done, bill each visit and track who still owes you &mdash; no separate register needed.</li>
+<li><strong>Not stuck on one computer.</strong> Turn on sync (your own free Cloudflare Worker, no monthly fee) and every staff phone or desk computer sees the same patients, bookings and bills.</li>
 </ul>
 </div></section>
 
@@ -110,6 +113,12 @@
 
 <section id="auto-root" class="dd-auto" aria-labelledby="auto-h"></section>
 
+<section id="booking" class="dd-booking" aria-labelledby="book-h"></section>
+
+<section id="billing" class="dd-billing" aria-labelledby="bill-h"></section>
+
+<section id="cloudsync" class="dd-cloudsync" aria-labelledby="cs-h"></section>
+
 <section class="dd-how" aria-labelledby="how-h">
 <h2 id="how-h">How it works</h2>
 <ol>
@@ -155,6 +164,9 @@
 </div></footer>
 <script src="../assets/js/main.js" defer></script>
 <script src="app.js" defer></script>
+<script src="booking.js" defer></script>
+<script src="billing.js" defer></script>
+<script src="cloudsync.js" defer></script>
 <script src="auto.js" defer></script>
 <script src="chair.js" defer></script>
 <script src="tabular.js" defer></script>

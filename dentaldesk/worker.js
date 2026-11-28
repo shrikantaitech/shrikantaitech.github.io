@@ -1,4 +1,4 @@
-// DentalDesk Auto: Cloudflare Worker (sync, status, daily reminders, Meta WhatsApp webhook)
+// DentalDesk Auto: Cloudflare Worker (sync, status, daily reminders, Meta WhatsApp webhook, cross-device app sync)
 const ORIGIN = 'https://shrikantaitech.github.io', GRAPH = 'https://graph.facebook.com/v21.0/', MAX_SEND = 40;
 const CORS = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -57,6 +57,28 @@ async function remind(env) {
   if (n) await save(env, d); return n;
 }
 
+/* ---- full-app cross-device sync: one shared JSON blob per clinic (per Worker deployment), ----
+   so any device/staff member with the same Worker URL + API key sees the same data. ---- */
+const APP_KEY = 'app', APP_LIMIT = 3 * 1024 * 1024;
+async function appGet(env) {
+  const raw = await env.DD_KV.get(APP_KEY, 'json');
+  if (!raw) return J({ ok: true, data: null, updatedAt: 0 });
+  return J({ ok: true, data: raw.data, updatedAt: raw.updatedAt || 0, by: raw.by || '' });
+}
+async function appPut(env, b) {
+  if (!b || typeof b !== 'object' || !b.data || typeof b.data !== 'object' || !Array.isArray(b.data.patients))
+    return J({ ok: false, error: 'bad request' }, 400);
+  const since = Number(b.since) || 0;
+  const cur = await env.DD_KV.get(APP_KEY, 'json');
+  if (cur && cur.updatedAt && since && cur.updatedAt > since) {
+    // someone else saved more recently than the device's last known copy: let the client decide
+    return J({ ok: false, conflict: true, data: cur.data, updatedAt: cur.updatedAt, by: cur.by || '' }, 409);
+  }
+  const rec = { data: b.data, updatedAt: Date.now(), by: String(b.device || '').slice(0, 40) };
+  await env.DD_KV.put(APP_KEY, JSON.stringify(rec));
+  return J({ ok: true, updatedAt: rec.updatedAt });
+}
+
 async function events(env, b) {
   const d = await load(env), set = d.settings, out = [], by = ph => Object.values(d.patients).find(p => p.phone === String(ph));
   for (const e of b.entry || []) for (const c of e.changes || []) {
@@ -83,6 +105,15 @@ export default {
         if (Number(req.headers.get('content-length') || 0) > 500000) return J({ ok: false }, 413);
         let b; try { b = await req.json(); } catch (e) { return J({ ok: false }, 400); }
         return b && b.type === 'ping' ? J({ ok: true }) : sync(env, b);
+      }
+    }
+    if (env.API_KEY && env.API_KEY.length >= 16 && u.pathname === '/dd/' + env.API_KEY + '/app') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+      if (req.method === 'GET') return appGet(env);
+      if (req.method === 'POST') {
+        if (Number(req.headers.get('content-length') || 0) > APP_LIMIT) return J({ ok: false, error: 'too large' }, 413);
+        let b; try { b = await req.json(); } catch (e) { return J({ ok: false }, 400); }
+        return appPut(env, b);
       }
     }
     if (u.pathname === '/meta') {
