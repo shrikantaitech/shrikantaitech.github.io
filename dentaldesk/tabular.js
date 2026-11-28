@@ -12,7 +12,8 @@
     treat: ['treatment', 'lasttreatment', 'procedure', 'service', 'diagnosis', 'complaint'],
     value: ['pending', 'pendingamount', 'balance', 'balancedue', 'dueamount', 'due', 'outstanding', 'pendingvalue', 'amountpending'],
     months: ['recall', 'recallmonths', 'recallafter', 'followupmonths'],
-    lang: ['language', 'lang', 'messagelanguage']
+    lang: ['language', 'lang', 'messagelanguage'],
+    uhid: ['uhid', 'patientid', 'pid', 'regno', 'registrationno', 'regnumber', 'registrationnumber', 'mrn', 'opdno', 'opdnumber', 'cardno', 'fileno', 'uid']
   };
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -73,50 +74,48 @@
     return hi < 0 ? null : { head: rows[hi], body: rows.slice(hi + 1) };
   }
 
-  /* ---------- patients from a table ---------- */
-  function patients(text, now) {
+  /* ---------- unified rows: {name, phone, date, treatment, months, value, lang, uhid} ---------- */
+  function fromTable(text, now) {
     var t = table(text); now = now || new Date();
     if (!t) return null;
-    var c = findCols(t.head, ['phone', 'name', 'last', 'treat', 'value', 'months', 'lang']);
-    if (!('name' in c) || !('last' in c)) return null;
-    var seen = {}, out = [];
+    var c = findCols(t.head, ['phone', 'uhid', 'name', 'last', 'appt', 'treat', 'value', 'months', 'lang']);
+    var dc = 'last' in c ? c.last : c.appt;
+    if (dc === undefined && !('name' in c)) return null;
+    var out = [], future = 0;
     t.body.forEach(function (r) {
-      var ph = toPhone(r[c.phone]); if (!ph || seen[ph]) return; seen[ph] = 1;
-      var d = toDate(r[c.last]); if (d && d > now) d = null;
+      var ph = toPhone(r[c.phone]); if (!ph) return;
+      var d = dc === undefined ? null : toDate(r[dc]);
+      if (d && d > now) { future++; return; }
       var tr = 'treat' in c ? treat(r[c.treat] || '') : 'other', m = 'months' in c ? Math.round(Number(r[c.months])) : 0;
       var lg = String('lang' in c ? r[c.lang] : '').toLowerCase();
-      out.push({ name: niceName(r[c.name]), phone: ph, lastVisit: d ? iso(d) : '', treatment: tr, months: (m >= 1 && m <= 36) ? m : MONTHS[tr], value: 'value' in c ? toMoney(r[c.value]) : 0,
+      out.push({ name: 'name' in c ? niceName(r[c.name]) : '', phone: ph, date: d ? iso(d) : '', treatment: tr, months: (m >= 1 && m <= 36) ? m : MONTHS[tr],
+                 value: 'value' in c ? toMoney(r[c.value]) : 0, uhid: 'uhid' in c ? String(r[c.uhid] || '').trim() : '',
                  lang: /^mr|marathi|\u092E\u0930\u093E\u0920\u0940/.test(lg) ? 'mr' : /^hi|hindi|\u0939\u093F\u0902\u0926\u0940/.test(lg) ? 'hi' : 'en' });
     });
-    return out;
+    return { rows: out, future: future };
   }
-
-  /* ---------- visits: [{phone, date}] latest per phone ---------- */
-  function visitsCsv(text, now) {
-    var t = table(text); now = now || new Date();
-    if (!t) return [];
-    var c = findCols(t.head, ['phone', 'appt']); if (!('appt' in c)) return [];
-    var best = {};
-    t.body.forEach(function (r) {
-      var ph = toPhone(r[c.phone]), d = toDate(r[c.appt]);
-      if (!ph || !d || d > now) return;
-      if (!best[ph] || d > best[ph]) best[ph] = d;
-    });
-    return Object.keys(best).map(function (k) { return { phone: k, date: iso(best[k]) }; });
-  }
-  function visitsIcs(text, now) {
+  function fromIcs(text, now) {
     now = now || new Date();
-    var t = String(text).replace(/\r?\n[ \t]/g, ''), best = {};
+    var t = String(text).replace(/\r?\n[ \t]/g, ''), out = [], future = 0;
     t.split('BEGIN:VEVENT').slice(1).forEach(function (blk) {
       blk = blk.split('END:VEVENT')[0];
       var m = /^DTSTART[^:\n]*:(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/m.exec(blk); if (!m) return;
       var d = m[7] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : day(+m[1], +m[2], +m[3]);
-      if (!d || isNaN(d) || d > now) return;
-      var text2 = blk.replace(/\\n|\\,/g, ' ').replace(/[\s\-]/g, ''), pm = /(?:\+?91)?([6-9]\d{9})/.exec(text2); if (!pm) return;
-      d = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      if (!best[pm[1]] || d > best[pm[1]]) best[pm[1]] = d;
+      if (!d || isNaN(d)) return;
+      if (d > now) { future++; return; }
+      var sm = /^SUMMARY[^:\n]*:(.*)$/m.exec(blk), summary = sm ? sm[1].replace(/\\,/g, ',').replace(/\\n/g, ' ') : '';
+      var plain = blk.replace(/\\n|\\,/g, ' ').replace(/[\s\-]/g, ''), pm = /(?:\+?91)?([6-9]\d{9})/.exec(plain); if (!pm) return;
+      var nm = summary.replace(/(?:\+?91[\s\-]*)?[6-9][\d\s\-]{8,12}\d/g, ' ');
+      TR.forEach(function (x) { nm = nm.replace(x[1], ' '); });
+      nm = niceName(nm.replace(/[^A-Za-z\u0900-\u097F\s.]/g, ' ').replace(/\b(appointment|appt|patient|visit|dental|clinic|follow\s*up)\b/ig, ' '));
+      var tr = treat(blk), dd = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      out.push({ name: nm, phone: pm[1], date: iso(dd), treatment: tr, months: MONTHS[tr], value: 0, uhid: '', lang: 'en' });
     });
-    return Object.keys(best).map(function (k) { return { phone: k, date: iso(best[k]) }; });
+    return { rows: out, future: future };
+  }
+  /* any text/csv/ics -> {rows, future} or null when no header/mobile column is found */
+  function rows(text, name, now) {
+    return (/\.ics$/i.test(name || '') || /BEGIN:VCALENDAR/.test(text)) ? fromIcs(text, now) : fromTable(text, now);
   }
 
   /* ---------- files ---------- */
@@ -144,5 +143,5 @@
       if (x) r.readAsArrayBuffer(f); else r.readAsText(f);
     });
   }
-  window.DDTab = { csv: csv, patients: patients, visits: function (text, name, now) { return /\.ics$/i.test(name || '') || /BEGIN:VCALENDAR/.test(text) ? visitsIcs(text, now) : visitsCsv(text, now); }, fileText: fileText, toDate: toDate, toPhone: toPhone };
+  window.DDTab = { csv: csv, rows: rows, fileText: fileText, toDate: toDate, toPhone: toPhone };
 })();

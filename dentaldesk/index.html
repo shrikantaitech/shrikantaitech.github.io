@@ -50,7 +50,7 @@
 <p>Recall Radar does not replace your current software or register. It sits next to it and does the one job most of them skip: bringing patients back.</p>
 <ul>
 <li><strong>Your list goes in once.</strong> Upload the Excel/CSV export or a photo of your register. No typing patients one by one.</li>
-<li><strong>Your appointments keep it fresh.</strong> Upload your calendar or appointment list now and then, and patients who came are marked Visited for you.</li>
+<li><strong>Your appointments keep it fresh.</strong> Drop your calendar or appointment list in the same box. New patients are added, and patients who came are marked Visited for you. Nobody is added twice.</li>
 <li><strong>What big software does not give a small clinic:</strong> reminders ready in Marathi and Hindi, the rupee value waiting for each patient, and one-tap WhatsApp.</li>
 </ul>
 </div></section>
@@ -83,6 +83,7 @@
 </div>
 </section>
 
+<div class="field dd-search"><label for="search">Find a patient</label><input id="search" type="search" maxlength="60" placeholder="Name, mobile or UHID" autocomplete="off"></div>
 <div class="dd-tabs" role="tablist" aria-label="Patient lists" id="tabs"></div>
 <div id="list" role="tabpanel" aria-live="polite"></div>
 <section class="dd-feed" id="feed" aria-label="Recent activity" hidden></section>
@@ -92,6 +93,7 @@
 <h2>Your data</h2>
 <div class="btn-row" style="margin-top:0">
 <button class="btn ghost" type="button" id="csv">Download CSV</button>
+<button class="btn ghost" type="button" id="dedupe">Remove duplicates</button>
 <button class="btn ghost" type="button" id="backup">Download backup</button>
 <label class="btn ghost" for="restore" tabindex="0" id="restore-label">Restore backup</label>
 <input type="file" id="restore" accept="application/json,.json" hidden>
@@ -103,7 +105,6 @@
 
 <section id="import" class="dd-import" aria-labelledby="imp-h"></section>
 
-<section id="sync" class="dd-import" aria-labelledby="sync-h"></section>
 
 <section id="chair" class="dd-chair" aria-labelledby="chair-h"></section>
 
@@ -158,6 +159,5 @@
 <script src="chair.js" defer></script>
 <script src="tabular.js" defer></script>
 <script src="import.js" defer></script>
-<script src="sync.js" defer></script>
 <script src="radar.js" defer></script>
 </body></html>

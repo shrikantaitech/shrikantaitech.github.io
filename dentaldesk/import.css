@@ -15,3 +15,15 @@
 .dd-fit h2{font-size:clamp(1.6rem,3vw,2.2rem)}
 .dd-fit ul{max-width:68ch;padding-left:1.2rem;margin:0}
 .dd-fit li{margin-bottom:.6rem}
+
+.dd-import .dd-sub{font-size:1.05rem;margin:1.3rem 0 .5rem;font-family:var(--sans);font-weight:600;letter-spacing:0}
+.dd-qrow{display:flex;gap:.6rem;flex-wrap:wrap}
+.dd-qrow input{flex:1 1 260px;height:46px;padding:0 .85rem;border:1px solid #d6d3cb;border-radius:8px;font:inherit;font-size:1rem}
+.dd-drop{display:flex;flex-direction:column;gap:.3rem;align-items:center;text-align:center;padding:1.6rem 1rem;border:2px dashed #b9b5aa;border-radius:12px;background:#fbfaf7;cursor:pointer}
+.dd-drop:hover,.dd-drop.on,.dd-drop:focus-visible{border-color:var(--accent);background:#eef2fd}
+.dd-drop span{font-size:.9rem;color:var(--muted);max-width:52ch}
+.dd-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+.dd-chip{background:#eef2fd;color:#1f3a94;border-radius:100px;padding:.25rem .8rem;font-size:.88rem;font-weight:600}
+.dd-paste{margin:.8rem 0}.dd-paste summary{cursor:pointer;color:var(--muted)}
+.dd-search{max-width:420px;margin-bottom:var(--s2)}
+.dd-search input{font:inherit;padding:.7rem .8rem;border:1px solid #bdbab1;background:#fff;border-radius:2px;width:100%;min-height:44px}
