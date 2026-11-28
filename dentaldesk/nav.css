@@ -1,0 +1,5 @@
+.dd-gone{display:none!important}
+.dd-tabbar{position:sticky;top:var(--nav-h,64px);z-index:40;display:flex;gap:.5rem;overflow-x:auto;padding:.5rem 1rem;background:rgba(246,245,241,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.dd-tabbar button{flex:0 0 auto;min-height:44px;padding:.5rem 1rem;font:inherit;font-weight:600;border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:999px;cursor:pointer}
+.dd-tabbar button[aria-current=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+main [id]{scroll-margin-top:8rem}
