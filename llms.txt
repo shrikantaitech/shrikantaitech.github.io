@@ -9,7 +9,8 @@ Contact: hello.shrikantai@gmail.com | +91 7066100748 | WhatsApp https://wa.me/91
 ## Key pages
 - [Home](https://shrikantaitech.github.io/): Overview, services, process and FAQ
 - [Services](https://shrikantaitech.github.io/services.html): The seven services, each with the business problem, what is built and the benefits
-- [Products](https://shrikantaitech.github.io/products.html): ShrikantAI DentalDesk, a dental clinic software initiative (in development, not yet released)
+- [Products](https://shrikantaitech.github.io/products.html): ShrikantAI DentalDesk, a dental clinic software initiative
+- [Recall Radar](https://shrikantaitech.github.io/dentaldesk/): Free working MVP of DentalDesk. Lists overdue dental patients, shows treatment value waiting, and opens WhatsApp reminders in English, Marathi or Hindi. Data stays in the user's browser
 - [About](https://shrikantaitech.github.io/about.html): Company background and approach
 - [Contact](https://shrikantaitech.github.io/contact.html): Project enquiries by WhatsApp, phone or email
 - [Founder card](https://shrikantaitech.github.io/card/): Shrikant Maid, contact card
@@ -17,5 +18,5 @@ Contact: hello.shrikantai@gmail.com | +91 7066100748 | WhatsApp https://wa.me/91
 ## Facts
 - Location: Pune, Maharashtra, India
 - Services: AI agents and business automation; voice AI calling agents; WhatsApp AI automation; CRM and workflow automation; healthcare and clinic management software; custom web application development; API integration and business consulting
-- Product status: ShrikantAI DentalDesk is in development and is not a finished release
+- Product status: DentalDesk Recall Radar is a live, free working MVP. The full DentalDesk suite (automatic reminders, patient records, booking) is still in development
 - Offer: free 30-minute enquiry audit for Pune clinics, requested through the contact page

@@ -13,7 +13,7 @@ Static site: HTML5, CSS3 and vanilla JavaScript. No build step, no dependencies,
 Delete old files that are no longer linked after checking they hold nothing you still need.
 
 ## Edit before publishing
-- DentalDesk is labelled "In development" on the home page and `products.html`. Change the label if its status is different.
+- DentalDesk is labelled "Recall Radar MVP live" on the home page and `products.html`. The full suite is described as still in development. Change the wording if that changes.
 - Add social links to the footer only when you have real URLs.
 - Add an Open Graph image (`og:image`) when you have a brand image.
 
@@ -25,3 +25,10 @@ Delete old files that are no longer linked after checking they hold nothing you 
 - [ ] No console errors
 - [ ] Keyboard focus visible on every control
 - [ ] "Reduce motion" setting disables animation
+
+## DentalDesk Recall Radar (MVP)
+Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backend. Patient data is stored only in the visitor's browser (`localStorage`, key `sai_dd_recall_v1`) with CSV export and JSON backup/restore. WhatsApp reminders use `wa.me` links, nothing is sent from the site.
+- [ ] Add patient with empty fields shows errors
+- [ ] Sample patients load; overdue list is sorted by priority
+- [ ] WhatsApp opens with the message in English, Marathi and Hindi
+- [ ] Backup downloads and restores
