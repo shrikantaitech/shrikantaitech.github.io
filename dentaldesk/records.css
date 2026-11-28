@@ -26,3 +26,6 @@
 }
 
 .dd-cloudsync a{color:inherit;text-decoration:underline}
+.dd-patrow{align-items:center}
+.dd-patrow select{flex:1 1 220px;width:auto}
+.dd-patrow .btn{flex:none;white-space:nowrap}

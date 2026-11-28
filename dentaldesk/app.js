@@ -723,6 +723,7 @@
       cleanBooking: cleanBooking, cleanVisit: cleanVisit,
       onSave: function (f) { if (typeof f === 'function') saveListeners.push(f); },
       patientById: function (id) { return state.patients.filter(function (p) { return p.id === id; })[0] || null; },
+      openPatientDialog: function (p) { openDialog(p || null); },
       addBooking: function (b) { var r = cleanBooking(b); if (!r) return null; state.bookings.push(r); save(); return r; },
       updateBooking: function (id, f) {
         var ok = false;

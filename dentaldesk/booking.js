@@ -42,16 +42,29 @@
     return (b.date < todayIso()) ? 'overdue' : 'soon';
   }
 
+  /* a billing record needs a real patient to attach to; auto-match this booking to one by phone+name if it is not linked yet */
+  function resolvePatientId(b) {
+    if (b.patientId && D.patientById(b.patientId)) return b.patientId;
+    var m = b.phone ? D.find(b.phone, b.name, '', '') : null;
+    return m ? m.id : '';
+  }
   function markDone(b) {
+    var pid = resolvePatientId(b);
+    if (!pid) {
+      var addNow = window.confirm((b.name || 'This patient') + ' is not in your patient list yet, so there is nothing for a bill to attach to.\n\nAdd them as a patient now? (Recommended — you can still bill this visit after.)');
+      D.updateBooking(b.id, { status: 'done' });
+      draw();
+      if (addNow) D.openPatientDialog(null);
+      else msg('Marked visited. No billing record was created — add ' + (b.name || 'this patient') + ' to your patient list, then add the bill from Billing & records.', 'ok');
+      return;
+    }
     var amt = window.prompt('Mark ' + (b.name || 'this patient') + ' as visited today.\n\nAmount charged for this visit (₹, optional, you can leave 0 and bill later):', '0');
     if (amt === null) return;
     var charge = Math.max(0, Math.round(Number(amt) || 0));
-    D.updateBooking(b.id, { status: 'done' });
-    var v = D.addVisit({ patientId: b.patientId || '', date: b.date, treatment: '', note: b.note || '', charge: charge, paid: 0 });
-    if (b.patientId) {
-      var p = D.patientById(b.patientId);
-      if (p && b.date >= p.lastVisit) D.visited(p.id, b.date, true);
-    }
+    D.updateBooking(b.id, { status: 'done', patientId: pid });
+    D.addVisit({ patientId: pid, date: b.date, treatment: '', note: b.note || '', charge: charge, paid: 0 });
+    var p = D.patientById(pid);
+    if (p && b.date >= p.lastVisit) D.visited(p.id, b.date, true);
     D.save(); D.render(); draw();
     msg('Marked visited.' + (charge ? ' Added ₹' + charge.toLocaleString('en-IN') + ' to Billing as unpaid — record the payment there.' : ' Open Billing to add charges when ready.'), 'ok');
   }

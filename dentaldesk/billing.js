@@ -13,7 +13,7 @@
   }
   var ML = monthList(), curMonth = ML[1] ? ML[1].v : '';
 
-  function nameFor(v) { var p = D.patientById(v.patientId); return p ? p.name : (v.treatment && !v.patientId ? '(walk-in)' : '(unknown patient)'); }
+  function nameFor(v) { var p = D.patientById(v.patientId); return p ? p.name : '(deleted patient)'; }
   function phoneFor(v) { var p = D.patientById(v.patientId); return p ? p.phone : ''; }
   function balance(v) { return Math.max(0, v.charge - v.paid); }
 
@@ -26,7 +26,11 @@
   }
   function outstandingByPatient() {
     var by = {};
-    D.state.visits.forEach(function (v) { if (balance(v) > 0) { var id = v.patientId || v.id; by[id] = by[id] || { patientId: v.patientId, name: nameFor(v), phone: phoneFor(v), due: 0, n: 0 }; by[id].due += balance(v); by[id].n++; } });
+    D.state.visits.forEach(function (v) {
+      if (balance(v) <= 0 || !v.patientId) return;
+      by[v.patientId] = by[v.patientId] || { patientId: v.patientId, name: nameFor(v), phone: phoneFor(v), due: 0, n: 0 };
+      by[v.patientId].due += balance(v); by[v.patientId].n++;
+    });
     return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.due - a.due; });
   }
 
@@ -45,13 +49,35 @@
     if (window.confirm('Delete this billing record for ' + nameFor(v) + '?')) { D.removeVisit(v.id); draw(); }
   }
 
-  /* ---------- form ---------- */
-  var patientSel, dateInp, treatInp, noteInp, chargeInp, paidInp, modeInp;
+  /* ---------- form: a billing record must always be tied to a real patient record ---------- */
+  var patientSel, dateInp, treatInp, noteInp, chargeInp, paidInp, modeInp, patientCountAtAdd = 0;
+  function patientOptions(selected) {
+    var list = D.state.patients.slice().sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+    var opts = [h('option', { value: '', text: list.length ? '— Select patient —' : '— No patients yet —' })]
+      .concat(list.map(function (p) { return h('option', { value: p.id, text: p.name + ' · ' + D.showPhone(p.phone) }); }));
+    return opts;
+  }
+  function refreshPatientOptions() {
+    if (!patientSel) return;
+    var keep = patientSel.value;
+    if (D.state.patients.length > patientCountAtAdd) keep = D.state.patients[D.state.patients.length - 1].id;
+    patientCountAtAdd = D.state.patients.length;
+    patientSel.textContent = '';
+    patientOptions().forEach(function (o) { patientSel.appendChild(o); });
+    if (D.patientById(keep)) patientSel.value = keep;
+  }
   function buildForm() {
-    patientSel = h('select', { id: 'bl-pat' }, [h('option', { value: '', text: '— Walk-in (no patient record) —' })]
-      .concat(D.state.patients.slice().sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (p) {
-        return h('option', { value: p.id, text: p.name + ' · ' + D.showPhone(p.phone) });
-      })));
+    if (!D.state.patients.length) {
+      return h('div', { class: 'dd-bform' }, [
+        h('p', { text: 'You do not have any patients saved yet. A billing record always needs a real patient (for the pending-bill reminders and recall tracking to work), so add the patient first.' }),
+        h('div', { class: 'btn-row' }, [
+          h('button', { class: 'btn accent', type: 'button', text: 'Add patient', onclick: function () { patientCountAtAdd = D.state.patients.length; D.openPatientDialog(); } }),
+          h('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: closeForm })
+        ])
+      ]);
+    }
+    patientCountAtAdd = D.state.patients.length;
+    patientSel = h('select', { id: 'bl-pat', required: true }, patientOptions());
     dateInp = h('input', { type: 'date' }); dateInp.value = D.iso(D.today()); dateInp.max = D.iso(D.today());
     treatInp = h('input', { type: 'text', maxlength: '80', placeholder: 'e.g. Root canal, Scaling' });
     noteInp = h('input', { type: 'text', maxlength: '200', placeholder: 'Notes (optional)' });
@@ -61,7 +87,8 @@
     function fld(label, el) { return h('div', { class: 'field' }, [h('label', { text: label }), el]); }
     return h('div', { class: 'dd-bform' }, [
       h('div', { class: 'dd-grid' }, [
-        fld('Patient', patientSel), fld('Date', dateInp), fld('Treatment', treatInp),
+        h('div', { class: 'field' }, [h('label', { text: 'Patient' }), h('div', { class: 'dd-row dd-patrow' }, [patientSel, h('button', { class: 'btn ghost', type: 'button', text: '+ New patient', onclick: function () { patientCountAtAdd = D.state.patients.length; D.openPatientDialog(); } })])]),
+        fld('Date', dateInp), fld('Treatment', treatInp),
         fld('Amount charged (₹)', chargeInp), fld('Amount paid now (₹)', paidInp), fld('Payment mode', modeInp),
         fld('Note', noteInp)
       ]),
@@ -73,18 +100,20 @@
   }
   function openForm(v) {
     formOpen = true; editId = v ? v.id : null; draw();
-    if (v) {
+    if (v && patientSel) {
       patientSel.value = v.patientId || ''; dateInp.value = v.date; treatInp.value = v.treatment; noteInp.value = v.note;
       chargeInp.value = v.charge || ''; paidInp.value = v.paid || ''; modeInp.value = v.mode;
     }
-    treatInp.focus();
+    if (treatInp) treatInp.focus();
   }
   function closeForm() { formOpen = false; editId = null; draw(); }
   function submit() {
+    if (!patientSel || !patientSel.value) { msg('Select the patient this bill belongs to (or add them as a new patient first).', 'bad'); return; }
+    if (!D.patientById(patientSel.value)) { msg('That patient could not be found — pick one from the list.', 'bad'); return; }
     var charge = Math.max(0, Math.round(Number(chargeInp.value) || 0));
     var paid = Math.min(charge, Math.max(0, Math.round(Number(paidInp.value) || 0)));
     if (!D.parse(dateInp.value)) { msg('Pick a valid date.', 'bad'); return; }
-    var rec = { id: editId || D.uid(), patientId: patientSel.value || '', date: dateInp.value, treatment: treatInp.value, note: noteInp.value, charge: charge, paid: paid, mode: modeInp.value };
+    var rec = { id: editId || D.uid(), patientId: patientSel.value, date: dateInp.value, treatment: treatInp.value, note: noteInp.value, charge: charge, paid: paid, mode: modeInp.value };
     if (editId) D.updateVisit(editId, rec); else D.addVisit(rec);
     closeForm();
     msg(editId ? 'Billing record updated.' : 'Added ₹' + charge.toLocaleString('en-IN') + ' record' + (paid ? ', ₹' + paid.toLocaleString('en-IN') + ' received.' : ', unpaid.'), 'ok');
@@ -162,6 +191,6 @@
       root.appendChild(dueRows());
     }
   }
-  D.onSave(function () { if (!formOpen) draw(); });
+  D.onSave(function () { if (!formOpen) draw(); else if (!patientSel && D.state.patients.length) draw(); else refreshPatientOptions(); });
   draw();
 })();
