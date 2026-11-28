@@ -1,0 +1,13 @@
+name = "dentaldesk-auto"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[kv_namespaces]]
+binding = "DD_KV"
+id = "PASTE_KV_NAMESPACE_ID"
+
+[vars]
+PHONE_ID = "PASTE_PHONE_NUMBER_ID"

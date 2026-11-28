@@ -1,0 +1,100 @@
+// DentalDesk Auto: Cloudflare Worker (sync, status, daily reminders, Meta WhatsApp webhook)
+const ORIGIN = 'https://shrikantaitech.github.io', GRAPH = 'https://graph.facebook.com/v21.0/', MAX_SEND = 40;
+const CORS = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
+const TXT = { checkup: { en: 'dental check-up and cleaning', mr: 'दंत तपासणी व स्वच्छता', hi: 'दंत जांच और सफाई' }, ortho: { en: 'braces adjustment visit', mr: 'ब्रेसेस ॲडजस्टमेंट', hi: 'ब्रेसेस एडजस्टमेंट' }, pending: { en: 'follow-up for your pending treatment', mr: 'बाकी उपचारासाठी पुढील भेट', hi: 'बाकी इलाज की अगली विज़िट' }, implant: { en: 'implant review', mr: 'इम्प्लांट तपासणी', hi: 'इम्प्लांट की जांच' }, extraction: { en: 'post-procedure review', mr: 'उपचारानंतरची तपासणी', hi: 'इलाज के बाद की जांच' }, other: { en: 'follow-up visit', mr: 'पुढील तपासणी', hi: 'फॉलो-अप विज़िट' } };
+const YES = { en: (n, l, c) => 'Thank you ' + n + '! ' + (l ? 'Book your visit here: ' + l : 'Our team will confirm your slot shortly.') + (c ? ' You can also call ' + c + '.' : ''), mr: (n, l, c) => 'धन्यवाद ' + n + '! ' + (l ? 'भेट येथे बुक करा: ' + l : 'आमची टीम लवकरच तुमची वेळ निश्चित करेल.') + (c ? ' तुम्ही ' + c + ' वर कॉलही करू शकता.' : ''), hi: (n, l, c) => 'धन्यवाद ' + n + '! ' + (l ? 'अपनी विज़िट यहाँ बुक करें: ' + l : 'हमारी टीम जल्द ही आपका समय पक्का करेगी।') + (c ? ' आप ' + c + ' पर कॉल भी कर सकते हैं।' : '') };
+const STOP = { en: 'You will not receive more reminders. Thank you.', mr: 'तुम्हाला यापुढे आठवणी मिळणार नाहीत. धन्यवाद.', hi: 'आपको अब रिमाइंडर नहीं मिलेंगे। धन्यवाद।' };
+const RANK = { sent: 1, delivered: 2, read: 3 };
+const pad = n => String(n).padStart(2, '0');
+
+async function load(env) { return (await env.DD_KV.get('db', 'json')) || { clinic: '', settings: { steps: [0, 3, 7], sendHour: 10, bookingLink: '', clinicPhone: '' }, patients: {} }; }
+const save = (env, d) => env.DD_KV.put('db', JSON.stringify(d));
+async function send(env, body) {
+  try { const r = await fetch(GRAPH + env.PHONE_ID + '/messages', { method: 'POST', headers: { Authorization: 'Bearer ' + env.WA_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json(); return r.ok && j.messages ? j : null; } catch (e) { return null; }
+}
+function dueS(s, n) { const [y, m, d] = s.split('-').map(Number), t = new Date(y, m - 1 + n, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d, last)); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
+async function okSig(raw, sig, secret) {
+  if (!secret || !sig || sig.slice(0, 7) !== 'sha256=') return false;
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const m = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(raw));
+  return [...new Uint8Array(m)].map(b => b.toString(16).padStart(2, '0')).join('') === sig.slice(7);
+}
+
+async function sync(env, b) {
+  if (!b || b.type !== 'sync' || !Array.isArray(b.patients)) return J({ ok: false, error: 'bad request' }, 400);
+  const d = await load(env), s = b.settings || {}, set = d.settings;
+  set.steps = Array.isArray(s.steps) && s.steps.length ? s.steps.map(Number).filter(n => n >= 0 && n < 60).slice(0, 5) : [0, 3, 7];
+  set.sendHour = Math.min(19, Math.max(9, Number(s.sendHour) || 10));
+  set.bookingLink = String(s.bookingLink || '').slice(0, 300); set.clinicPhone = String(s.clinicPhone || '').slice(0, 40);
+  d.clinic = String(b.clinic || '').slice(0, 60);
+  let n = 0;
+  for (const q of b.patients.slice(0, 500)) {
+    if (!q || typeof q.id !== 'string' || !/^\d{11,15}$/.test(String(q.phone)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(q.lastVisit))) continue;
+    const old = d.patients[q.id] || {}, keep = old.lastVisit === q.lastVisit;
+    d.patients[q.id] = { id: q.id.slice(0, 40), name: String(q.name || '').slice(0, 80), phone: String(q.phone), treatment: TXT[q.treatment] ? q.treatment : 'other', lang: ['en', 'mr', 'hi'].includes(q.lang) ? q.lang : 'en', lastVisit: q.lastVisit, months: Math.max(1, Math.min(36, Number(q.months) || 6)), value: Number(q.value) || 0,
+      optout: !!old.optout, status: keep ? (old.status || '') : '', step: keep ? (old.step || 0) : 0, lastSent: keep ? (old.lastSent || '') : '' };
+    n++;
+  }
+  await save(env, d); return J({ ok: true, count: n });
+}
+
+async function remind(env) {
+  const d = await load(env), set = d.settings, t = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })), h = t.getHours();
+  if (h < set.sendHour || h >= set.sendHour + 3) return 0;
+  const today = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()), jobs = [];
+  for (const p of Object.values(d.patients)) {
+    if (jobs.length >= MAX_SEND) break;
+    if (p.optout || ['replied', 'booked'].includes(p.status)) continue;
+    const st = set.steps, step = p.step || 0;
+    if (step >= st.length || p.lastSent === today) continue;
+    if ((Date.parse(today) - Date.parse(dueS(p.lastVisit, p.months))) / 864e5 < st[step]) continue;
+    if (step > 0 && p.lastSent && (Date.parse(today) - Date.parse(p.lastSent)) / 864e5 < st[step] - st[step - 1]) continue;
+    jobs.push({ p, step, body: { messaging_product: 'whatsapp', to: p.phone, type: 'template', template: { name: 'recall_reminder_' + p.lang, language: { code: p.lang }, components: [{ type: 'body', parameters: [{ type: 'text', text: p.name }, { type: 'text', text: d.clinic || 'our clinic' }, { type: 'text', text: TXT[p.treatment][p.lang] }] }] } } });
+  }
+  const res = await Promise.all(jobs.map(j => send(env, j.body)));
+  let n = 0; res.forEach((r, i) => { if (r) { const p = jobs[i].p; p.status = 'sent'; p.step = jobs[i].step + 1; p.lastSent = today; n++; } });
+  if (n) await save(env, d); return n;
+}
+
+async function events(env, b) {
+  const d = await load(env), set = d.settings, out = [], by = ph => Object.values(d.patients).find(p => p.phone === String(ph));
+  for (const e of b.entry || []) for (const c of e.changes || []) {
+    const v = c.value || {};
+    for (const s of v.statuses || []) { const p = by(s.recipient_id); if (p && RANK[s.status] && !['replied', 'booked'].includes(p.status) && RANK[s.status] > (RANK[p.status] || 0)) p.status = s.status; }
+    for (const m of v.messages || []) {
+      const p = by(m.from); if (!p || out.length >= MAX_SEND) continue;
+      const t = String((m.text && m.text.body) || (m.button && m.button.text) || '').trim(); let txt;
+      if (/^(stop|unsubscribe|बंद|थांबवा|रोको)/i.test(t)) { p.optout = true; p.status = 'optout'; txt = STOP[p.lang]; }
+      else { if (p.status !== 'booked') p.status = 'replied'; txt = YES[p.lang](p.name, set.bookingLink, set.clinicPhone); }
+      out.push({ messaging_product: 'whatsapp', to: p.phone, type: 'text', text: { body: txt } });
+    }
+  }
+  await save(env, d); await Promise.all(out.map(o => send(env, o)));
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const u = new URL(req.url);
+    if (env.API_KEY && env.API_KEY.length >= 16 && u.pathname === '/dd/' + env.API_KEY) {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+      if (req.method === 'GET') { const d = await load(env); return J({ patients: Object.values(d.patients).map(p => ({ id: p.id, status: p.optout ? 'optout' : p.status, step: p.step || 0 })) }); }
+      if (req.method === 'POST') {
+        if (Number(req.headers.get('content-length') || 0) > 500000) return J({ ok: false }, 413);
+        let b; try { b = await req.json(); } catch (e) { return J({ ok: false }, 400); }
+        return b && b.type === 'ping' ? J({ ok: true }) : sync(env, b);
+      }
+    }
+    if (u.pathname === '/meta') {
+      if (req.method === 'GET') { const q = u.searchParams; return q.get('hub.mode') === 'subscribe' && env.VERIFY_TOKEN && q.get('hub.verify_token') === env.VERIFY_TOKEN ? new Response(q.get('hub.challenge') || '') : new Response('forbidden', { status: 403 }); }
+      if (req.method === 'POST') {
+        const raw = await req.text();
+        if (!(await okSig(raw, req.headers.get('X-Hub-Signature-256'), env.APP_SECRET))) return new Response('forbidden', { status: 403 });
+        let b; try { b = JSON.parse(raw); } catch (e) { return new Response('ok'); }
+        ctx.waitUntil(events(env, b)); return new Response('ok');
+      }
+    }
+    return new Response('Not found', { status: 404 });
+  },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(remind(env)); }
+};
