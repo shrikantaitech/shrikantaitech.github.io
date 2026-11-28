@@ -240,6 +240,7 @@
       p.value ? h('p', { class: 'dd-meta' }, ['Pending treatment: ', h('span', { class: 'dd-money', text: rupees(p.value) })]) : null,
       h('div', { class: 'dd-row' }, [wa, sel]),
       h('details', null, [h('summary', { text: 'Preview message' }), prev]),
+      window.DDAuto ? DDAuto.cardExtra(p) : null,
       h('div', { class: 'dd-row' }, [
         h('a', { class: 'dd-link', href: 'tel:+' + p.phone, text: 'Call' }),
         h('button', { class: 'dd-link', type: 'button', text: 'Visited today', onclick: function () { markVisited(p.id); } }),
@@ -597,6 +598,7 @@
     });
     $('share').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent('Free tool for dental clinics: see which patients are overdue and send WhatsApp reminders in English, Marathi or Hindi. Data stays in your browser. https://shrikantaitech.github.io/dentaldesk/'));
     $('demo-open').addEventListener('click', runDemo);
+    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS };
     tick(); setInterval(tick, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
     render();

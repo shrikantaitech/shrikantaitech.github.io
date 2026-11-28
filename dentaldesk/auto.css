@@ -1,0 +1,12 @@
+.dd-auto{margin:2.5rem 0;padding:1.5rem;border:1px solid #d9d6cc;border-radius:12px;background:#fff}
+.dd-auto h2{font-size:1.6rem;margin:0 0 .5rem}
+.dd-auto .dd-need{border-left:4px solid #b4372c;background:#fbeeec;padding:.9rem 1rem;margin:1rem 0;border-radius:0 8px 8px 0}
+.dd-auto .dd-need strong{display:block;margin-bottom:.3rem}
+.dd-auto ul{margin:.4rem 0 0 1.1rem}
+.dd-auto .dd-agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:1rem 0}
+.dd-auto .dd-msg{margin-top:.8rem;font-size:.95rem}
+.dd-auto .dd-msg.bad{color:#b4372c}.dd-auto .dd-msg.ok{color:#1d6b3a}
+.dd-aline{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;font-size:.9rem;padding-top:.6rem;border-top:1px dashed #d9d6cc}
+.dd-aline label{display:flex;gap:.4rem;align-items:center}
+.dd-ast{padding:.15rem .55rem;border-radius:99px;background:#e9efff;font-size:.8rem}
+.dd-ast.replied,.dd-ast.booked{background:#dff3e5}.dd-ast.optout{background:#fbeeec}
