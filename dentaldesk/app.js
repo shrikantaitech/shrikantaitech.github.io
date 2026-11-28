@@ -562,14 +562,17 @@
       if (!o || !Array.isArray(o.patients)) return false;
       state.patients = o.patients.map(sanitize).filter(Boolean);
       state.clinic = typeof o.clinic === 'string' ? o.clinic.slice(0, 60) : '';
-      loadExtras(o);
+      loadExtras(o); putExtras(o.extras);
       dedupe(); ensureUhids();
       if (!keepClinicInput) { var c = $('clinic'); if (c) c.value = state.clinic; }
       save(); render();
       return true;
     } catch (e) { return false; }
   }
-  function snapshot() { return { clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log, bookings: state.bookings, visits: state.visits }; }
+  function snapshot() { return { clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log, bookings: state.bookings, visits: state.visits, extras: getExtras() }; }
+  var EXTRA_KEYS = ['sai_dd_recovery_v1', 'sai_dd_chair_v1', 'sai_dd_growth_v1', 'sai_dd_copilot_v1'];
+  function getExtras() { var x = {}; EXTRA_KEYS.forEach(function (k) { try { var v = localStorage.getItem(k); if (v) x[k] = v; } catch (e) {} }); return x; }
+  function putExtras(x) { if (!x || typeof x !== 'object') return; var ch = false; EXTRA_KEYS.forEach(function (k) { try { if (typeof x[k] === 'string' && x[k].length < 500000 && localStorage.getItem(k) !== x[k]) { JSON.parse(x[k]); localStorage.setItem(k, x[k]); ch = true; } } catch (e) {} }); if (ch) window.dispatchEvent(new Event('dd-extras')); }
 
   function remindNext() {
     var rows = all().filter(function (d) { return d.status === 'overdue'; }).sort(function (a, b) { return b.score - a.score; });

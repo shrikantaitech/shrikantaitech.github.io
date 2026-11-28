@@ -10,6 +10,7 @@
     mr: function (n, c) { return 'नमस्कार ' + n + ', ' + (c || 'तुमच्या डेंटल क्लिनिक') + ' कडून. तुमच्या शेवटच्या डेंटल भेटीला बराच वेळ झाला आहे. तुमच्या सोयीची वेळ ठरवूया का?'; },
     hi: function (n, c) { return 'नमस्ते ' + n + ', ' + (c || 'आपके डेंटल क्लिनिक') + ' की ओर से। आपकी पिछली डेंटल विज़िट को काफ़ी समय हो गया है। आपकी सुविधा का समय तय कर लें?'; }
   };
+  D.recallMsg = MSG;
   function model() {
     var today = D.iso(D.today()), rows = D.all();
     var real = rows.filter(function (d) { return d.p.name.indexOf('Sample:') !== 0; }); if (real.length) rows = real;

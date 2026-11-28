@@ -6,7 +6,7 @@
   var STAGES = ['Flagged', 'Contacted', 'Responded', 'Booked', 'Recovered'];
   var R = {}, showAll = false;
   try { var o = JSON.parse(localStorage.getItem(K) || '{}'); if (o && typeof o === 'object') R = o; } catch (e) {}
-  function save() { try { localStorage.setItem(K, JSON.stringify(R)); } catch (e) {} }
+  function save() { try { localStorage.setItem(K, JSON.stringify(R)); D.save(); } catch (e) {} }
 
   /* Patient intelligence: transparent rules, every point has a stated reason. */
   function assess(d) {
@@ -92,5 +92,5 @@
     if (pipe.length > 10) root.appendChild(h('button', { type: 'button', class: 'btn ghost', text: showAll ? 'Show top 10' : 'Show all ' + pipe.length, onclick: function () { showAll = !showAll; render(); } }));
     if (done.length) root.appendChild(h('p', { class: 'muted', text: done.length + ' recovered patient' + (done.length > 1 ? 's' : '') + ' counted above.' }));
   }
-  D.onSave(render); render();
+  D.onSave(render); window.addEventListener('dd-extras', function () { try { R = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {} render(); }); render();
 })();
