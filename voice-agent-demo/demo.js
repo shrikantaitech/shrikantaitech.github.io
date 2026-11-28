@@ -1,0 +1,346 @@
+(function () {
+  'use strict';
+
+  /* ================= content ================= */
+  var LANGS = {
+    en: { tag: 'en-IN', name: 'English' },
+    hi: { tag: 'hi-IN', name: 'Hindi' },
+    mr: { tag: 'mr-IN', name: 'Marathi' }
+  };
+
+  var SCRIPT = {
+    en: [
+      ['ai', 'Hello, thank you for calling Smile Dental Care. This is Asha, the clinic\'s virtual assistant. How can I help you today?'],
+      ['caller', 'Hi, I have had a toothache since yesterday. Can I see the doctor this week?'],
+      ['ai', 'I\'m sorry to hear that. I can\'t give medical advice, but I can book you with the doctor. May I have your name, please?'],
+      ['caller', 'Rahul Patil.'],
+      ['ai', 'Thank you, Rahul. We have a slot tomorrow at 11 AM or at 4 PM. Which suits you?'],
+      ['caller', 'Eleven is fine.'],
+      ['ai', 'Done. I\'ve noted tomorrow at 11 AM for Rahul Patil. You\'ll get a confirmation on WhatsApp shortly. If the pain becomes severe, tell me and I\'ll connect you to our staff right away. Anything else?'],
+      ['caller', 'No, thank you.'],
+      ['ai', 'Thank you for calling. Take care, Rahul!']
+    ],
+    hi: [
+      ['ai', 'नमस्ते, स्माइल डेंटल केयर में आपका स्वागत है। मैं आशा बोल रही हूँ, क्लिनिक की वर्चुअल असिस्टेंट। मैं आपकी क्या मदद कर सकती हूँ?'],
+      ['caller', 'नमस्ते, कल से मेरे दांत में दर्द है। क्या इस हफ्ते डॉक्टर से मिल सकता हूँ?'],
+      ['ai', 'यह सुनकर दुख हुआ। मैं मेडिकल सलाह नहीं दे सकती, लेकिन डॉक्टर के साथ अपॉइंटमेंट बुक कर सकती हूँ। कृपया अपना नाम बताइए।'],
+      ['caller', 'राहुल पाटिल।'],
+      ['ai', 'धन्यवाद राहुल जी। कल सुबह 11 बजे या शाम 4 बजे का समय उपलब्ध है। आपको कौन सा ठीक रहेगा?'],
+      ['caller', 'सुबह 11 बजे ठीक है।'],
+      ['ai', 'हो गया। राहुल पाटिल के लिए कल सुबह 11 बजे का समय नोट कर लिया है। आपको थोड़ी देर में व्हाट्सऐप पर पुष्टि मिल जाएगी। अगर दर्द बहुत बढ़ जाए तो बताइए, मैं तुरंत हमारे स्टाफ से जोड़ दूँगी। और कुछ?'],
+      ['caller', 'नहीं, धन्यवाद।'],
+      ['ai', 'कॉल करने के लिए धन्यवाद। अपना ध्यान रखिए राहुल जी!']
+    ],
+    mr: [
+      ['ai', 'नमस्कार, स्माइल डेंटल केअरमध्ये आपले स्वागत आहे. मी आशा बोलत आहे, क्लिनिकची व्हर्च्युअल असिस्टंट. मी तुम्हाला कशी मदत करू?'],
+      ['caller', 'नमस्कार, कालपासून माझा दात दुखतोय. या आठवड्यात डॉक्टरांना भेटता येईल का?'],
+      ['ai', 'हे ऐकून वाईट वाटलं. मी वैद्यकीय सल्ला देऊ शकत नाही, पण डॉक्टरांची अपॉइंटमेंट बुक करू शकते. कृपया तुमचं नाव सांगा.'],
+      ['caller', 'राहुल पाटील.'],
+      ['ai', 'धन्यवाद राहुल. उद्या सकाळी ११ वाजता किंवा संध्याकाळी ४ वाजता वेळ उपलब्ध आहे. तुम्हाला कोणती सोयीची आहे?'],
+      ['caller', 'सकाळी अकरा वाजताची चालेल.'],
+      ['ai', 'झालं. राहुल पाटील यांच्यासाठी उद्या सकाळी ११ वाजताची वेळ नोंदवली आहे. थोड्याच वेळात तुम्हाला व्हॉट्सॲपवर कन्फर्मेशन मिळेल. वेदना खूप वाढल्या तर सांगा, मी लगेच आमच्या स्टाफशी जोडून देईन. आणखी काही?'],
+      ['caller', 'नाही, धन्यवाद.'],
+      ['ai', 'कॉल केल्याबद्दल धन्यवाद. काळजी घ्या राहुल!']
+    ]
+  };
+
+  var ANSWERS = {
+    en: {
+      timing: 'Smile Dental Care is open Monday to Saturday, from 10 AM to 8 PM. Sunday is closed. Would you like me to book a slot?',
+      location: 'We are in Kothrud, Pune. I can send the location on WhatsApp after you book.',
+      fee: 'The doctor confirms the fee after examining you, so I can\'t quote a price. I can book a consultation if you like.',
+      emergency: 'I\'m sorry you\'re in pain. I can\'t give medical advice, so I\'m connecting you to our staff right away. If this is a medical emergency, please call 112.',
+      book: 'Happy to help. Please tell me your name and a preferred day, and I\'ll pass it to the front desk. For a full example, press Play demo call.',
+      fallback: 'I\'m not sure I understood. Let me take your name and number, and our team will call you back today.'
+    },
+    hi: {
+      timing: 'स्माइल डेंटल केयर सोमवार से शनिवार, सुबह 10 से रात 8 बजे तक खुला रहता है। रविवार को बंद रहता है। क्या मैं आपके लिए समय बुक कर दूँ?',
+      location: 'हम पुणे के कोथरूड में हैं। बुकिंग के बाद मैं व्हाट्सऐप पर लोकेशन भेज दूँगी।',
+      fee: 'फीस डॉक्टर जाँच के बाद बताते हैं, इसलिए मैं अभी कीमत नहीं बता सकती। चाहें तो मैं कंसल्टेशन बुक कर दूँ।',
+      emergency: 'आपको दर्द है, यह जानकर दुख हुआ। मैं मेडिकल सलाह नहीं दे सकती, इसलिए अभी आपको हमारे स्टाफ से जोड़ रही हूँ। अगर यह मेडिकल इमरजेंसी है, तो कृपया 112 पर कॉल करें।',
+      book: 'ज़रूर। कृपया अपना नाम और पसंदीदा दिन बताइए, मैं फ्रंट डेस्क को भेज दूँगी। पूरा उदाहरण सुनने के लिए डेमो कॉल चलाइए।',
+      fallback: 'माफ़ कीजिए, मैं समझ नहीं पाई। अपना नाम और नंबर बताइए, हमारी टीम आज ही आपको वापस कॉल करेगी।'
+    },
+    mr: {
+      timing: 'स्माइल डेंटल केअर सोमवार ते शनिवार, सकाळी १० ते रात्री ८ पर्यंत सुरू असते. रविवारी बंद असते. मी तुमच्यासाठी वेळ बुक करू का?',
+      location: 'आम्ही पुण्यात कोथरूड येथे आहोत. बुकिंगनंतर मी व्हॉट्सॲपवर लोकेशन पाठवते.',
+      fee: 'फी डॉक्टर तपासणीनंतर सांगतात, त्यामुळे मी आत्ता किंमत सांगू शकत नाही. हवं असल्यास मी कन्सल्टेशन बुक करते.',
+      emergency: 'तुम्हाला त्रास होतोय हे ऐकून वाईट वाटलं. मी वैद्यकीय सल्ला देऊ शकत नाही, म्हणून आत्ता तुम्हाला आमच्या स्टाफशी जोडते. ही वैद्यकीय आणीबाणी असेल तर कृपया ११२ वर कॉल करा.',
+      book: 'नक्की. कृपया तुमचं नाव आणि सोयीचा दिवस सांगा, मी फ्रंट डेस्कला कळवते. पूर्ण उदाहरणासाठी डेमो कॉल सुरू करा.',
+      fallback: 'माफ करा, मला समजलं नाही. तुमचं नाव आणि नंबर सांगा, आमची टीम आज तुम्हाला परत कॉल करेल.'
+    }
+  };
+
+  var CHIPS = {
+    en: [['What are your timings?', 'timing'], ['Where are you located?', 'location'], ['How much is the fee?', 'fee'], ['I have severe pain', 'emergency']],
+    hi: [['आपका समय क्या है?', 'timing'], ['आप कहाँ हैं?', 'location'], ['फीस कितनी है?', 'fee'], ['मुझे बहुत दर्द है', 'emergency']],
+    mr: [['तुमच्या वेळा काय आहेत?', 'timing'], ['तुम्ही कुठे आहात?', 'location'], ['फी किती आहे?', 'fee'], ['मला खूप त्रास होतोय', 'emergency']]
+  };
+
+  var INTENTS = [
+    ['emergency', /emergenc|bleed|swell|severe|pain|hurt|ache|दर्द|दुख|वेदना|सूज|खून|रक्त|त्रास/i],
+    ['book', /book|appoint|slot|schedule|अपॉइंट|अपॉईंट|बुक/i],
+    ['fee', /fee|cost|price|charge|rate|फीस|शुल्क|किंमत|खर्च|कीमत|दाम|फी/i],
+    ['location', /where|location|address|map|direction|पता|पत्ता|कहाँ|कहां|कुठे|लोकेशन/i],
+    ['timing', /time|timing|open|close|hour|when|वक्त|समय|वेळ|कब|कधी|खुला|सुरू/i]
+  ];
+  function intentOf(text) {
+    for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i][1].test(text)) return INTENTS[i][0];
+    return 'fallback';
+  }
+
+  /* ================= dom ================= */
+  function $(id) { return document.getElementById(id); }
+  var card = $('card'), statusEl = $('status'), logEl = $('log'), noteEl = $('note');
+  var playBtn = $('play'), stopBtn = $('stop'), soundEl = $('sound'), askForm = $('ask'), qEl = $('q'), chipsEl = $('chips');
+  var summaryEl = $('summary'), barsEl = $('bars').children;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var lang = 'en', runId = 0, busy = false, connected = false, timer = null, startedAt = 0;
+  var talking = false, listening = false, amp = 0, scripted = false;
+
+  function setState(s) { card.setAttribute('data-state', s); }
+  function setStatus(t) { statusEl.textContent = t; }
+
+  /* ================= speech ================= */
+  var synth = ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) ? window.speechSynthesis : null;
+  var voices = [];
+  function loadVoices() { if (synth) { try { voices = synth.getVoices() || []; } catch (e) { voices = []; } } updateNote(); }
+  if (synth) {
+    loadVoices();
+    if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices); else synth.onvoiceschanged = loadVoices;
+  }
+  function vlang(v) { return String(v.lang || '').toLowerCase().replace('_', '-'); }
+  function voicesFor(l) {
+    var base = l, list = [];
+    voices.forEach(function (v) { var x = vlang(v); if (x === base || x.indexOf(base + '-') === 0) list.push(v); });
+    list.sort(function (a, b) { return (vlang(b) === l + '-in') - (vlang(a) === l + '-in'); });
+    return list;
+  }
+  var FEMALE = /female|zira|heera|neerja|swara|veena|lekha|aditi|raveena|kalpana|samantha|karen|google .*(hindi|marathi|india)|shruti|natural/i;
+  var MALE = /\bmale\b|ravi|hemant|prabhat|madhur|david|mark|rishi|kabir|aarav/i;
+  function pickVoice(l, role, avoid) {
+    var list = voicesFor(l); if (!list.length) return null;
+    var want = role === 'ai' ? FEMALE : MALE, notWant = role === 'ai' ? MALE : FEMALE, best = null, bs = -1;
+    list.forEach(function (v) {
+      var s = 0; if (want.test(v.name)) s += 3; if (notWant.test(v.name)) s -= 3;
+      if (avoid && v === avoid) s -= 5; if (v.localService) s += 1;
+      if (s > bs) { bs = s; best = v; }
+    });
+    return best;
+  }
+  function canSpeak() { return !!synth && soundEl.checked && voicesFor(lang).length > 0; }
+  function updateNote() {
+    var msg = '';
+    if (!synth) msg = 'This browser cannot speak aloud, so the demo plays with captions only.';
+    else if (soundEl && soundEl.checked && !voicesFor(lang).length && voices.length) msg = 'No ' + LANGS[lang].name + ' voice is installed on this device, so this language plays with captions only. English works on most devices, and Android phones usually have Hindi and Marathi voices.';
+    else if (soundEl && soundEl.checked && !voices.length && synth) msg = 'Loading voices. If you hear nothing, check your device volume and silent mode.';
+    noteEl.textContent = msg; noteEl.hidden = !msg;
+  }
+
+  function say(text, role) {
+    return new Promise(function (resolve) {
+      var est = Math.max(1500, text.length * 70);
+      if (!canSpeak()) { setTimeout(resolve, est); return; }
+      var done = false, guard;
+      function fin() { if (done) return; done = true; clearTimeout(guard); resolve(); }
+      try {
+        var u = new SpeechSynthesisUtterance(text);
+        var aiV = pickVoice(lang, 'ai', null), v = role === 'ai' ? aiV : pickVoice(lang, 'caller', aiV);
+        u.lang = LANGS[lang].tag; if (v) u.voice = v;
+        u.rate = 0.97; u.pitch = role === 'ai' ? 1.08 : (v && v === aiV ? 0.7 : 0.9); u.volume = 1;
+        u.onend = fin; u.onerror = fin;
+        u.onboundary = function () { mouth.gap = 0.05; mouth.phase = 0; };
+        guard = setTimeout(fin, est * 2.5 + 4000);
+        synth.speak(u);
+      } catch (e) { fin(); setTimeout(resolve, est); }
+    });
+  }
+  function cancelSpeech() { if (synth) { try { synth.cancel(); } catch (e) {} } }
+
+  /* ring tone (Web Audio, no files) */
+  var ac = null;
+  function unlockAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !ac) ac = new AC();
+      if (ac && ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+  }
+  function ringTone() {
+    return new Promise(function (resolve) {
+      if (!ac || !soundEl.checked) { setTimeout(resolve, 1600); return; }
+      try {
+        var t0 = ac.currentTime + 0.05, g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination);
+        [440, 480].forEach(function (f) { var o = ac.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + 2.6); });
+        [0, 1.3].forEach(function (off) {
+          g.gain.setValueAtTime(0, t0 + off); g.gain.linearRampToValueAtTime(0.06, t0 + off + 0.05);
+          g.gain.setValueAtTime(0.06, t0 + off + 0.75); g.gain.linearRampToValueAtTime(0, t0 + off + 0.8);
+        });
+        setTimeout(resolve, 2650);
+      } catch (e) { setTimeout(resolve, 1600); }
+    });
+  }
+
+  /* ================= avatar animation ================= */
+  var mouthEl = $('mouth'), clipEl = $('mclipPath'), teethEl = $('teeth'), tongueEl = $('tongue');
+  var headEl = $('head'), bodyEl = $('body'), browsEl = $('brows'), eyeL = $('eyeL'), eyeR = $('eyeR');
+  var pupils = document.querySelectorAll('.pupil');
+  var mouth = { open: 0, wide: 0.5, tOpen: 0, tWide: 0.5, phase: 0, amp: 1, gap: 0, seed: 3 };
+
+  function drawMouth(o, w) {
+    var hw = 15 + w * 16, x1 = 200 - hw, x2 = 200 + hw, y = 254;
+    var offU = 3 * (1 - o) - 2 * o, offL = 3 * (1 - o) + 30 * o;
+    var d = 'M' + x1.toFixed(1) + ' ' + y + ' Q200 ' + (y + 2 * offU).toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y +
+            ' Q200 ' + (y + 2 * offL).toFixed(1) + ' ' + x1.toFixed(1) + ' ' + y + 'Z';
+    mouthEl.setAttribute('d', d); clipEl.setAttribute('d', d);
+    teethEl.setAttribute('y', (y + offU - 2).toFixed(1)); teethEl.setAttribute('opacity', o > 0.2 ? '1' : '0');
+    tongueEl.setAttribute('cy', (y + offL * 0.95).toFixed(1)); tongueEl.setAttribute('opacity', o > 0.4 ? '1' : '0');
+  }
+  drawMouth(0, 0.5);
+  window.SaiAvatar = { setMouth: drawMouth };
+
+  var last = 0, blinkAt = 2500, blinkT = -1, lookX = 0, lookY = 0, tLookX = 0, tLookY = 0, lookAt = 1500;
+  function frame(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    if (talking) {
+      mouth.phase += dt * 5.4;
+      if (mouth.phase >= 1) {
+        mouth.phase -= 1; mouth.seed = (mouth.seed * 31 + 7) % 97;
+        mouth.tWide = [0.9, 0.5, 0, 0.25, 1, 0.15][mouth.seed % 6]; mouth.amp = 0.6 + (mouth.seed % 5) / 11;
+      }
+      var env = Math.sin(Math.PI * mouth.phase);
+      mouth.tOpen = mouth.gap > 0 ? 0.06 : 0.12 + 0.88 * Math.pow(env, 0.8) * mouth.amp;
+      mouth.gap = Math.max(0, mouth.gap - dt);
+    } else { mouth.tOpen = 0; mouth.tWide = 0.5; }
+    mouth.open += (mouth.tOpen - mouth.open) * Math.min(1, dt * 22);
+    mouth.wide += (mouth.tWide - mouth.wide) * Math.min(1, dt * 14);
+    drawMouth(mouth.open, mouth.wide);
+    amp += ((talking ? mouth.open : 0) - amp) * Math.min(1, dt * 12);
+    for (var i = 0; i < barsEl.length; i++) {
+      var h = 4 + (talking ? (6 + 20 * amp * (0.55 + 0.45 * Math.abs(Math.sin(ts / 110 + i * 1.7)))) : (listening ? 4 + 4 * Math.abs(Math.sin(ts / 400 + i)) : 0));
+      barsEl[i].style.height = h.toFixed(1) + 'px';
+    }
+    if (!reduce) {
+      if (ts > blinkAt && blinkT < 0) blinkT = 0;
+      var s = 1;
+      if (blinkT >= 0) { blinkT += dt / 0.16; s = 1 - Math.sin(Math.PI * Math.min(1, blinkT)) * 0.93; if (blinkT >= 1) { blinkT = -1; blinkAt = ts + 2200 + Math.random() * 3200; } }
+      eyeL.setAttribute('transform', 'translate(166 188) scale(1 ' + s.toFixed(2) + ') translate(-166 -188)');
+      eyeR.setAttribute('transform', 'translate(234 188) scale(1 ' + s.toFixed(2) + ') translate(-234 -188)');
+      if (ts > lookAt) {
+        tLookX = listening ? 4 : (Math.random() - 0.5) * 4; tLookY = (Math.random() - 0.5) * 2.5; lookAt = ts + 1200 + Math.random() * 2200;
+      }
+      lookX += (tLookX - lookX) * Math.min(1, dt * 8); lookY += (tLookY - lookY) * Math.min(1, dt * 8);
+      for (var p = 0; p < pupils.length; p++) pupils[p].setAttribute('transform', 'translate(' + lookX.toFixed(2) + ' ' + lookY.toFixed(2) + ')');
+      var rot = Math.sin(ts / 1500) * 0.8 + (talking ? Math.sin(ts / 270) * 0.9 : 0) + (listening ? 2.2 + Math.sin(ts / 650) * 1.1 : 0);
+      var dy = Math.sin(ts / 1900) * 1.2 + (talking ? Math.sin(ts / 200) * 0.8 : 0);
+      headEl.setAttribute('transform', 'translate(0 ' + dy.toFixed(2) + ') rotate(' + rot.toFixed(2) + ' 200 350)');
+      bodyEl.setAttribute('transform', 'translate(0 ' + (Math.sin(ts / 1900) * 1.2).toFixed(2) + ')');
+      browsEl.setAttribute('transform', 'translate(0 ' + (talking ? -2 - 3 * mouth.open : (listening ? -1.5 : 0)).toFixed(2) + ')');
+    }
+    window.requestAnimationFrame(frame);
+  }
+  window.requestAnimationFrame(frame);
+
+  /* ================= call flow ================= */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function startTimer() {
+    startedAt = Date.now(); clearInterval(timer);
+    timer = setInterval(function () {
+      var s = Math.floor((Date.now() - startedAt) / 1000);
+      if (connected && scripted) setStatus('Connected · ' + pad(Math.floor(s / 60)) + ':' + pad(s % 60));
+    }, 1000);
+  }
+  function addMsg(role, text) {
+    var empty = logEl.querySelector('.dv-empty'); if (empty) empty.remove();
+    Array.prototype.forEach.call(logEl.querySelectorAll('.now'), function (n) { n.classList.remove('now'); });
+    var li = document.createElement('li'), who = document.createElement('small'), p = document.createElement('span');
+    li.className = 'dv-msg ' + role + ' now'; who.textContent = role === 'ai' ? 'Asha (AI)' : 'Caller'; p.textContent = text;
+    if (/[\u0900-\u097F]/.test(text)) li.setAttribute('lang', lang === 'mr' ? 'mr' : 'hi');
+    li.appendChild(who); li.appendChild(p); logEl.appendChild(li); logEl.scrollTop = logEl.scrollHeight;
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function setBusy(b) {
+    busy = b; playBtn.disabled = b; stopBtn.disabled = !b && !connected;
+    Array.prototype.forEach.call(chipsEl.children, function (c) { c.disabled = b; });
+    qEl.disabled = b; askForm.querySelector('button[type=submit]').disabled = b;
+  }
+  function speakerState(role) {
+    talking = role === 'ai'; listening = role === 'caller';
+    setState(role === 'ai' ? 'speaking' : (role === 'caller' ? 'listening' : (connected ? 'connected' : 'idle')));
+  }
+  function idleConnected() {
+    talking = false; listening = false; setState('connected');
+    setStatus('Connected · ask Asha a question or end the call');
+  }
+
+  async function playCall() {
+    var my = ++runId; unlockAudio(); cancelSpeech(); summaryEl.hidden = true;
+    logEl.textContent = ''; var e = document.createElement('li'); e.className = 'dv-empty'; e.textContent = 'Calling…'; logEl.appendChild(e);
+    connected = false; scripted = true; startedAt = 0; clearInterval(timer); setBusy(true); stopBtn.disabled = false;
+    setState('ringing'); setStatus('Ringing…'); talking = false; listening = false;
+    await ringTone(); if (my !== runId) return;
+    connected = true; startTimer(); setStatus('Connected · 00:00');
+    await wait(canSpeak() ? 250 : 100); if (my !== runId) return;
+    var lines = SCRIPT[lang];
+    for (var i = 0; i < lines.length; i++) {
+      if (my !== runId) return;
+      speakerState(lines[i][0]); addMsg(lines[i][0], lines[i][1]);
+      await say(lines[i][1], lines[i][0]); if (my !== runId) return;
+      speakerState(null); await wait(lines[i][0] === 'ai' ? 350 : 250);
+    }
+    if (my !== runId) return;
+    finishCall(true);
+  }
+
+  function finishCall(showSummary) {
+    runId++; cancelSpeech(); clearInterval(timer);
+    var s = Math.floor((Date.now() - startedAt) / 1000);
+    connected = false; talking = false; listening = false; setState('ended');
+    setStatus('Call ended' + (startedAt ? ' · ' + pad(Math.floor(s / 60)) + ':' + pad(s % 60) : ''));
+    setBusy(false); stopBtn.disabled = true; playBtn.innerHTML = '&#9654; Play again';
+    if (showSummary) { summaryEl.hidden = false; }
+  }
+
+  async function ask(text, forced) {
+    text = String(text || '').trim().slice(0, 140); if (!text || busy) return;
+    var my = ++runId; unlockAudio(); cancelSpeech(); summaryEl.hidden = true;
+    setBusy(true);
+    if (!connected) { connected = true; scripted = false; startTimer(); logEl.textContent = ''; }
+    stopBtn.disabled = false;
+    speakerState('caller'); addMsg('caller', text); setStatus('Asha is listening…');
+    await wait(canSpeak() ? 500 : 350); if (my !== runId) return;
+    var reply = ANSWERS[lang][forced || intentOf(text)];
+    speakerState('ai'); addMsg('ai', reply); setStatus('Asha is speaking…');
+    await say(reply, 'ai'); if (my !== runId) return;
+    setBusy(false); stopBtn.disabled = false; idleConnected(); qEl.value = '';
+  }
+
+  /* ================= wiring ================= */
+  function renderChips() {
+    chipsEl.textContent = '';
+    CHIPS[lang].forEach(function (c) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0];
+      b.addEventListener('click', function () { ask(c[0], c[1]); });
+      chipsEl.appendChild(b);
+    });
+    var ph = { en: 'e.g. What are your timings?', hi: 'जैसे: आपका समय क्या है?', mr: 'उदा. तुमच्या वेळा काय आहेत?' };
+    qEl.placeholder = ph[lang];
+  }
+  playBtn.addEventListener('click', function () { if (!busy) playCall(); });
+  stopBtn.addEventListener('click', function () { if (connected || busy) finishCall(false); });
+  askForm.addEventListener('submit', function (e) { e.preventDefault(); ask(qEl.value); });
+  soundEl.addEventListener('change', function () { if (!soundEl.checked) cancelSpeech(); updateNote(); });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=lang]'), function (r) {
+    r.addEventListener('change', function () {
+      if (!r.checked) return;
+      if (connected || busy) finishCall(false);
+      lang = r.value; renderChips(); updateNote();
+      logEl.textContent = ''; var e = document.createElement('li'); e.className = 'dv-empty'; e.textContent = 'The conversation will appear here.'; logEl.appendChild(e);
+      summaryEl.hidden = true; setState('idle'); setStatus('Ready. Press play.'); playBtn.innerHTML = '&#9654; Play demo call';
+    });
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && (connected || busy)) finishCall(false); });
+  window.addEventListener('pagehide', cancelSpeech);
+  renderChips(); updateNote();
+})();
