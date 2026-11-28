@@ -1,0 +1,4 @@
+.dd-noshow{margin:var(--s3,2rem) 0}
+.ns-form{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem;align-items:center}
+.ns-form input{width:auto;min-width:140px}
+.rec-act a.dd-link{display:inline-flex;align-items:center}

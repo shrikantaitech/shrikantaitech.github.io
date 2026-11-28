@@ -54,6 +54,7 @@
     var count = [0, 0, 0, 0, 0];
     src.forEach(function (r) { var inPipe = pipe.indexOf(r) > -1; if (r.st === 4) { for (var i = 0; i <= 4; i++) count[i]++; } else if (inPipe) { for (var j = 0; j <= r.st; j++) count[j]++; } });
     var rate = count[0] ? Math.round(count[4] / count[0] * 100) : 0;
+    D.recoverySummary = { pipe: pipe.map(function (r) { return { p: r.d.p, d: r.d, a: r.a, st: r.st }; }), est: est, actual: actual };
 
     root.textContent = '';
     root.appendChild(h('h2', { id: 'rec-h', text: 'Revenue Recovery' }));
