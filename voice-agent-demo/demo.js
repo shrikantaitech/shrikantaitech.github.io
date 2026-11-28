@@ -118,7 +118,7 @@
   function $(id) { return document.getElementById(id); }
   var card = $('card'), statusEl = $('status'), logEl = $('log'), noteEl = $('note');
   var playBtn = $('play'), stopBtn = $('stop'), soundEl = $('sound'), askForm = $('ask'), qEl = $('q'), chipsEl = $('chips');
-  var summaryEl = $('summary'), barsEl = $('bars').children;
+  var summaryEl = $('summary'), barsEl = $('bars').children, liveBtn = $('live'), hearEl = $('hear');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var lang = 'en', runId = 0, busy = false, connected = false, timer = null, startedAt = 0;
@@ -286,7 +286,7 @@
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function setBusy(b) {
-    busy = b; playBtn.disabled = b; stopBtn.disabled = !b && !connected;
+    busy = b; playBtn.disabled = b; liveBtn.disabled = b || !SR; stopBtn.disabled = !b && !connected;
     Array.prototype.forEach.call(chipsEl.children, function (c) { c.disabled = b; });
     qEl.disabled = b; askForm.querySelector('button[type=submit]').disabled = b;
   }
@@ -320,12 +320,14 @@
   }
 
   function finishCall(showSummary) {
+    var wasLive = live && lv && (lv.reason || lv.name || lv.safety);
+    live = false; stopRec(); hearEl.textContent = '';
     runId++; cancelSpeech(); clearInterval(timer);
     var s = Math.floor((Date.now() - startedAt) / 1000);
     connected = false; talking = false; listening = false; setState('ended');
     setStatus('Call ended' + (startedAt ? ' · ' + pad(Math.floor(s / 60)) + ':' + pad(s % 60) : ''));
     setBusy(false); stopBtn.disabled = true; playBtn.innerHTML = '&#9654; Play again';
-    if (showSummary) { summaryEl.hidden = false; }
+    if (showSummary || wasLive) { fillSummary(!!wasLive); summaryEl.hidden = false; }
   }
 
   async function ask(text, forced) {
@@ -342,6 +344,143 @@
     setBusy(false); stopBtn.disabled = false; idleConnected(); qEl.value = '';
   }
 
+
+  /* ================= live mode (browser speech recognition) ================= */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var rec = null, live = false, lv = null, miss = 0;
+  var SUM_DEFAULT = { caller: 'Rahul Patil', reason: 'Toothache since yesterday', booked: 'Tomorrow, 11:00 AM', safety: 'No medical advice given. Staff handover offered.' };
+  var EMERG_LIVE = /emergenc|bleed|swell|severe|unbearable|can.?t breathe|तीव्र|बहुत दर्द|असह्य|खूप त्रास|असह्य|खून|सूज|रक्त|वेदना खूप/i;
+
+  var LIVE = {
+    en: {
+      orBook: 'Would you like to book an appointment?',
+      askName: 'Thank you. I can\'t give medical advice, but I can book you with the doctor. May I have your name, please?',
+      askSlot: function (n) { return 'Thank you, ' + n + '. We have a slot tomorrow at 11 AM or at 4 PM. Which suits you?'; },
+      repeatSlot: 'Sorry, I didn\'t catch that. Would 11 AM or 4 PM tomorrow suit you?',
+      confirm: function (n, s) { return 'Done, ' + n + '. I\'ve noted tomorrow at ' + (s === 'am' ? '11 AM' : '4 PM') + '. You\'ll get a confirmation on WhatsApp shortly. Thank you for calling {C}!'; },
+      slotLabel: { am: 'Tomorrow, 11:00 AM', pm: 'Tomorrow, 4:00 PM' }
+    },
+    hi: {
+      orBook: 'क्या मैं आपके लिए अपॉइंटमेंट बुक कर दूँ?',
+      askName: 'ठीक है। मैं मेडिकल सलाह नहीं दे सकती, लेकिन डॉक्टर के साथ अपॉइंटमेंट बुक कर सकती हूँ। कृपया अपना नाम बताइए।',
+      askSlot: function (n) { return 'धन्यवाद ' + n + ' जी। कल सुबह 11 बजे या शाम 4 बजे का समय उपलब्ध है। आपको कौन सा ठीक रहेगा?'; },
+      repeatSlot: 'माफ़ कीजिए, मैं समझ नहीं पाई। कल सुबह 11 बजे या शाम 4 बजे, कौन सा ठीक रहेगा?',
+      confirm: function (n, s) { return 'हो गया ' + n + ' जी। कल ' + (s === 'am' ? 'सुबह 11' : 'शाम 4') + ' बजे का समय नोट कर लिया है। थोड़ी देर में आपको व्हाट्सऐप पर पुष्टि मिल जाएगी। {C} को कॉल करने के लिए धन्यवाद!'; },
+      slotLabel: { am: 'कल सुबह 11:00 बजे', pm: 'कल शाम 4:00 बजे' }
+    },
+    mr: {
+      orBook: 'मी तुमच्यासाठी अपॉइंटमेंट बुक करू का?',
+      askName: 'ठीक आहे. मी वैद्यकीय सल्ला देऊ शकत नाही, पण डॉक्टरांची अपॉइंटमेंट बुक करू शकते. कृपया तुमचं नाव सांगा.',
+      askSlot: function (n) { return 'धन्यवाद ' + n + '. उद्या सकाळी ११ वाजता किंवा संध्याकाळी ४ वाजता वेळ उपलब्ध आहे. तुम्हाला कोणती सोयीची आहे?'; },
+      repeatSlot: 'माफ करा, मला समजलं नाही. उद्या सकाळी ११ की संध्याकाळी ४, कोणती चालेल?',
+      confirm: function (n, s) { return 'झालं ' + n + '. उद्या ' + (s === 'am' ? 'सकाळी ११' : 'संध्याकाळी ४') + ' वाजताची वेळ नोंदवली आहे. थोड्याच वेळात व्हॉट्सॲपवर कन्फर्मेशन मिळेल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; },
+      slotLabel: { am: 'उद्या सकाळी ११:००', pm: 'उद्या संध्याकाळी ४:००' }
+    }
+  };
+
+  function slotOf(t) {
+    if (/(^|[^\d])(11|११)([^\d]|$)|eleven|morning|सुबह|सकाळ|अकरा|ग्यारह/i.test(t)) return 'am';
+    if (/(^|[^\d])(4|४)([^\d]|$)|\bfour\b|evening|afternoon|शाम|संध्याकाळ|दुपार|चार/i.test(t)) return 'pm';
+    return '';
+  }
+  function nameOf(t) {
+    var n = t.replace(/\b(my name is|my name's|this is|i am|i'm|name is)\b/ig, ' ')
+             .replace(/(मेरा नाम|मेरा नाम है|मैं|माझं नाव|माझे नाव|मी|आहे|है|हूँ|हूं)/g, ' ')
+             .replace(/[.,!?।]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return n || (lang === 'en' ? 'there' : 'जी');
+  }
+
+  function liveReply(text) {
+    var L = LIVE[lang], k = intentOf(text);
+    if (EMERG_LIVE.test(text)) { lv.safety = true; lv.step = 'done'; return { text: answerFor('emergency'), done: true }; }
+    if (lv.step === 'reason') {
+      if (k === 'location') return { text: answerFor(k) + ' ' + L.orBook, done: false };
+      if (k === 'timing' || k === 'fee') return { text: answerFor(k), done: false };
+      lv.reason = text.slice(0, 90); lv.step = 'name'; return { text: L.askName, done: false };
+    }
+    if (lv.step === 'name') { lv.name = nameOf(text); lv.step = 'slot'; return { text: L.askSlot(lv.name), done: false }; }
+    var sl = slotOf(text);
+    if (!sl) return { text: L.repeatSlot, done: false };
+    lv.slot = sl; lv.step = 'done';
+    return { text: T(L.confirm(lv.name, sl)), done: true };
+  }
+
+  function stopRec() {
+    if (rec) { rec.onend = null; rec.onresult = null; rec.onerror = null; try { rec.abort(); } catch (e) {} rec = null; }
+  }
+  function micProblem(msg) {
+    noteEl.textContent = msg; noteEl.hidden = false; finishCall(false);
+  }
+  function listen(my) {
+    if (!live || my !== runId) return;
+    stopRec();
+    var got = false;
+    try {
+      rec = new SR(); rec.lang = LANGS[lang].tag; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    } catch (e) { micProblem('Live mode could not start on this browser. Use the play button instead.'); return; }
+    speakerState('caller'); setStatus('Listening… speak now');
+    rec.onresult = function (e) {
+      var t = '', fin = false;
+      for (var i = e.resultIndex; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
+      hearEl.textContent = t;
+      if (fin && t.trim()) { got = true; stopRec(); hearEl.textContent = ''; handleLive(t.trim(), my); }
+    };
+    rec.onerror = function (e) {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') micProblem('Microphone permission was blocked. Allow the microphone for this page, or use the play button.');
+      else if (e.error === 'audio-capture') micProblem('No microphone was found on this device.');
+      else if (e.error === 'language-not-supported') micProblem('This browser cannot recognise ' + LANGS[lang].name + ' speech. Try English or the play button.');
+    };
+    rec.onend = function () {
+      if (got || !live || my !== runId) return;
+      miss++;
+      if (miss >= 3) { noteEl.textContent = 'I did not hear anything, so the call ended. Press the live button to try again.'; noteEl.hidden = false; finishCall(false); }
+      else setTimeout(function () { listen(my); }, 250);
+    };
+    try { rec.start(); } catch (e) { setTimeout(function () { listen(my); }, 400); }
+  }
+
+  async function handleLive(text, my) {
+    miss = 0; speakerState(null); addMsg('caller', text);
+    var r = liveReply(text);
+    await wait(canSpeak() ? 300 : 200); if (my !== runId) return;
+    speakerState('ai'); addMsg('ai', r.text); setStatus('Asha is speaking…');
+    await say(r.text, 'ai'); if (my !== runId) return;
+    speakerState(null);
+    if (r.done) { finishCall(true); } else { listen(my); }
+  }
+
+  async function startLive() {
+    if (!SR) return;
+    var my = ++runId; unlockAudio(); cancelSpeech(); stopRec(); summaryEl.hidden = true; noteEl.hidden = true;
+    logEl.textContent = ''; live = true; connected = true; scripted = false; miss = 0;
+    lv = { step: 'reason', reason: '', name: '', slot: '', safety: false };
+    setBusy(true); stopBtn.disabled = false; startTimer();
+    var g = T(SCRIPT[lang][0][1]);
+    speakerState('ai'); addMsg('ai', g); setStatus('Asha is speaking…');
+    await say(g, 'ai'); if (my !== runId) return;
+    speakerState(null); listen(my);
+  }
+
+  function fillSummary(isLive) {
+    function set(id, t) { var e = $(id); if (e) e.textContent = t; }
+    var wa = $('sum-wa'), note = $('sum-live');
+    if (!isLive || !lv) {
+      set('sum-caller', SUM_DEFAULT.caller); set('sum-reason', SUM_DEFAULT.reason); set('sum-booked', SUM_DEFAULT.booked); set('sum-safety', SUM_DEFAULT.safety);
+      if (wa) wa.hidden = true; if (note) note.hidden = true; return;
+    }
+    set('sum-caller', lv.name || 'Not given');
+    set('sum-reason', lv.reason || 'Not given');
+    set('sum-booked', lv.slot ? LIVE[lang].slotLabel[lv.slot] : 'Not booked, handed to staff');
+    set('sum-safety', lv.safety ? 'Urgent wording heard. Staff handover offered, 112 advised.' : 'No medical advice given. Staff handover offered.');
+    if (note) note.hidden = false;
+    if (wa) {
+      var C = window.SaiClient || {};
+      var who = C.c ? (C.d ? 'I am ' + C.d + ' from ' + C.c + '. ' : 'I am from ' + C.c + '. ') : '';
+      var msg = 'Hello ShrikantAI Innovation, ' + who + 'I tried the live voice agent demo. Call summary: caller ' + (lv.name || 'n/a') + ', reason "' + (lv.reason || 'n/a') + '", booking ' + (lv.slot ? LIVE.en.slotLabel[lv.slot] : 'none') + '. I would like to discuss a voice agent for my clinic.';
+      wa.href = 'https://wa.me/917066100748?text=' + encodeURIComponent(msg); wa.hidden = false;
+    }
+  }
+
   /* ================= wiring ================= */
   function renderChips() {
     chipsEl.textContent = '';
@@ -354,6 +493,8 @@
     qEl.placeholder = ph[lang];
   }
   playBtn.addEventListener('click', function () { if (!busy) playCall(); });
+  liveBtn.addEventListener('click', function () { if (!busy) startLive(); });
+  if (!SR) { liveBtn.disabled = true; liveBtn.title = 'Live voice needs Chrome or Edge'; var ln = $('dv-livenote'); if (ln) ln.textContent = 'Live talk needs a browser with speech recognition, such as Chrome or Edge on Android or desktop. The play button works everywhere.'; }
   stopBtn.addEventListener('click', function () { if (connected || busy) finishCall(false); });
   askForm.addEventListener('submit', function (e) { e.preventDefault(); ask(qEl.value); });
   soundEl.addEventListener('change', function () { if (!soundEl.checked) cancelSpeech(); updateNote(); });

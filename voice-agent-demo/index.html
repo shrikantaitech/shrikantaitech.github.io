@@ -83,8 +83,10 @@
 
 <div class="dv-controls">
 <button class="btn accent" type="button" id="play">&#9654; Play demo call</button>
+<button class="btn" type="button" id="live">&#127908; Talk to Asha live</button>
 <button class="btn ghost" type="button" id="stop" disabled>&#9632; End call</button>
 </div>
+<p class="dv-hear" id="hear" aria-live="polite"></p>
 <fieldset class="dv-lang"><legend>Language</legend>
 <label><input type="radio" name="lang" value="en" checked> English</label>
 <label><input type="radio" name="lang" value="hi"> &#2361;&#2367;&#2306;&#2342;&#2368;</label>
@@ -92,6 +94,7 @@
 </fieldset>
 <label class="dv-sound"><input type="checkbox" id="sound" checked> Sound on <span class="muted">(off = captions only)</span></label>
 <p class="dv-note" id="note" role="status" hidden></p>
+<p class="dv-livenote muted" id="dv-livenote">Live mode: speak to Asha as a patient would. Asha understands simple requests, and you can say your own name and slot. It uses your browser&rsquo;s speech recognition (in Chrome, audio is transcribed by Google). ShrikantAI does not receive your audio. <a href="../privacy.html">Privacy</a>.</p>
 <p class="dv-sample muted" id="dv-sample" hidden>Timings, slots and fees in this demo are sample values. In a real setup they come from your own clinic.</p>
 </div>
 
@@ -108,12 +111,14 @@
 <div class="dv-summary" id="summary" hidden>
 <h2 style="font-size:1.4rem">Call summary your team receives</h2>
 <dl>
-<div><dt>Caller</dt><dd>Rahul Patil</dd></div>
-<div><dt>Reason</dt><dd>Toothache since yesterday</dd></div>
-<div><dt>Booked</dt><dd>Tomorrow, 11:00 AM</dd></div>
+<div><dt>Caller</dt><dd id="sum-caller">Rahul Patil</dd></div>
+<div><dt>Reason</dt><dd id="sum-reason">Toothache since yesterday</dd></div>
+<div><dt>Booked</dt><dd id="sum-booked">Tomorrow, 11:00 AM</dd></div>
 <div><dt>Follow-up</dt><dd>WhatsApp confirmation queued</dd></div>
-<div><dt>Safety</dt><dd>No medical advice given. Staff handover offered.</dd></div>
+<div><dt>Safety</dt><dd id="sum-safety">No medical advice given. Staff handover offered.</dd></div>
 </dl>
+<p class="dv-sumlive" id="sum-live" hidden>This summary was built from what you just said.</p>
+<a class="btn accent" id="sum-wa" target="_blank" rel="noopener" href="https://wa.me/917066100748" hidden>Send me this call summary on WhatsApp</a>
 </div>
 </div>
 </section>
@@ -144,7 +149,7 @@
 <section class="dv-about">
 <h2>What you just heard.</h2>
 <div class="cols">
-<div><h3>This is a scripted demo.</h3><p>Asha and the sample clinic are made up, and the conversation follows a fixed script plus a few simple answers, so you can hear the experience without sharing anything. The voice comes from your own device, so it can sound different on a phone and a laptop.</p></div>
+<div><h3>This is a scripted demo.</h3><p>Asha and the sample clinic are made up. The play button follows a fixed script, and live mode answers simple requests by matching what you say to prepared replies. A real agent built for your clinic understands far more than this demo. The voice comes from your own device, so it can sound different on a phone and a laptop.</p></div>
 <div><h3>A real agent is built for your clinic.</h3><p>We set up your services, working hours, languages and call rules, connect it to WhatsApp or your records, and test it with real calls before launch. Urgent cases always go to a person, and the agent never gives clinical advice.</p></div>
 </div>
 <div class="btn-row"><a class="btn accent" id="cta-wa" target="_blank" rel="noopener" href="https://wa.me/917066100748?text=Hello%20ShrikantAI%20Innovation%2C%20I%20tried%20the%20voice%20agent%20demo%20and%20I%20would%20like%20one%20for%20my%20clinic.">Get a voice agent for my clinic</a><a class="btn ghost" href="../contact.html?service=Free%20enquiry%20audit%20for%20clinics">Request the free enquiry audit</a><a class="btn ghost" href="../voice-ai-receptionist-for-clinics.html">How voice agents work</a></div>

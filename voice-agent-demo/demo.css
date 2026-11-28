@@ -77,3 +77,10 @@
 .mk-btns .btn{min-height:44px}
 .mk-btns .btn[aria-disabled=true]{opacity:.45;pointer-events:none}
 @media(max-width:860px){.mk-grid{grid-template-columns:1fr}}
+
+/* live mode */
+.dv-hear{min-height:1.6em;margin:.2rem 0 .6rem;font-style:italic;color:var(--muted);max-width:none}
+.dv-livenote{font-size:.85rem;margin:.6rem 0 0;max-width:none}
+.dv-sumlive{color:#b5b3ab;font-size:.85rem;margin:.8rem 0 0;max-width:none}
+.dv-summary .btn{margin-top:.8rem}
+.dv-controls .btn:disabled{opacity:.45}
