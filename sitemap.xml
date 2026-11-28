@@ -38,6 +38,11 @@
        <priority>0.9000</priority>
   </url>
   <url>
+       <loc>https://shrikantaitech.github.io/voice-agent-demo/</loc>
+       <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+       <priority>0.9000</priority>
+  </url>
+  <url>
        <loc>https://shrikantaitech.github.io/about.html</loc>
        <lastmod>2026-11-28T00:00:00+00:00</lastmod>
        <priority>0.8000</priority>
