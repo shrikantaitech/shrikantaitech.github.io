@@ -64,7 +64,8 @@
     box.setAttribute('aria-live', 'polite');
     list.forEach(function (x) { if (x.p.id === sel) d = x; });
     if (!d) d = list.filter(function (x) { return x.late > 0; }).sort(function (a, b) { return b.score - a.score; })[0];
-    if (!d) { box.appendChild(html('b', null, 'No one is overdue.')); box.appendChild(html('p', null, 'Every patient is inside their recall window.')); return box; }
+    if (!d) d = list.slice().sort(function (a, b) { return a.left - b.left; })[0];
+    if (!d) return box;
     var T = window.DD.TREATMENTS[d.p.treatment];
     box.appendChild(html('b', null, d.p.name));
     box.appendChild(html('p', null, (T ? T.en : 'Visit') + ' \u00B7 ' + (d.late > 0 ? d.late + ' days overdue' : 'due in ' + d.left + ' days') + (d.p.value ? ' \u00B7 ' + rs(d.p.value) + ' waiting' : '')));
@@ -83,20 +84,20 @@
     if (!list.length) {
       side.appendChild(html('h2', null, 'Every patient you are losing, on one screen.'));
       var e = html('div', 'rr-empty');
-      e.appendChild(html('p', null, 'Add your patients, or load samples to watch the radar light up. Closer to the centre means on track. Further out means longer overdue.'));
+      e.appendChild(html('p', null, 'Each dot will be one patient who should come back. Add your patients, or load sample patients to see how it works.'));
       var b = html('button', 'btn accent', 'Load sample patients'); b.type = 'button';
       b.addEventListener('click', function () { window.DD.sample(); });
       e.appendChild(b); side.appendChild(e);
     } else {
       side.appendChild(html('h2', null, money ? 'Treatment value drifting away' : 'Nothing is drifting away'));
       side.appendChild(html('p', 'rr-big', money ? rs(money) : '\u20B90'));
-      side.appendChild(html('p', 'rr-sub', over.length + (over.length === 1 ? ' patient is' : ' patients are') + ' past their recall date.'));
+      side.appendChild(html('p', 'rr-sub', over.length ? over.length + (over.length === 1 ? ' patient is' : ' patients are') + ' past their return date. Remind them now.' : 'No one is late. Shown below: who is due next.'));
       var lg = html('p', 'rr-leg');
       [['overdue', 'Overdue'], ['soon', 'Due in 30 days'], ['awaiting', 'Awaiting reply'], ['ok', 'On track']].forEach(function (x) {
         var s = html('span'), i = html('i'); i.style.background = COL[x[0]]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); lg.appendChild(s);
       });
       side.appendChild(lg); side.appendChild(info(list));
-      side.appendChild(html('p', 'rr-key', 'Distance from centre = days overdue. Dot size = treatment value.'));
+      side.appendChild(html('p', 'rr-key', 'Each dot is one patient. Closer to the centre = still on time. Further out = more days late. Bigger dot = more treatment money waiting.'));
     }
     wrap.appendChild(sc); wrap.appendChild(side); root.appendChild(wrap);
   }

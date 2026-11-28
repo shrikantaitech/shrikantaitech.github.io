@@ -1,0 +1,85 @@
+From 71a8ab4d8e5122e942c477f000ee0e8d188deefc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 09:41:05 +0000
+Subject: [PATCH 2/2] DentalDesk: plain-English explanation, calm state when
+ nobody is overdue
+
+---
+ dentaldesk/index.html | 13 +++++++------
+ dentaldesk/radar.js   |  9 +++++----
+ 2 files changed, 12 insertions(+), 10 deletions(-)
+
+diff --git a/dentaldesk/index.html b/dentaldesk/index.html
+index 8554fa7..d77efe3 100644
+--- a/dentaldesk/index.html
++++ b/dentaldesk/index.html
+@@ -38,7 +38,7 @@
+ <section class="dd-head"><div class="wrap">
+ <span class="status avail">Working MVP &middot; free to use</span>
+ <h1>Recall Radar</h1>
+-<p class="lead">Not another appointment diary. A live radar that shows which patients are drifting away and how much treatment value goes with them, with a WhatsApp reminder ready in English, Marathi or Hindi. One tap each.</p>
++<p class="lead">Recall Radar shows you which patients <strong>should have come back but have not</strong>, and lets you remind them on WhatsApp in one tap. Patients who never return are money your clinic loses without noticing.</p>
+ <div class="btn-row dd-herobtns"><button class="btn accent" type="button" id="demo-open">&#9654; Watch the 25-second live demo</button><a class="btn ghost" href="#app">Use it with my patients</a><a class="btn ghost" href="#chair">Try Empty Chair Rescue</a></div>
+ <p class="dd-privacy"><strong>Private by design.</strong> Everything you enter is saved only in this browser on this device. Nothing is uploaded. Enter name, phone and visit dates only, no clinical details.</p>
+ </div></section>
+@@ -46,13 +46,14 @@
+ <div class="wrap"><section id="radar" class="rr" aria-label="Clinic radar"></section></div>
+ 
+ <section class="dd-why" aria-labelledby="why-h"><div class="wrap">
+-<h2 id="why-h">What Recall Radar does, in plain words.</h2>
++<h2 id="why-h">What is Recall Radar? In simple words.</h2>
++<p class="lead">A patient finishes a check-up, a cleaning or half a root canal. Everyone forgets to book the next visit. Recall Radar remembers for you.</p>
+ <div class="dd-why-grid">
+-<div><span class="dd-n">1</span><h3>Finds patients who are slipping away.</h3><p>Half-finished root canals, missed 6-month check-ups, braces visits nobody rescheduled. Recall Radar lists them by priority, using how late they are and how much treatment is waiting.</p></div>
+-<div><span class="dd-n">2</span><h3>Writes the reminder for you.</h3><p>One tap opens WhatsApp with a polite message in English, Marathi or Hindi, already filled in with the patient&rsquo;s name and treatment.</p></div>
+-<div><span class="dd-n">3</span><h3>Shows what came back.</h3><p>Mark a patient as visited and it counts as &ldquo;back after a reminder&rdquo;, with the treatment value, so you can see if reminders are worth your time.</p></div>
++<div><span class="dd-n">1</span><h3>You type in your patients.</h3><p>Name, phone number, last visit date and the treatment. That is all. No clinical details needed.</p></div>
++<div><span class="dd-n">2</span><h3>It shows who is late.</h3><p>Each patient has a return date (for example, 6 months after a check-up). When that date passes, the patient shows up on the radar and in the &ldquo;Call today&rdquo; list. The longer they are late, the further out they appear.</p></div>
++<div><span class="dd-n">3</span><h3>You tap once to remind.</h3><p>WhatsApp opens with a polite message already written in English, Marathi or Hindi. You only press send. When the patient comes back, tap &ldquo;Visited&rdquo; and it counts as a patient you won back.</p></div>
+ </div>
+-<p class="muted dd-why-note">Nothing is sent automatically. Counts are only as good as the details you enter.</p>
++<p class="muted dd-why-note"><strong>If nobody is late yet,</strong> the radar stays calm and shows who is due next, so you can remind them before they slip. Nothing is sent automatically. You always press send.</p>
+ </div></section>
+ 
+ <section class="dd-demo wrap" id="demo" tabindex="-1" aria-label="Live demo" hidden></section>
+diff --git a/dentaldesk/radar.js b/dentaldesk/radar.js
+index 4791ac8..16e5e5d 100644
+--- a/dentaldesk/radar.js
++++ b/dentaldesk/radar.js
+@@ -64,7 +64,8 @@
+     box.setAttribute('aria-live', 'polite');
+     list.forEach(function (x) { if (x.p.id === sel) d = x; });
+     if (!d) d = list.filter(function (x) { return x.late > 0; }).sort(function (a, b) { return b.score - a.score; })[0];
+-    if (!d) { box.appendChild(html('b', null, 'No one is overdue.')); box.appendChild(html('p', null, 'Every patient is inside their recall window.')); return box; }
++    if (!d) d = list.slice().sort(function (a, b) { return a.left - b.left; })[0];
++    if (!d) return box;
+     var T = window.DD.TREATMENTS[d.p.treatment];
+     box.appendChild(html('b', null, d.p.name));
+     box.appendChild(html('p', null, (T ? T.en : 'Visit') + ' \u00B7 ' + (d.late > 0 ? d.late + ' days overdue' : 'due in ' + d.left + ' days') + (d.p.value ? ' \u00B7 ' + rs(d.p.value) + ' waiting' : '')));
+@@ -83,20 +84,20 @@
+     if (!list.length) {
+       side.appendChild(html('h2', null, 'Every patient you are losing, on one screen.'));
+       var e = html('div', 'rr-empty');
+-      e.appendChild(html('p', null, 'Add your patients, or load samples to watch the radar light up. Closer to the centre means on track. Further out means longer overdue.'));
++      e.appendChild(html('p', null, 'Each dot will be one patient who should come back. Add your patients, or load sample patients to see how it works.'));
+       var b = html('button', 'btn accent', 'Load sample patients'); b.type = 'button';
+       b.addEventListener('click', function () { window.DD.sample(); });
+       e.appendChild(b); side.appendChild(e);
+     } else {
+       side.appendChild(html('h2', null, money ? 'Treatment value drifting away' : 'Nothing is drifting away'));
+       side.appendChild(html('p', 'rr-big', money ? rs(money) : '\u20B90'));
+-      side.appendChild(html('p', 'rr-sub', over.length + (over.length === 1 ? ' patient is' : ' patients are') + ' past their recall date.'));
++      side.appendChild(html('p', 'rr-sub', over.length ? over.length + (over.length === 1 ? ' patient is' : ' patients are') + ' past their return date. Remind them now.' : 'No one is late. Shown below: who is due next.'));
+       var lg = html('p', 'rr-leg');
+       [['overdue', 'Overdue'], ['soon', 'Due in 30 days'], ['awaiting', 'Awaiting reply'], ['ok', 'On track']].forEach(function (x) {
+         var s = html('span'), i = html('i'); i.style.background = COL[x[0]]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); lg.appendChild(s);
+       });
+       side.appendChild(lg); side.appendChild(info(list));
+-      side.appendChild(html('p', 'rr-key', 'Distance from centre = days overdue. Dot size = treatment value.'));
++      side.appendChild(html('p', 'rr-key', 'Each dot is one patient. Closer to the centre = still on time. Further out = more days late. Bigger dot = more treatment money waiting.'));
+     }
+     wrap.appendChild(sc); wrap.appendChild(side); root.appendChild(wrap);
+   }
+-- 
+2.43.0
+
