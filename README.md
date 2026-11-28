@@ -32,3 +32,11 @@ Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backe
 - [ ] Sample patients load; overdue list is sorted by priority
 - [ ] WhatsApp opens with the message in English, Marathi and Hindi
 - [ ] Backup downloads and restores
+
+## Personalised voice demo + missed-revenue calculator
+`voice-agent-demo/` now supports personal links, e.g.
+`/voice-agent-demo/?c=Sunrise+Dental&cd=सनराइज+डेंटल&d=Dr.+Patil&city=Baner,+Pune&l=mr`
+- `c` clinic name (English), `cd` clinic name in Devanagari (used for Hindi/Marathi voice), `d` doctor, `city` area, `l` default language (`en`/`hi`/`mr`).
+- Values are shown with `textContent` only, nothing is stored or sent. Personalised URLs set `noindex` on load.
+- `voice-agent-demo/make-link.html` (noindex, not linked, not in sitemap) builds the link and a WhatsApp message in English, Marathi or Hindi.
+- `calc.js` is the missed-revenue calculator on the demo page. Defaults are placeholders the visitor edits; it is labelled as an estimate.
