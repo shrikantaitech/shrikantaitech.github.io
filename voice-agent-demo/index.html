@@ -94,7 +94,7 @@
 </fieldset>
 <label class="dv-sound"><input type="checkbox" id="sound" checked> Sound on <span class="muted">(off = captions only)</span></label>
 <p class="dv-note" id="note" role="status" hidden></p>
-<p class="dv-livenote muted" id="dv-livenote">Live mode: speak to Aditi as a patient would. Aditi understands simple requests, and you can say your own name and slot. It uses your browser&rsquo;s speech recognition (in Chrome, audio is transcribed by Google). ShrikantAI does not receive your audio. <a href="../privacy.html">Privacy</a>.</p>
+<p class="dv-livenote muted" id="dv-livenote"><span id="ln-base">Live mode: speak to Aditi as a patient would. Aditi understands simple requests, and you can say your own name and slot. It uses your browser&rsquo;s speech recognition (in Chrome, audio is transcribed by Google). ShrikantAI does not receive your audio.</span><span id="ln-ai" hidden> What you say or type is also sent as text to an AI service (Sarvam AI, with Google Gemini as a backup) so Aditi can answer. ShrikantAI does not store it.</span> <a href="../privacy.html">Privacy</a>.</p>
 <p class="dv-sample muted" id="dv-sample" hidden>Timings, slots and fees in this demo are sample values. In a real setup they come from your own clinic.</p>
 </div>
 
@@ -149,7 +149,7 @@
 <section class="dv-about">
 <h2>What you just heard.</h2>
 <div class="cols">
-<div><h3>This is a scripted demo.</h3><p>Aditi and the sample clinic are made up. The play button follows a fixed script, and live mode answers simple requests by matching what you say to prepared replies. A real agent built for your clinic understands far more than this demo. The voice comes from your own device, so it can sound different on a phone and a laptop.</p></div>
+<div><h3 id="ab-h">This is a scripted demo.</h3><p id="ab-p">Aditi and the sample clinic are made up. The play button follows a fixed script, and live mode answers simple requests by matching what you say to prepared replies. A real agent built for your clinic understands far more than this demo. The voice comes from your own device, so it can sound different on a phone and a laptop.</p></div>
 <div><h3>A real agent is built for your clinic.</h3><p>We set up your services, working hours, languages and call rules, connect it to WhatsApp or your records, and test it with real calls before launch. Urgent cases always go to a person, and the agent never gives clinical advice.</p></div>
 </div>
 <div class="btn-row"><a class="btn accent" id="cta-wa" target="_blank" rel="noopener" href="https://wa.me/917066100748?text=Hello%20ShrikantAI%20Innovation%2C%20I%20tried%20the%20voice%20agent%20demo%20and%20I%20would%20like%20one%20for%20my%20clinic.">Get a voice agent for my clinic</a><a class="btn ghost" href="../contact.html?service=Free%20enquiry%20audit%20for%20clinics">Request the free enquiry audit</a><a class="btn ghost" href="../voice-ai-receptionist-for-clinics.html">How voice agents work</a></div>

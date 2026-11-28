@@ -11,6 +11,12 @@
   function cname(l) { return CLIENT.on ? (l === 'en' ? CLIENT.c : (CLIENT.cd || CLIENT.c)) : DEFAULT_NAME[l]; }
   function T(s) { return String(s).split('{C}').join(cname(lang)); }
 
+  /* ================= AI brain: Sarvam AI first, Google Gemini as fallback (via the Cloudflare Worker in ./worker) =================
+     Keys never live in this file. LLM_URL is the Worker address. Leave it empty to use only the prepared replies below. */
+  var LLM_URL = '';   // e.g. 'https://aditi-llm.YOUR-SUBDOMAIN.workers.dev/chat'
+  var LLM_TIMEOUT = 14000, llmFails = 0, llmSkipUntil = 0, hist = [];
+  var VIA = { sarvam: 'Sarvam AI', gemini: 'Google Gemini', rules: 'prepared reply', safety: 'safety rule' };
+
   /* ================= content ================= */
   var LANGS = {
     en: { tag: 'en-IN', name: 'English' },
@@ -267,6 +273,44 @@
   }
   window.requestAnimationFrame(frame);
 
+  /* ================= LLM client ================= */
+  function pushHist(user, ai) {
+    hist.push({ role: 'user', content: user }, { role: 'assistant', content: ai });
+    if (hist.length > 12) hist = hist.slice(-12);
+  }
+  async function llmReply(text) {
+    if (!LLM_URL || Date.now() < llmSkipUntil || typeof fetch !== 'function') return null;
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var to = ctl ? setTimeout(function () { ctl.abort(); }, LLM_TIMEOUT) : null;
+    try {
+      var st = lv || {};
+      var res = await fetch(LLM_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl ? ctl.signal : undefined,
+        body: JSON.stringify({
+          lang: lang, ctx: { clinic: cname(lang), doctor: CLIENT.on ? CLIENT.d : '', city: CLIENT.on ? CLIENT.city : '' },
+          state: { reason: st.reason || '', name: st.name || '', slot: st.slot || '' },
+          messages: hist.concat([{ role: 'user', content: text }]).slice(-10)
+        })
+      });
+      var j = await res.json();
+      if (!res.ok || !j || !j.ok || !j.reply) throw new Error('llm');
+      llmFails = 0; return j;
+    } catch (e) {
+      if (++llmFails >= 2) { llmFails = 0; llmSkipUntil = Date.now() + 60000; }   // Worker down: use prepared replies for a minute
+      return null;
+    } finally { if (to) clearTimeout(to); }
+  }
+  /* copy what the model extracted into the call state, so the summary and the prepared-reply fallback stay in step */
+  function applyLLM(j) {
+    if (!lv) lv = { step: 'reason', reason: '', name: '', slot: '', safety: false };
+    if (j.reason) lv.reason = String(j.reason).slice(0, 90);
+    if (j.name) lv.name = String(j.name).slice(0, 40);
+    if (j.slot === 'am' || j.slot === 'pm') lv.slot = j.slot;
+    if (j.safety) lv.safety = true;
+    lv.step = (lv.safety || lv.slot) ? 'done' : (!lv.reason ? 'reason' : (!lv.name ? 'name' : 'slot'));
+    return { text: j.reply, done: !!(j.done || j.safety) };
+  }
+
   /* ================= call flow ================= */
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function startTimer() {
@@ -276,11 +320,11 @@
       if (connected && scripted) setStatus('Connected · ' + pad(Math.floor(s / 60)) + ':' + pad(s % 60));
     }, 1000);
   }
-  function addMsg(role, text) {
+  function addMsg(role, text, via) {
     var empty = logEl.querySelector('.dv-empty'); if (empty) empty.remove();
     Array.prototype.forEach.call(logEl.querySelectorAll('.now'), function (n) { n.classList.remove('now'); });
     var li = document.createElement('li'), who = document.createElement('small'), p = document.createElement('span');
-    li.className = 'dv-msg ' + role + ' now'; who.textContent = role === 'ai' ? 'Aditi (AI)' : 'Caller'; p.textContent = text;
+    li.className = 'dv-msg ' + role + ' now'; who.textContent = role === 'ai' ? 'Aditi (AI' + (via && LLM_URL ? ' \u00b7 ' + (VIA[via] || via) : '') + ')' : 'Caller'; p.textContent = text;
     if (/[\u0900-\u097F]/.test(text)) li.setAttribute('lang', lang === 'mr' ? 'mr' : 'hi');
     li.appendChild(who); li.appendChild(p); logEl.appendChild(li); logEl.scrollTop = logEl.scrollHeight;
   }
@@ -300,7 +344,7 @@
   }
 
   async function playCall() {
-    var my = ++runId; unlockAudio(); cancelSpeech(); summaryEl.hidden = true;
+    var my = ++runId; unlockAudio(); cancelSpeech(); summaryEl.hidden = true; hist = [];
     logEl.textContent = ''; var e = document.createElement('li'); e.className = 'dv-empty'; e.textContent = 'Calling…'; logEl.appendChild(e);
     connected = false; scripted = true; startedAt = 0; clearInterval(timer); setBusy(true); stopBtn.disabled = false;
     setState('ringing'); setStatus('Ringing…'); talking = false; listening = false;
@@ -334,12 +378,20 @@
     text = String(text || '').trim().slice(0, 140); if (!text || busy) return;
     var my = ++runId; unlockAudio(); cancelSpeech(); summaryEl.hidden = true;
     setBusy(true);
-    if (!connected) { connected = true; scripted = false; startTimer(); logEl.textContent = ''; }
+    if (!connected) { connected = true; scripted = false; startTimer(); logEl.textContent = ''; hist = []; lv = { step: 'reason', reason: '', name: '', slot: '', safety: false }; }
     stopBtn.disabled = false;
-    speakerState('caller'); addMsg('caller', text); setStatus('Aditi is listening…');
-    await wait(canSpeak() ? 500 : 350); if (my !== runId) return;
-    var reply = answerFor(forced || intentOf(text));
-    speakerState('ai'); addMsg('ai', reply); setStatus('Aditi is speaking…');
+    speakerState('caller'); addMsg('caller', text); setStatus(LLM_URL ? 'Aditi is thinking\u2026' : 'Aditi is listening\u2026');
+    var key = forced || intentOf(text), urgent = key === 'emergency', reply = '', via = 'rules';
+    if (!urgent) {   // pain / urgent wording always gets the fixed, safe handover reply, never a model's improvisation
+      var j = await llmReply(text); if (my !== runId) return;
+      if (j) { reply = applyLLM(j).text; via = j.provider; }
+    }
+    if (!reply) {
+      await wait(canSpeak() ? 500 : 350); if (my !== runId) return;
+      reply = answerFor(key); via = urgent ? 'safety' : 'rules';
+    }
+    pushHist(text, reply);
+    speakerState('ai'); addMsg('ai', reply, via); setStatus('Aditi is speaking\u2026');
     await say(reply, 'ai'); if (my !== runId) return;
     setBusy(false); stopBtn.disabled = false; idleConnected(); qEl.value = '';
   }
@@ -441,9 +493,18 @@
 
   async function handleLive(text, my) {
     miss = 0; speakerState(null); addMsg('caller', text);
-    var r = liveReply(text);
-    await wait(canSpeak() ? 300 : 200); if (my !== runId) return;
-    speakerState('ai'); addMsg('ai', r.text); setStatus('Aditi is speaking…');
+    var r = null, via = 'rules';
+    if (!EMERG_LIVE.test(text)) {   // strong urgent wording is handled by the fixed safety reply, not by the model
+      setStatus(LLM_URL ? 'Aditi is thinking\u2026' : 'Aditi is listening\u2026');
+      var j = await llmReply(text); if (my !== runId) return;
+      if (j) { r = applyLLM(j); via = j.provider; }
+    }
+    if (!r) {
+      await wait(canSpeak() ? 300 : 200); if (my !== runId) return;
+      r = liveReply(text); via = lv.safety ? 'safety' : 'rules';
+    }
+    pushHist(text, r.text);
+    speakerState('ai'); addMsg('ai', r.text, via); setStatus('Aditi is speaking\u2026');
     await say(r.text, 'ai'); if (my !== runId) return;
     speakerState(null);
     if (r.done) { finishCall(true); } else { listen(my); }
@@ -452,11 +513,11 @@
   async function startLive() {
     if (!SR) return;
     var my = ++runId; unlockAudio(); cancelSpeech(); stopRec(); summaryEl.hidden = true; noteEl.hidden = true;
-    logEl.textContent = ''; live = true; connected = true; scripted = false; miss = 0;
+    logEl.textContent = ''; live = true; connected = true; scripted = false; miss = 0; hist = [];
     lv = { step: 'reason', reason: '', name: '', slot: '', safety: false };
     setBusy(true); stopBtn.disabled = false; startTimer();
-    var g = T(SCRIPT[lang][0][1]);
-    speakerState('ai'); addMsg('ai', g); setStatus('Aditi is speaking…');
+    var g = T(SCRIPT[lang][0][1]); hist.push({ role: 'assistant', content: g });
+    speakerState('ai'); addMsg('ai', g, 'rules'); setStatus('Aditi is speaking…');
     await say(g, 'ai'); if (my !== runId) return;
     speakerState(null); listen(my);
   }
@@ -494,7 +555,7 @@
   }
   playBtn.addEventListener('click', function () { if (!busy) playCall(); });
   liveBtn.addEventListener('click', function () { if (!busy) startLive(); });
-  if (!SR) { liveBtn.disabled = true; liveBtn.title = 'Live voice needs Chrome or Edge'; var ln = $('dv-livenote'); if (ln) ln.textContent = 'Live talk needs a browser with speech recognition, such as Chrome or Edge on Android or desktop. The play button works everywhere.'; }
+  if (!SR) { liveBtn.disabled = true; liveBtn.title = 'Live voice needs Chrome or Edge'; var ln = $('ln-base') || $('dv-livenote'); if (ln) ln.textContent = 'Live talk needs a browser with speech recognition, such as Chrome or Edge on Android or desktop. The play button works everywhere.'; }
   stopBtn.addEventListener('click', function () { if (connected || busy) finishCall(false); });
   askForm.addEventListener('submit', function (e) { e.preventDefault(); ask(qEl.value); });
   soundEl.addEventListener('change', function () { if (!soundEl.checked) cancelSpeech(); updateNote(); });
@@ -528,6 +589,13 @@
       Array.prototype.forEach.call(document.querySelectorAll('input[name=lang]'), function (r) { r.checked = (r.value === lang); });
     }
   }
-  personalise();
+  function aiCopy() {   // page text only claims AI replies when the Worker address is configured
+    if (!LLM_URL) return;
+    function set(id, t) { var e = $(id); if (e) e.textContent = t; }
+    var a = $('ln-ai'); if (a) a.hidden = false;
+    set('ab-h', 'Aditi is a demo agent, powered by a real AI model.');
+    set('ab-p', 'Aditi and the sample clinic are made up, and the play button follows a fixed script. In live mode and when you type a question, Aditi\u2019s replies are written by an AI language model (Sarvam AI, with Google Gemini as a backup), guided by sample clinic details. If the AI service is unavailable, she falls back to prepared replies, and urgent wording always goes to a fixed safety reply. A real agent built for your clinic is connected to your own timings, fees and records. The voice comes from your own device, so it can sound different on a phone and a laptop.');
+  }
+  personalise(); aiCopy();
   renderChips(); updateNote();
 })();

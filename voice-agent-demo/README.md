@@ -42,4 +42,26 @@ Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backe
 - `calc.js` is the missed-revenue calculator on the demo page. Defaults are placeholders the visitor edits; it is labelled as an estimate.
 
 ### Live voice mode
-`Talk to Aditi live` uses the browser's SpeechRecognition (Chrome/Edge). Aditi answers by rule-matching (timings, location, fee, urgent wording) and runs a short booking flow (reason, name, slot). The call summary is filled from what the visitor actually said, with a WhatsApp button to send it to us. No backend, no AI API key. In Chrome the audio is transcribed by Google, so `privacy.html` has a "Live voice mode" section; keep it if you keep the feature. Unsupported browsers (e.g. Firefox) get the button disabled and the scripted play button still works.
+`Talk to Aditi live` uses the browser's SpeechRecognition (Chrome/Edge). The call summary is filled from what the visitor actually said, with a WhatsApp button to send it to us. In Chrome the audio is transcribed by Google, so `privacy.html` has a "Live voice mode" section; keep it if you keep the feature. Unsupported browsers (e.g. Firefox) get the button disabled and the scripted play button still works.
+
+### AI replies: Sarvam AI first, Google Gemini as fallback
+Live mode and the typed "Ask Aditi" box can use real LLMs instead of fixed replies. The browser never sees an API key: `demo.js` calls a small Cloudflare Worker (`worker/worker.js`) that holds the keys as secrets.
+
+Order per reply: **Sarvam AI** (`sarvam-105b-conversations`, Sarvam's voice-agent model, reasoning off for low latency) then, if it errors, times out (6 s) or returns unusable output, **Google Gemini** (`gemini-3.5-flash-lite`). If both fail, or `LLM_URL` is empty, the original prepared replies in `demo.js` are used, so the demo never breaks.
+
+What stays deterministic: the opening greeting, the scripted play button, and urgent wording (severe pain, swelling, bleeding, "emergency" and similar). Those always get the fixed handover reply and "call 112", never a model's improvisation. The model returns JSON (`reply`, `reason`, `name`, `slot`, `safety`, `done`), so the call summary is built from what it extracted. Each caption in the transcript shows which brain answered (Sarvam AI, Google Gemini, prepared reply, safety rule).
+
+**Deploy the Worker (once)**
+1. `cd voice-agent-demo/worker` and `npx wrangler login`
+2. `npx wrangler secret put SARVAM_API_KEY` (key from dashboard.sarvam.ai)
+3. `npx wrangler secret put GEMINI_API_KEY` (key from aistudio.google.com)
+4. `npx wrangler deploy` and copy the printed URL (`https://aditi-llm.<subdomain>.workers.dev`)
+5. In `voice-agent-demo/demo.js` set `var LLM_URL = 'https://aditi-llm.<subdomain>.workers.dev/chat';`, commit and push.
+6. Test: open the demo, press `Talk to Aditi live` or type a question. The caption label should read "Aditi (AI · Sarvam AI)". To test the fallback, temporarily rename the Sarvam secret (or set a wrong key); the label should change to "Google Gemini".
+
+**Notes**
+- Models are plain Worker variables in `worker/wrangler.toml` (`SARVAM_MODEL`, `GEMINI_MODEL`). Model names change; check docs.sarvam.ai and ai.google.dev if a call starts failing. Sarvam's older `sarvam-m` is retired. Newer Gemini models reject `temperature`/`top_p`, so the Worker does not send them. Optional `GEMINI_THINKING` (for example `low`) lowers Gemini latency.
+- `ALLOW_ORIGINS` limits browser calls to your site (add `http://localhost:8000` while testing locally). This is not authentication: anyone can call a public Worker without a browser. The Worker caps message size and history and rate-limits per IP (best effort, per instance). Set a monthly spend limit on both API keys, and add a Cloudflare rate-limiting rule on the Worker route for a stricter limit.
+- The Worker does not store or log conversation text (it logs only provider error codes). `privacy.html` has an "AI replies" section describing this; keep it accurate if you change the Worker.
+- The system prompt in `worker.js` holds the sample clinic facts (timings, location, slots, no fee quoting, no medical advice). For a real client, replace them with that clinic's data.
+- Voice output is still the browser's built-in text-to-speech. Sarvam's Bulbul text-to-speech is the next step for a more natural Marathi and Hindi voice.
