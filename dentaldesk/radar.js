@@ -49,7 +49,7 @@
     svg.appendChild(el('circle', { cx: C, cy: C, r: 4, 'class': 'rr-core' }));
     list.slice().sort(function (x, y) { return x.p.value - y.p.value; }).forEach(function (d) {
       var p = pos(d), r = 4 + Math.sqrt(Math.min(d.p.value, 40000) / 40000) * 8, c = COL[d.status] || COL.ok;
-      var g = el('g', { 'class': 'rr-blip' + (sel === d.p.id ? ' on' : ''), tabindex: 0, role: 'button', 'aria-label': d.p.name + ', ' + (d.late > 0 ? d.late + ' days overdue' : 'due in ' + d.left + ' days') });
+      var g = el('g', { 'class': 'rr-blip' + (sel === d.p.id ? ' on' : ''), tabindex: 0, role: 'button', 'aria-label': d.p.name + ', ' + (d.late > 0 ? d.late + ' days overdue' : 'next visit ' + d.due.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' (in ' + d.left + ' days)') });
       if (d.late > 60) g.appendChild(el('circle', { cx: p.x, cy: p.y, r: r, 'class': 'rr-pulse', stroke: c }));
       g.appendChild(el('circle', { cx: p.x, cy: p.y, r: r, fill: c, 'fill-opacity': .9, 'class': 'd' }));
       g.addEventListener('click', function () { sel = d.p.id; draw(); });
@@ -93,7 +93,7 @@
     } else {
       side.appendChild(html('h2', null, money ? 'Treatment value drifting away' : 'Nothing is drifting away'));
       side.appendChild(html('p', 'rr-big', money ? rs(money) : '\u20B90'));
-      side.appendChild(html('p', 'rr-sub', over.length ? over.length + (over.length === 1 ? ' patient is' : ' patients are') + ' past their return date. Remind them now.' : 'No one is late. Shown below: who is due next.'));
+      side.appendChild(html('p', 'rr-sub', over.length ? over.length + (over.length === 1 ? ' patient is' : ' patients are') + ' past their return date. Remind them now.' : 'No one is late. The next patient due is shown here.'));
       var lg = html('p', 'rr-leg');
       [['overdue', 'Overdue'], ['soon', 'Due in 30 days'], ['awaiting', 'Awaiting reply'], ['ok', 'On track']].forEach(function (x) {
         var s = html('span'), i = html('i'); i.style.background = COL[x[0]]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); lg.appendChild(s);
