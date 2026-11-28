@@ -73,6 +73,7 @@
     var WA = 'https://wa.me/' + WA_NUMBER;
     var WA_HREF = sourceText() ? WA + '?text=' + encodeURIComponent('Hello ShrikantAI Innovation.\n\nSource: ' + sourceText()) : WA;
     var TOPICS = [
+      { k: ['audit'], a: 'We offer a free 30-minute enquiry audit for Pune clinics. You describe how patient enquiries reach you today, and within 24 hours we send a one-page note with the three biggest places enquiries are lost. <a href="contact.html?service=Free%20enquiry%20audit%20for%20clinics">Request the free audit</a>.' },
       { k: ['ai agent', 'agent', 'automation', 'automate'], a: 'We build AI agents and automations around your own process, with clear rules for when a person takes over. See <a href="services.html#s1">AI Agents & Business Automation</a>.' },
       { k: ['voice', 'call', 'calling', 'missed'], a: 'Our voice and calling workflows answer, collect the caller\'s details and pass them to your team. See <a href="services.html#s2">Voice AI Calling Agents</a>.' },
       { k: ['whatsapp', 'message', 'chat'], a: 'We set up WhatsApp flows for enquiries, reminders and follow-ups, connected to your existing systems. See <a href="services.html#s3">WhatsApp AI Automation</a>.' },
@@ -86,7 +87,7 @@
       { k: ['phone', 'email', 'contact', 'reach', 'number'], a: 'Phone: <a href="tel:+917066100748">+91 7066100748</a>. Email: <a href="mailto:hello.shrikantai@gmail.com">hello.shrikantai@gmail.com</a>.' },
       { k: ['service', 'offer', 'do you', 'what'], a: 'We offer AI agents, voice AI, WhatsApp automation, CRM workflows, clinic software, custom web apps and API integration. See <a href="services.html">all services</a>.' }
     ];
-    var CHIPS = ['Services', 'Clinic software', 'Pricing', 'How we work', 'Contact'];
+    var CHIPS = ['Services', 'Clinic software', 'Free audit', 'Pricing', 'How we work', 'Contact'];
 
     var fab = document.createElement('div');
     fab.className = 'fab';

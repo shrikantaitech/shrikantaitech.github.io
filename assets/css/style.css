@@ -230,3 +230,11 @@ footer p{color:#cfcdc5}
 .fab-btn.call{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
 .fab-btn.call:hover{background:#fff}
 .svc{padding:clamp(2rem,5vw,3.5rem) 0}
+
+/* launch offer: hero link and four-step scenario */
+.hero-offer{margin-top:var(--s3);font-size:.98rem;color:var(--muted)}
+.hero-offer a{color:var(--accent-dark);font-weight:600;text-underline-offset:4px}
+.hero .rise:nth-child(5){animation-delay:.4s}
+.timeline.four{grid-template-columns:repeat(4,1fr)}
+@media (max-width:1024px){.timeline.four{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.timeline.four{grid-template-columns:1fr}}

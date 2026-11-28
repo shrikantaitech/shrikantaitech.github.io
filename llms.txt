@@ -18,3 +18,4 @@ Contact: hello.shrikantai@gmail.com | +91 7066100748 | WhatsApp https://wa.me/91
 - Location: Pune, Maharashtra, India
 - Services: AI agents and business automation; voice AI calling agents; WhatsApp AI automation; CRM and workflow automation; healthcare and clinic management software; custom web application development; API integration and business consulting
 - Product status: ShrikantAI DentalDesk is in development and is not a finished release
+- Offer: free 30-minute enquiry audit for Pune clinics, requested through the contact page
