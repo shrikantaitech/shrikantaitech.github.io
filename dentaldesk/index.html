@@ -53,6 +53,7 @@
 
 <div class="dd-tabs" role="tablist" aria-label="Patient lists" id="tabs"></div>
 <div id="list" role="tabpanel" aria-live="polite"></div>
+<section id="cta" class="dd-cta dd-lead" aria-live="polite"></section>
 
 <section class="dd-tools" aria-label="Data tools">
 <h2>Your data</h2>
@@ -62,6 +63,7 @@
 <button class="btn ghost" type="button" id="backup">Download backup</button>
 <label class="btn ghost" for="restore" tabindex="0" id="restore-label">Restore backup</label>
 <input type="file" id="restore" accept="application/json,.json" hidden>
+<a class="btn ghost" id="share" target="_blank" rel="noopener" href="#">Share with a dentist friend</a>
 <button class="btn ghost dd-danger" type="button" id="clear">Delete all data</button>
 </div>
 <p class="muted" style="margin-top:1rem;font-size:.92rem">Clearing your browser data removes patients saved here, so download a backup now and then. A backup file lets you move to another computer.</p>

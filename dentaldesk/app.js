@@ -239,7 +239,7 @@
 
   function render() {
     var list = all();
-    renderStats(list); renderTabs(list);
+    renderStats(list); renderTabs(list); renderCta(list);
     var tab = TABS.filter(function (t) { return t.id === state.tab; })[0];
     var rows = list.filter(tab.test).sort(function (a, b) {
       return state.tab === 'soon' ? a.left - b.left : b.score - a.score || a.left - b.left;
@@ -249,6 +249,32 @@
     var grid = h('div', { class: 'dd-list' });
     rows.forEach(function (d) { grid.appendChild(card(d)); });
     box.appendChild(grid);
+  }
+
+  /* ---------- lead CTA (aggregate numbers only, never names or phones) ---------- */
+  var WA_BIZ = '917066100748';
+  function renderCta(list) {
+    var box = $('cta'); box.textContent = '';
+    var real = list.filter(function (d) { return d.p.name.indexOf('Sample:') !== 0; });
+    var over = real.filter(function (d) { return d.late > 0; });
+    var money = over.reduce(function (s, d) { return s + d.p.value; }, 0);
+    var title, body, text;
+    var clinic = state.clinic.trim();
+    if (over.length) {
+      title = over.length + ' overdue patient' + (over.length === 1 ? '' : 's') + (money ? ', ' + rupees(money) + ' waiting' : '') + '.';
+      body = 'Recall Radar needs a person to tap send. Want these reminders to go out automatically, on schedule, in English, Marathi or Hindi? Message us and we will tell you how, free.';
+      text = 'Hello ShrikantAI Innovation, I tried Recall Radar' + (clinic ? ' for ' + clinic : '') + '. I have ' + over.length + ' overdue patient' + (over.length === 1 ? '' : 's') + (money ? ' and about ' + rupees(money) + ' of pending treatment' : '') + '. I would like automatic WhatsApp reminders for my clinic.';
+    } else {
+      title = 'Want reminders to go out by themselves?';
+      body = 'Recall Radar is manual by design. If you would like WhatsApp reminders and enquiry replies automated for your clinic, ask for the free 30-minute enquiry audit.';
+      text = 'Hello ShrikantAI Innovation, I tried Recall Radar' + (clinic ? ' for ' + clinic : '') + ' and I would like the free enquiry audit for my clinic.';
+    }
+    box.appendChild(h('h2', { text: title, style: 'font-size:clamp(1.5rem,3vw,2.2rem)' }));
+    box.appendChild(h('p', { text: body }));
+    box.appendChild(h('div', { class: 'btn-row', style: 'margin-top:1rem' }, [
+      h('a', { class: 'btn accent', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + WA_BIZ + '?text=' + encodeURIComponent(text + ' (via Recall Radar)'), text: 'Message us on WhatsApp' }),
+      h('a', { class: 'btn', href: '../contact.html?service=Free%20enquiry%20audit%20for%20clinics', text: 'Request the free audit' })]));
+    box.appendChild(h('p', { class: 'muted', style: 'font-size:.85rem;margin-top:1rem;color:#b5b3ab', text: 'Only the counts above are put in the message, never patient names or phone numbers. You can edit the message before sending.' }));
   }
 
   /* ---------- dialog ---------- */
@@ -389,6 +415,7 @@
     $('clear').addEventListener('click', function () {
       if (state.patients.length && window.confirm('Delete all patients saved in this browser? This cannot be undone.')) { state.patients = []; save(); render(); }
     });
+    $('share').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent('Free tool for dental clinics: see which patients are overdue and send WhatsApp reminders in English, Marathi or Hindi. Data stays in your browser. https://shrikantaitech.github.io/dentaldesk/'));
     render();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
