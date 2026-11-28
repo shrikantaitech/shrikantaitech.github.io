@@ -58,10 +58,15 @@
     }).then(function (r) { return r.data.text; });
   }
   function fromText(t) {
+    var m = window.DDTab && DDTab.patients(t);
+    if (m && m.length) return fromRows(m, true);
+    fromRows(parse(t));
+  }
+  function fromRows(list, structured) {
     var have = {}; DD.all().forEach(function (d) { have[d.p.phone] = 1; });
-    rows = parse(t).map(function (r) { r.dup = !!have['91' + r.phone]; r.on = !r.dup && !!r.name && !!r.lastVisit; return r; });
+    rows = list.map(function (r) { r.dup = !!have['91' + r.phone]; r.on = !r.dup && !!r.name && !!r.lastVisit; return r; });
     if (!rows.length) { msg('No patients found. Each line needs a 10-digit mobile number. Try a clearer photo, or paste the list.', 'bad'); table(); return; }
-    msg(rows.length + ' line(s) read. Check every row, fix mistakes, then add.', 'ok'); table();
+    msg(rows.length + (structured ? ' patient(s) found from your file columns.' : ' line(s) read.') + ' Check every row, fix mistakes, then add. Rows with a missing last-visit date need one before they can be added.', 'ok'); table();
   }
   function table() {
     var box = document.getElementById('imp-out'); box.textContent = '';
@@ -82,7 +87,7 @@
   }
   function addAll() {
     var n = 0, bad = 0; rows.forEach(function (r) { if (!r.on) return; var p = String(r.phone).replace(/\D/g, '');
-      if (DD.add({ name: r.name.trim(), phone: p, treatment: r.treatment, lastVisit: r.lastVisit, months: r.months, value: r.value || 0, lang: 'en' })) { n++; r.on = false; r.dup = true; } else bad++; });
+      if (DD.add({ name: r.name.trim(), phone: p, treatment: r.treatment, lastVisit: r.lastVisit, months: r.months, value: r.value || 0, lang: r.lang || 'en' })) { n++; r.on = false; r.dup = true; } else bad++; });
     msg(n + ' patient(s) added.' + (bad ? ' ' + bad + ' could not be added, check those rows.' : ''), n ? 'ok' : 'bad'); table();
   }
   function fileIn(label, accept, fn, cap) {
@@ -90,12 +95,12 @@
     return h('label', { class: 'btn ghost', tabindex: '0', onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); i.click(); } } }, [label, i]);
   }
   root.appendChild(h('h2', { id: 'imp-h', text: 'Import your register' }));
-  root.appendChild(h('p', { text: 'Take a photo of your OPD register or appointment book, or upload your Excel export. Recall Radar reads the names, mobile numbers and visit dates, and you check them before anything is added.' }));
+  root.appendChild(h('p', { text: 'Do not type patients one by one. Upload the Excel/CSV list from the software you already use (columns like Name, Mobile, Last visit, Treatment, Pending amount are picked up automatically), or take a photo of your OPD register. You check every row before anything is added.' }));
   root.appendChild(h('p', { class: 'muted', style: 'font-size:.9rem', text: 'The photo is read inside this browser and is never uploaded. Printed or neat writing works best; messy handwriting needs more corrections, which is why you review every row.' }));
   var ta = h('textarea', { id: 'imp-ta', placeholder: 'Or paste rows here, one patient per line:\nRahul Patil, 98221 12345, RCT, 12/03/2026', 'aria-label': 'Paste patient list' });
   root.appendChild(h('div', { class: 'dd-iin' }, [
     fileIn('Photo of register', 'image/*', function (f) { ocr(f).then(fromText, function () { msg('Could not read the photo here. Check your internet for the first load, or paste the list below.', 'bad'); }); }, true),
-    fileIn('Excel/CSV export', '.csv,.tsv,.txt,text/csv,text/plain', function (f) { if (f.size > 2e6) { msg('File is too large.', 'bad'); return; } var r = new FileReader(); r.onload = function () { fromText(String(r.result)); }; r.readAsText(f); })]));
+    fileIn('Excel/CSV export', '.xlsx,.xls,.csv,.tsv,.txt,text/csv,text/plain', function (f) { if (f.size > 5e6) { msg('File is too large (max 5 MB).', 'bad'); return; } msg('Reading file\u2026'); DDTab.fileText(f).then(fromText, function () { msg('Could not read this file. For .xlsx you need internet once; or save it as CSV and try again.', 'bad'); }); })]));
   root.appendChild(ta);
   root.appendChild(h('div', { class: 'btn-row', style: 'margin-top:.7rem' }, [h('button', { class: 'btn', type: 'button', text: 'Read pasted list', onclick: function () { fromText(ta.value); } })]));
   root.appendChild(h('p', { id: 'imp-msg', class: 'dd-imsg', role: 'status' }));

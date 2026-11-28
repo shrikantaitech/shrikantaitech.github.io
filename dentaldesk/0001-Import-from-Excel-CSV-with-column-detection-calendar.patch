@@ -1,0 +1,364 @@
+From dd3a467f3d934dbb83c55f8ae18737b1d7cdbf63 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 10:09:47 +0000
+Subject: [PATCH] Import from Excel/CSV with column detection,
+ calendar/appointment visit sync, works-with-your-software section
+
+---
+ dentaldesk/app.js     |  14 ++--
+ dentaldesk/import.css |   4 ++
+ dentaldesk/import.js  |  15 +++--
+ dentaldesk/index.html |  14 ++++
+ dentaldesk/sync.js    |  51 +++++++++++++++
+ dentaldesk/tabular.js | 148 ++++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 235 insertions(+), 11 deletions(-)
+ create mode 100644 dentaldesk/sync.js
+ create mode 100644 dentaldesk/tabular.js
+
+diff --git a/dentaldesk/app.js b/dentaldesk/app.js
+index 02a3023..a15edee 100644
+--- a/dentaldesk/app.js
++++ b/dentaldesk/app.js
+@@ -162,15 +162,17 @@
+     state.patients.forEach(function (p) { if (p.id === id) { p.contacted = iso(today()); logEvent('sent', p.name); } });
+     save(); render();
+   }
+-  function markVisited(id) {
++  function markVisited(id, on, quiet) {
++    var day = on ? parse(on) : today();
++    if (!day) return;
+     state.patients.forEach(function (p) {
+       if (p.id !== id) return;
+-      var reminded = p.contacted && parse(p.contacted) && daysBetween(parse(p.contacted), today()) <= 30;
+-      if (reminded) { state.recovered.push({ d: iso(today()), v: p.value, n: p.name }); state.recovered = state.recovered.slice(-300); logEvent('back', p.name); }
++      var reminded = p.contacted && parse(p.contacted) && daysBetween(parse(p.contacted), day) >= 0 && daysBetween(parse(p.contacted), day) <= 30;
++      if (reminded) { state.recovered.push({ d: iso(day), v: p.value, n: p.name }); state.recovered = state.recovered.slice(-300); logEvent('back', p.name); }
+       else logEvent('visited', p.name);
+-      p.lastVisit = iso(today()); p.contacted = '';
++      p.lastVisit = iso(day); p.contacted = '';
+     });
+-    save(); render();
++    if (!quiet) { save(); render(); }
+   }
+   function remove(id) {
+     var p = state.patients.filter(function (x) { return x.id === id; })[0];
+@@ -596,7 +598,7 @@
+     });
+     $('share').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent('Free tool for dental clinics: see which patients are overdue and send WhatsApp reminders in English, Marathi or Hindi. Data stays in your browser. https://shrikantaitech.github.io/dentaldesk/'));
+     $('demo-open').addEventListener('click', runDemo);
+-    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS, save: save, normPhone: normPhone,
++    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS, save: save, normPhone: normPhone, visited: markVisited,
+       add: function (r) { var p = sanitize(r); if (!p) return false; state.patients.push(p); logEvent('added', p.name); save(); render(); return true; } };
+     tick(); setInterval(tick, 30000);
+     document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+diff --git a/dentaldesk/import.css b/dentaldesk/import.css
+index 1d7f058..14827fa 100644
+--- a/dentaldesk/import.css
++++ b/dentaldesk/import.css
+@@ -11,3 +11,7 @@
+ .dd-import td input,.dd-import td select{width:100%;height:38px;padding:0 .5rem;border:1px solid #d6d3cb;border-radius:6px;font:inherit;font-size:.92rem;background:#fff}
+ .dd-import tr.bad td input.need{border-color:#b4372c;background:#fbeeec}
+ .dd-import tr.dup{opacity:.55}
++.dd-fit{padding:var(--s4) 0 var(--s2);border-top:1px solid var(--line)}
++.dd-fit h2{font-size:clamp(1.6rem,3vw,2.2rem)}
++.dd-fit ul{max-width:68ch;padding-left:1.2rem;margin:0}
++.dd-fit li{margin-bottom:.6rem}
+diff --git a/dentaldesk/import.js b/dentaldesk/import.js
+index 3b6e69e..3217480 100644
+--- a/dentaldesk/import.js
++++ b/dentaldesk/import.js
+@@ -58,10 +58,15 @@
+     }).then(function (r) { return r.data.text; });
+   }
+   function fromText(t) {
++    var m = window.DDTab && DDTab.patients(t);
++    if (m && m.length) return fromRows(m, true);
++    fromRows(parse(t));
++  }
++  function fromRows(list, structured) {
+     var have = {}; DD.all().forEach(function (d) { have[d.p.phone] = 1; });
+-    rows = parse(t).map(function (r) { r.dup = !!have['91' + r.phone]; r.on = !r.dup && !!r.name && !!r.lastVisit; return r; });
++    rows = list.map(function (r) { r.dup = !!have['91' + r.phone]; r.on = !r.dup && !!r.name && !!r.lastVisit; return r; });
+     if (!rows.length) { msg('No patients found. Each line needs a 10-digit mobile number. Try a clearer photo, or paste the list.', 'bad'); table(); return; }
+-    msg(rows.length + ' line(s) read. Check every row, fix mistakes, then add.', 'ok'); table();
++    msg(rows.length + (structured ? ' patient(s) found from your file columns.' : ' line(s) read.') + ' Check every row, fix mistakes, then add. Rows with a missing last-visit date need one before they can be added.', 'ok'); table();
+   }
+   function table() {
+     var box = document.getElementById('imp-out'); box.textContent = '';
+@@ -82,7 +87,7 @@
+   }
+   function addAll() {
+     var n = 0, bad = 0; rows.forEach(function (r) { if (!r.on) return; var p = String(r.phone).replace(/\D/g, '');
+-      if (DD.add({ name: r.name.trim(), phone: p, treatment: r.treatment, lastVisit: r.lastVisit, months: r.months, value: r.value || 0, lang: 'en' })) { n++; r.on = false; r.dup = true; } else bad++; });
++      if (DD.add({ name: r.name.trim(), phone: p, treatment: r.treatment, lastVisit: r.lastVisit, months: r.months, value: r.value || 0, lang: r.lang || 'en' })) { n++; r.on = false; r.dup = true; } else bad++; });
+     msg(n + ' patient(s) added.' + (bad ? ' ' + bad + ' could not be added, check those rows.' : ''), n ? 'ok' : 'bad'); table();
+   }
+   function fileIn(label, accept, fn, cap) {
+@@ -90,12 +95,12 @@
+     return h('label', { class: 'btn ghost', tabindex: '0', onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); i.click(); } } }, [label, i]);
+   }
+   root.appendChild(h('h2', { id: 'imp-h', text: 'Import your register' }));
+-  root.appendChild(h('p', { text: 'Take a photo of your OPD register or appointment book, or upload your Excel export. Recall Radar reads the names, mobile numbers and visit dates, and you check them before anything is added.' }));
++  root.appendChild(h('p', { text: 'Do not type patients one by one. Upload the Excel/CSV list from the software you already use (columns like Name, Mobile, Last visit, Treatment, Pending amount are picked up automatically), or take a photo of your OPD register. You check every row before anything is added.' }));
+   root.appendChild(h('p', { class: 'muted', style: 'font-size:.9rem', text: 'The photo is read inside this browser and is never uploaded. Printed or neat writing works best; messy handwriting needs more corrections, which is why you review every row.' }));
+   var ta = h('textarea', { id: 'imp-ta', placeholder: 'Or paste rows here, one patient per line:\nRahul Patil, 98221 12345, RCT, 12/03/2026', 'aria-label': 'Paste patient list' });
+   root.appendChild(h('div', { class: 'dd-iin' }, [
+     fileIn('Photo of register', 'image/*', function (f) { ocr(f).then(fromText, function () { msg('Could not read the photo here. Check your internet for the first load, or paste the list below.', 'bad'); }); }, true),
+-    fileIn('Excel/CSV export', '.csv,.tsv,.txt,text/csv,text/plain', function (f) { if (f.size > 2e6) { msg('File is too large.', 'bad'); return; } var r = new FileReader(); r.onload = function () { fromText(String(r.result)); }; r.readAsText(f); })]));
++    fileIn('Excel/CSV export', '.xlsx,.xls,.csv,.tsv,.txt,text/csv,text/plain', function (f) { if (f.size > 5e6) { msg('File is too large (max 5 MB).', 'bad'); return; } msg('Reading file\u2026'); DDTab.fileText(f).then(fromText, function () { msg('Could not read this file. For .xlsx you need internet once; or save it as CSV and try again.', 'bad'); }); })]));
+   root.appendChild(ta);
+   root.appendChild(h('div', { class: 'btn-row', style: 'margin-top:.7rem' }, [h('button', { class: 'btn', type: 'button', text: 'Read pasted list', onclick: function () { fromText(ta.value); } })]));
+   root.appendChild(h('p', { id: 'imp-msg', class: 'dd-imsg', role: 'status' }));
+diff --git a/dentaldesk/index.html b/dentaldesk/index.html
+index f963fa2..71dc01f 100644
+--- a/dentaldesk/index.html
++++ b/dentaldesk/index.html
+@@ -45,6 +45,16 @@
+ 
+ <div class="wrap"><section id="radar" class="rr" aria-label="Clinic radar"></section></div>
+ 
++<section class="dd-fit" aria-labelledby="fit-h"><div class="wrap">
++<h2 id="fit-h">Already use other clinic software? Keep it.</h2>
++<p>Recall Radar does not replace your current software or register. It sits next to it and does the one job most of them skip: bringing patients back.</p>
++<ul>
++<li><strong>Your list goes in once.</strong> Upload the Excel/CSV export or a photo of your register. No typing patients one by one.</li>
++<li><strong>Your appointments keep it fresh.</strong> Upload your calendar or appointment list now and then, and patients who came are marked Visited for you.</li>
++<li><strong>What big software does not give a small clinic:</strong> reminders ready in Marathi and Hindi, the rupee value waiting for each patient, and one-tap WhatsApp.</li>
++</ul>
++</div></section>
++
+ <section class="dd-why" aria-labelledby="why-h"><div class="wrap">
+ <h2 id="why-h">What is Recall Radar? In simple words.</h2>
+ <p class="lead">A patient finishes a check-up, a cleaning or half a root canal. Everyone forgets to book the next visit. Recall Radar remembers for you.</p>
+@@ -93,6 +103,8 @@
+ 
+ <section id="import" class="dd-import" aria-labelledby="imp-h"></section>
+ 
++<section id="sync" class="dd-import" aria-labelledby="sync-h"></section>
++
+ <section id="chair" class="dd-chair" aria-labelledby="chair-h"></section>
+ 
+ <section id="auto-root" class="dd-auto" aria-labelledby="auto-h"></section>
+@@ -144,6 +156,8 @@
+ <script src="app.js" defer></script>
+ <script src="auto.js" defer></script>
+ <script src="chair.js" defer></script>
++<script src="tabular.js" defer></script>
+ <script src="import.js" defer></script>
++<script src="sync.js" defer></script>
+ <script src="radar.js" defer></script>
+ </body></html>
+diff --git a/dentaldesk/sync.js b/dentaldesk/sync.js
+new file mode 100644
+index 0000000..c268787
+--- /dev/null
++++ b/dentaldesk/sync.js
+@@ -0,0 +1,51 @@
++(function () {
++  'use strict';
++  var root = document.getElementById('sync');
++  if (!window.DD || !root || !window.DDTab) return;
++  var h = DD.h, found = [];
++  function msg(t, c) { var e = document.getElementById('sync-msg'); if (e) { e.textContent = t; e.className = 'dd-imsg ' + (c || ''); } }
++  function fmt(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
++
++  function analyse(list) {
++    var by = {}; DD.all().forEach(function (d) { by[d.p.phone] = d; });
++    var out = [], matched = 0;
++    list.forEach(function (v) {
++      var d = by['91' + v.phone]; if (!d) return; matched++;
++      if (v.date > d.p.lastVisit) out.push({ id: d.p.id, name: d.p.name, from: d.p.lastVisit, to: v.date, late: d.late > 0 });
++    });
++    return { total: list.length, matched: matched, changes: out };
++  }
++  function show(r) {
++    found = r.changes;
++    var box = document.getElementById('sync-out'); box.textContent = '';
++    if (!r.total) { msg('No visits found. Each row/event needs a date and the patient\u2019s 10-digit mobile number.', 'bad'); return; }
++    if (!r.changes.length) { msg(r.total + ' visit(s) read, ' + r.matched + ' match your patients, but none is newer than the last visit already saved. Nothing to update.', 'ok'); return; }
++    msg(r.total + ' visit(s) read, ' + r.matched + ' match your patients. ' + r.changes.length + ' will be marked Visited:', 'ok');
++    var body = h('tbody', null, r.changes.slice(0, 200).map(function (c) {
++      return h('tr', null, [h('td', { text: c.name }), h('td', { text: fmt(c.from) }), h('td', { text: '\u2192 ' + fmt(c.to) })]);
++    }));
++    box.appendChild(h('div', { class: 'dd-itw' }, [h('table', { style: 'min-width:0' }, [h('thead', null, [h('tr', null, ['Patient', 'Last visit now', 'Came on'].map(function (t) { return h('th', { text: t }); }))]), body])]));
++    box.appendChild(h('div', { class: 'btn-row' }, [
++      h('button', { class: 'btn accent', type: 'button', text: 'Mark ' + r.changes.length + ' as Visited', onclick: apply }),
++      h('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: function () { found = []; box.textContent = ''; msg(''); } })]));
++  }
++  function apply() {
++    var n = found.length;
++    found.forEach(function (c) { DD.visited(c.id, c.to, true); });
++    DD.save(); DD.render(); found = [];
++    document.getElementById('sync-out').textContent = '';
++    msg(n + ' patient(s) marked Visited. They have left your call list.', 'ok');
++  }
++  function read(f) {
++    if (f.size > 5e6) { msg('File is too large (max 5 MB).', 'bad'); return; }
++    msg('Reading file\u2026');
++    DDTab.fileText(f).then(function (t) { show(analyse(DDTab.visits(t, f.name))); }, function () { msg('Could not read this file. Try saving it as CSV.', 'bad'); });
++  }
++  var inp = h('input', { type: 'file', accept: '.ics,.xlsx,.xls,.csv,.tsv,.txt', hidden: true, onchange: function () { var f = inp.files[0]; inp.value = ''; if (f) read(f); } });
++  root.appendChild(h('h2', { id: 'sync-h', text: 'Stop calling patients who already came' }));
++  root.appendChild(h('p', { text: 'Upload your appointment list: Google Calendar (.ics), Excel or CSV. Anyone who visited after the date saved here is marked Visited automatically, so they leave your call list. You do not have to tap Visited one by one.' }));
++  root.appendChild(h('p', { class: 'muted', style: 'font-size:.9rem', text: 'Each row or calendar event needs the patient\u2019s 10-digit mobile number (in the event title or description for calendar files) and the visit date. Future appointments are ignored. You see the changes before they are applied.' }));
++  root.appendChild(h('div', { class: 'dd-iin' }, [h('label', { class: 'btn ghost', tabindex: '0', onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } } }, ['Upload appointments', inp])]));
++  root.appendChild(h('p', { id: 'sync-msg', class: 'dd-imsg', role: 'status' }));
++  root.appendChild(h('div', { id: 'sync-out' }));
++})();
+diff --git a/dentaldesk/tabular.js b/dentaldesk/tabular.js
+new file mode 100644
+index 0000000..16d5010
+--- /dev/null
++++ b/dentaldesk/tabular.js
+@@ -0,0 +1,148 @@
++(function () {
++  'use strict';
++  var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
++  var MONTHS = { checkup: 6, ortho: 1, pending: 1, implant: 6, extraction: 1, other: 6 };
++  var TR = [['ortho', /\b(braces?|ortho|aligners?|wires?)\b/i], ['implant', /\bimplants?\b/i], ['extraction', /\b(extraction|extract|ext|surgery|wisdom)\b/i],
++            ['pending', /\b(rct|root\s*canal|crown|cap|filling)\b/i], ['checkup', /\b(scaling|cleaning|check\s*-?\s*up|polish)\b/i]];
++  var COLS = {
++    name: ['name', 'patientname', 'patient', 'fullname', 'customername'],
++    phone: ['mobile', 'mobileno', 'mobilenumber', 'phone', 'phoneno', 'phonenumber', 'contact', 'contactno', 'whatsapp', 'whatsappno', 'cell'],
++    last: ['lastvisit', 'lastvisitdate', 'lastvisited', 'lastappointment', 'lastseen', 'visitdate', 'dateofvisit', 'date'],
++    appt: ['appointmentdate', 'appointment', 'apptdate', 'visitdate', 'date', 'start', 'startdate', 'datetime', 'scheduled'],
++    treat: ['treatment', 'lasttreatment', 'procedure', 'service', 'diagnosis', 'complaint'],
++    value: ['pending', 'pendingamount', 'balance', 'balancedue', 'dueamount', 'due', 'outstanding', 'pendingvalue', 'amountpending'],
++    months: ['recall', 'recallmonths', 'recallafter', 'followupmonths'],
++    lang: ['language', 'lang', 'messagelanguage']
++  };
++  function pad(n) { return n < 10 ? '0' + n : '' + n; }
++  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
++  function day(y, m, d) { if (y < 100) y += 2000; var t = new Date(y, m - 1, d); return (y < 2000 || t.getMonth() !== m - 1 || t.getDate() !== d) ? null : t; }
++
++  /* ---------- values ---------- */
++  function toDate(v) {
++    var s = String(v == null ? '' : v).trim(), m;
++    if (!s) return null;
++    if (/^\d{5}(\.\d+)?$/.test(s) && +s > 30000 && +s < 60000) { var e = new Date(Date.UTC(1899, 11, 30) + Math.floor(+s) * 864e5); return day(e.getUTCFullYear(), e.getUTCMonth() + 1, e.getUTCDate()); }
++    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return day(+m[1], +m[2], +m[3]);
++    if ((m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/.exec(s))) return day(+m[3], +m[2], +m[1]);
++    if ((m = /^(\d{1,2})[\s\-]*([A-Za-z]{3})[a-z]*\.?,?[\s\-]*(\d{2,4})/.exec(s)) && MON[m[2].toLowerCase()]) return day(+m[3], MON[m[2].toLowerCase()], +m[1]);
++    return null;
++  }
++  function toPhone(v) {
++    var s = String(v == null ? '' : v).trim();
++    if (/^\d(\.\d+)?e\+\d+$/i.test(s)) s = String(Math.round(Number(s)));
++    var d = s.replace(/\D/g, '');
++    if (d.length > 10) d = d.slice(-10);
++    return /^[6-9]\d{9}$/.test(d) ? d : '';
++  }
++  function toMoney(v) { var n = Number(String(v || '').replace(/[^\d.]/g, '')); return n > 0 ? Math.min(1e7, Math.round(n)) : 0; }
++  function treat(s) { for (var i = 0; i < TR.length; i++) if (TR[i][1].test(s)) return TR[i][0]; return 'other'; }
++  function niceName(n) {
++    n = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 80);
++    return (n && (n === n.toLowerCase() || n === n.toUpperCase())) ? n.replace(/\b([A-Za-z])([A-Za-z]*)/g, function (x, a, b) { return a.toUpperCase() + b.toLowerCase(); }) : n;
++  }
++
++  /* ---------- CSV ---------- */
++  function csv(text) {
++    text = String(text || '').replace(/^\uFEFF/, '');
++    var first = text.split(/\r?\n/)[0] || '', dl = ',';
++    [';', '\t', '|'].forEach(function (c) { if (first.split(c).length > first.split(dl).length) dl = c; });
++    var rows = [], row = [], cell = '', q = false, i, c;
++    for (i = 0; i < text.length; i++) {
++      c = text[i];
++      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
++      else if (c === '"') q = true;
++      else if (c === dl) { row.push(cell); cell = ''; }
++      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some(function (x) { return x.trim(); })) rows.push(row); row = []; }
++      else cell += c;
++    }
++    row.push(cell); if (row.some(function (x) { return x.trim(); })) rows.push(row);
++    return rows;
++  }
++  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
++  function findCols(head, want) {
++    var idx = {}, used = {};
++    want.forEach(function (k) {
++      for (var j = 0; j < head.length; j++) if (!used[j] && COLS[k].indexOf(norm(head[j])) >= 0) { idx[k] = j; used[j] = 1; return; }
++    });
++    return idx;
++  }
++  function table(text) {
++    var rows = csv(text), hi = -1, i;
++    for (i = 0; i < Math.min(rows.length, 8); i++) { var c = findCols(rows[i], ['phone']); if ('phone' in c) { hi = i; break; } }
++    return hi < 0 ? null : { head: rows[hi], body: rows.slice(hi + 1) };
++  }
++
++  /* ---------- patients from a table ---------- */
++  function patients(text, now) {
++    var t = table(text); now = now || new Date();
++    if (!t) return null;
++    var c = findCols(t.head, ['phone', 'name', 'last', 'treat', 'value', 'months', 'lang']);
++    if (!('name' in c) || !('last' in c)) return null;
++    var seen = {}, out = [];
++    t.body.forEach(function (r) {
++      var ph = toPhone(r[c.phone]); if (!ph || seen[ph]) return; seen[ph] = 1;
++      var d = toDate(r[c.last]); if (d && d > now) d = null;
++      var tr = 'treat' in c ? treat(r[c.treat] || '') : 'other', m = 'months' in c ? Math.round(Number(r[c.months])) : 0;
++      var lg = String('lang' in c ? r[c.lang] : '').toLowerCase();
++      out.push({ name: niceName(r[c.name]), phone: ph, lastVisit: d ? iso(d) : '', treatment: tr, months: (m >= 1 && m <= 36) ? m : MONTHS[tr], value: 'value' in c ? toMoney(r[c.value]) : 0,
++                 lang: /^mr|marathi|\u092E\u0930\u093E\u0920\u0940/.test(lg) ? 'mr' : /^hi|hindi|\u0939\u093F\u0902\u0926\u0940/.test(lg) ? 'hi' : 'en' });
++    });
++    return out;
++  }
++
++  /* ---------- visits: [{phone, date}] latest per phone ---------- */
++  function visitsCsv(text, now) {
++    var t = table(text); now = now || new Date();
++    if (!t) return [];
++    var c = findCols(t.head, ['phone', 'appt']); if (!('appt' in c)) return [];
++    var best = {};
++    t.body.forEach(function (r) {
++      var ph = toPhone(r[c.phone]), d = toDate(r[c.appt]);
++      if (!ph || !d || d > now) return;
++      if (!best[ph] || d > best[ph]) best[ph] = d;
++    });
++    return Object.keys(best).map(function (k) { return { phone: k, date: iso(best[k]) }; });
++  }
++  function visitsIcs(text, now) {
++    now = now || new Date();
++    var t = String(text).replace(/\r?\n[ \t]/g, ''), best = {};
++    t.split('BEGIN:VEVENT').slice(1).forEach(function (blk) {
++      blk = blk.split('END:VEVENT')[0];
++      var m = /^DTSTART[^:\n]*:(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/m.exec(blk); if (!m) return;
++      var d = m[7] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : day(+m[1], +m[2], +m[3]);
++      if (!d || isNaN(d) || d > now) return;
++      var text2 = blk.replace(/\\n|\\,/g, ' ').replace(/[\s\-]/g, ''), pm = /(?:\+?91)?([6-9]\d{9})/.exec(text2); if (!pm) return;
++      d = new Date(d.getFullYear(), d.getMonth(), d.getDate());
++      if (!best[pm[1]] || d > best[pm[1]]) best[pm[1]] = d;
++    });
++    return Object.keys(best).map(function (k) { return { phone: k, date: iso(best[k]) }; });
++  }
++
++  /* ---------- files ---------- */
++  function loadX() {
++    return new Promise(function (ok, no) {
++      if (window.XLSX) return ok(window.XLSX);
++      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
++      s.onload = function () { ok(window.XLSX); }; s.onerror = function () { no(new Error('xlsx')); }; document.head.appendChild(s);
++    });
++  }
++  function fileText(f) {
++    return new Promise(function (ok, no) {
++      var r = new FileReader(), x = /\.xlsx?$/i.test(f.name);
++      r.onerror = function () { no(new Error('read')); };
++      r.onload = function () {
++        if (!x) return ok(String(r.result));
++        loadX().then(function (X) {
++          var wb = X.read(r.result, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
++          var rows = X.utils.sheet_to_json(ws, { header: 1, raw: true, blankrows: false, defval: '' });
++          ok(rows.map(function (r) {
++            return r.map(function (c) { c = c instanceof Date ? iso(c) : String(c); return /[",\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',');
++          }).join('\n'));
++        }, no);
++      };
++      if (x) r.readAsArrayBuffer(f); else r.readAsText(f);
++    });
++  }
++  window.DDTab = { csv: csv, patients: patients, visits: function (text, name, now) { return /\.ics$/i.test(name || '') || /BEGIN:VCALENDAR/.test(text) ? visitsIcs(text, now) : visitsCsv(text, now); }, fileText: fileText, toDate: toDate, toPhone: toPhone };
++})();
+-- 
+2.43.0
+

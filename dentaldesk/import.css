@@ -11,3 +11,7 @@
 .dd-import td input,.dd-import td select{width:100%;height:38px;padding:0 .5rem;border:1px solid #d6d3cb;border-radius:6px;font:inherit;font-size:.92rem;background:#fff}
 .dd-import tr.bad td input.need{border-color:#b4372c;background:#fbeeec}
 .dd-import tr.dup{opacity:.55}
+.dd-fit{padding:var(--s4) 0 var(--s2);border-top:1px solid var(--line)}
+.dd-fit h2{font-size:clamp(1.6rem,3vw,2.2rem)}
+.dd-fit ul{max-width:68ch;padding-left:1.2rem;margin:0}
+.dd-fit li{margin-bottom:.6rem}

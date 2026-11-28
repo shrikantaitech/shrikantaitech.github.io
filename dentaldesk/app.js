@@ -162,15 +162,17 @@
     state.patients.forEach(function (p) { if (p.id === id) { p.contacted = iso(today()); logEvent('sent', p.name); } });
     save(); render();
   }
-  function markVisited(id) {
+  function markVisited(id, on, quiet) {
+    var day = on ? parse(on) : today();
+    if (!day) return;
     state.patients.forEach(function (p) {
       if (p.id !== id) return;
-      var reminded = p.contacted && parse(p.contacted) && daysBetween(parse(p.contacted), today()) <= 30;
-      if (reminded) { state.recovered.push({ d: iso(today()), v: p.value, n: p.name }); state.recovered = state.recovered.slice(-300); logEvent('back', p.name); }
+      var reminded = p.contacted && parse(p.contacted) && daysBetween(parse(p.contacted), day) >= 0 && daysBetween(parse(p.contacted), day) <= 30;
+      if (reminded) { state.recovered.push({ d: iso(day), v: p.value, n: p.name }); state.recovered = state.recovered.slice(-300); logEvent('back', p.name); }
       else logEvent('visited', p.name);
-      p.lastVisit = iso(today()); p.contacted = '';
+      p.lastVisit = iso(day); p.contacted = '';
     });
-    save(); render();
+    if (!quiet) { save(); render(); }
   }
   function remove(id) {
     var p = state.patients.filter(function (x) { return x.id === id; })[0];
@@ -596,7 +598,7 @@
     });
     $('share').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent('Free tool for dental clinics: see which patients are overdue and send WhatsApp reminders in English, Marathi or Hindi. Data stays in your browser. https://shrikantaitech.github.io/dentaldesk/'));
     $('demo-open').addEventListener('click', runDemo);
-    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS, save: save, normPhone: normPhone,
+    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS, save: save, normPhone: normPhone, visited: markVisited,
       add: function (r) { var p = sanitize(r); if (!p) return false; state.patients.push(p); logEvent('added', p.name); save(); render(); return true; } };
     tick(); setInterval(tick, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
