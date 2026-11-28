@@ -40,3 +40,6 @@ Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backe
 - Values are shown with `textContent` only, nothing is stored or sent. Personalised URLs set `noindex` on load.
 - `voice-agent-demo/make-link.html` (noindex, not linked, not in sitemap) builds the link and a WhatsApp message in English, Marathi or Hindi.
 - `calc.js` is the missed-revenue calculator on the demo page. Defaults are placeholders the visitor edits; it is labelled as an estimate.
+
+### Live voice mode
+`Talk to Asha live` uses the browser's SpeechRecognition (Chrome/Edge). Asha answers by rule-matching (timings, location, fee, urgent wording) and runs a short booking flow (reason, name, slot). The call summary is filled from what the visitor actually said, with a WhatsApp button to send it to us. No backend, no AI API key. In Chrome the audio is transcribed by Google, so `privacy.html` has a "Live voice mode" section; keep it if you keep the feature. Unsupported browsers (e.g. Firefox) get the button disabled and the scripted play button still works.
