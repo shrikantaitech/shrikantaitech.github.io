@@ -1,0 +1,12 @@
+.dd-stmt{margin:2.5rem 0;padding:1.5rem;border:1px solid #d9d6cc;border-radius:12px;background:#fff}
+.dd-stmt h2{font-size:1.6rem;margin:0 0 .4rem}
+.dd-stmt .dd-sctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin:1rem 0}
+.dd-stmt .dd-sheet{border:1px solid #d9d6cc;border-radius:8px;padding:1.2rem;background:#fbfaf7;margin-top:1rem}
+.dd-stmt .dd-sheet h3{margin:0 0 .2rem;font-size:1.25rem}
+.dd-stmt table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.95rem}
+.dd-stmt th{text-align:left;font-size:.8rem;padding:.4rem .5rem;border-bottom:1px solid #d9d6cc}
+.dd-stmt td{padding:.4rem .5rem;border-bottom:1px solid #eeece6}
+.dd-stmt td.r,.dd-stmt th.r{text-align:right}
+.dd-stmt .dd-tot{display:flex;flex-wrap:wrap;gap:1.5rem;margin-top:.6rem}
+.dd-stmt .dd-tot b{display:block;font-size:1.5rem}
+@media print{body.dd-pstmt *{visibility:hidden}body.dd-pstmt #stmt-sheet,body.dd-pstmt #stmt-sheet *{visibility:visible}body.dd-pstmt #stmt-sheet{position:absolute;left:0;top:0;width:100%;border:0;background:#fff}}
