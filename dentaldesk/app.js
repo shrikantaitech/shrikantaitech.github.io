@@ -32,7 +32,8 @@
     }
   };
 
-  var state = { clinic: '', patients: [], tab: 'call' };
+  var state = { clinic: '', patients: [], tab: 'call', recovered: [], log: [] };
+  var LOG_KINDS = { sent: 1, back: 1, visited: 1, added: 1 };
   var memoryOnly = false;
   var editingId = null;
 
@@ -87,6 +88,20 @@
   }
   function showPhone(p) { return p.length === 12 && p.slice(0, 2) === '91' ? '+91 ' + p.slice(2, 7) + ' ' + p.slice(7) : '+' + p; }
 
+  function cleanRec(x) {
+    if (!x || typeof x !== 'object' || !parse(x.d)) return null;
+    return { d: x.d, v: Math.max(0, Math.min(10000000, Math.round(Number(x.v) || 0))), n: String(x.n || '').slice(0, 80) };
+  }
+  function cleanLog(x) {
+    if (!x || typeof x !== 'object' || !LOG_KINDS[x.k] || !isFinite(Number(x.t))) return null;
+    return { t: Number(x.t), k: x.k, n: String(x.n || '').slice(0, 80) };
+  }
+  function loadExtras(o) {
+    state.recovered = Array.isArray(o.recovered) ? o.recovered.map(cleanRec).filter(Boolean).slice(-300) : [];
+    state.log = Array.isArray(o.log) ? o.log.map(cleanLog).filter(Boolean).slice(-30) : [];
+  }
+  function logEvent(k, n) { state.log.push({ t: Date.now(), k: k, n: String(n || '').slice(0, 80) }); state.log = state.log.slice(-30); }
+
   /* ---------- storage ---------- */
   function load() {
     try {
@@ -96,12 +111,13 @@
         if (o && Array.isArray(o.patients)) {
           state.clinic = typeof o.clinic === 'string' ? o.clinic.slice(0, 60) : '';
           state.patients = o.patients.map(sanitize).filter(Boolean);
+          loadExtras(o);
         }
       }
     } catch (e) { memoryOnly = true; }
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ clinic: state.clinic, patients: state.patients })); memoryOnly = false; }
+    try { localStorage.setItem(KEY, JSON.stringify({ clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log })); memoryOnly = false; }
     catch (e) { memoryOnly = true; }
     var w = $('storage-warn'); if (w) w.hidden = !memoryOnly;
   }
@@ -143,11 +159,17 @@
 
   /* ---------- actions ---------- */
   function markContacted(id) {
-    state.patients.forEach(function (p) { if (p.id === id) p.contacted = iso(today()); });
+    state.patients.forEach(function (p) { if (p.id === id) { p.contacted = iso(today()); logEvent('sent', p.name); } });
     save(); render();
   }
   function markVisited(id) {
-    state.patients.forEach(function (p) { if (p.id === id) { p.lastVisit = iso(today()); p.contacted = ''; } });
+    state.patients.forEach(function (p) {
+      if (p.id !== id) return;
+      var reminded = p.contacted && parse(p.contacted) && daysBetween(parse(p.contacted), today()) <= 30;
+      if (reminded) { state.recovered.push({ d: iso(today()), v: p.value, n: p.name }); state.recovered = state.recovered.slice(-300); logEvent('back', p.name); }
+      else logEvent('visited', p.name);
+      p.lastVisit = iso(today()); p.contacted = '';
+    });
     save(); render();
   }
   function remove(id) {
@@ -172,8 +194,12 @@
     var soon = list.filter(function (d) { return d.left >= 0 && d.left <= SOON_DAYS; }).length;
     var wait = list.filter(function (d) { return d.status === 'awaiting'; }).length;
     var box = $('stats'); box.textContent = '';
+    var cut = new Date(today()); cut.setDate(cut.getDate() - 30);
+    var rec = state.recovered.filter(function (r) { return parse(r.d) >= cut; });
+    var recMoney = rec.reduce(function (s, r) { return s + r.v; }, 0);
+    var recText = rec.length + (recMoney ? ' · ' + rupees(recMoney) : '');
     [['hot', overdue.length, 'Overdue patients'], ['money', rupees(money), 'Treatment value waiting'],
-     ['', soon, 'Due in next 30 days'], ['', wait, 'Awaiting reply']].forEach(function (s) {
+     ['', soon, 'Due in next 30 days'], ['', wait, 'Awaiting reply'], ['good', recText, 'Back after a reminder (30 days)']].forEach(function (s) {
       box.appendChild(h('div', { class: 'dd-stat ' + s[0] }, [h('b', { text: String(s[1]) }), h('span', { text: s[2] })]));
     });
   }
@@ -230,6 +256,7 @@
         h('p', { text: 'Add your first patient, or load a few sample patients to see how Recall Radar works.' }),
         h('div', { class: 'btn-row', style: 'justify-content:center' }, [
           h('button', { class: 'btn accent', type: 'button', text: 'Add patient', onclick: function () { openDialog(null); } }),
+          h('button', { class: 'btn ghost', type: 'button', text: 'Watch live demo', onclick: runDemo }),
           h('button', { class: 'btn ghost', type: 'button', text: 'Load sample patients', onclick: loadSample })])]);
     }
     var msg = { call: 'Nobody is overdue and waiting for a reminder. Good work.', awaiting: 'No reminders are waiting for a reply.',
@@ -239,7 +266,7 @@
 
   function render() {
     var list = all();
-    renderStats(list); renderTabs(list); renderCta(list);
+    renderStats(list); renderTabs(list); renderCta(list); renderPlan(list); renderFeed();
     var tab = TABS.filter(function (t) { return t.id === state.tab; })[0];
     var rows = list.filter(tab.test).sort(function (a, b) {
       return state.tab === 'soon' ? a.left - b.left : b.score - a.score || a.left - b.left;
@@ -249,6 +276,47 @@
     var grid = h('div', { class: 'dd-list' });
     rows.forEach(function (d) { grid.appendChild(card(d)); });
     box.appendChild(grid);
+  }
+
+  /* ---------- today's plan + activity feed (live) ---------- */
+  function sentToday() {
+    var d = iso(today());
+    return state.log.filter(function (e) { return e.k === 'sent' && iso(new Date(e.t)) === d; }).length;
+  }
+  function renderPlan(list) {
+    var box = $('plan'); if (!box) return;
+    var over = list.filter(function (d) { return d.status === 'overdue'; });
+    var sent = sentToday(), total = over.length + sent;
+    box.textContent = '';
+    if (!total) { box.hidden = true; return; }
+    box.hidden = false;
+    var money = over.reduce(function (s, d) { return s + d.p.value; }, 0);
+    var title = over.length
+      ? 'Today\u2019s plan: remind ' + over.length + ' patient' + (over.length === 1 ? '' : 's') + (money ? ', ' + rupees(money) + ' waiting' : '')
+      : 'All reminders done for today. You reminded ' + sent + ' patient' + (sent === 1 ? '' : 's') + '.';
+    box.appendChild(h('h2', { text: title }));
+    box.appendChild(h('div', { class: 'dd-prog', role: 'progressbar', 'aria-label': 'Reminders sent today', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(sent) },
+      [h('i', { style: 'width:' + Math.round(sent / total * 100) + '%' })]));
+    box.appendChild(h('p', { text: sent + ' of ' + total + ' reminders sent today' }));
+    if (over.length) box.appendChild(h('button', { class: 'btn accent', type: 'button', text: 'Remind next patient', onclick: remindNext }));
+  }
+  function ago(t) {
+    var s = Math.max(0, Math.floor((Date.now() - t) / 1000));
+    if (s < 45) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' d ago';
+  }
+  function renderFeed() {
+    var box = $('feed'); if (!box) return;
+    var ev = state.log.slice(-8).reverse();
+    box.textContent = '';
+    if (!ev.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var txt = { sent: function (n) { return 'Reminder opened for ' + n; }, back: function (n) { return n + ' came back after a reminder'; },
+                visited: function (n) { return n + ' marked as visited'; }, added: function (n) { return 'Added ' + n; } };
+    box.appendChild(h('h2', { text: 'Recent activity' }));
+    box.appendChild(h('ul', null, ev.map(function (e) { return h('li', null, [h('span', { text: txt[e.k](e.n) }), h('time', { text: ago(e.t) })]); })));
   }
 
   /* ---------- lead CTA (aggregate numbers only, never names or phones) ---------- */
@@ -323,7 +391,7 @@
                          months: months, value: value, lang: f.lang.value,
                          contacted: editingId ? (state.patients.filter(function (x) { return x.id === editingId; })[0] || {}).contacted : '' });
     if (editingId) state.patients = state.patients.map(function (x) { return x.id === editingId ? rec : x; });
-    else state.patients.push(rec);
+    else { state.patients.push(rec); logEvent('added', rec.name); }
     save(); closeDialog(); render();
   }
 
@@ -367,7 +435,7 @@
     download('recall-radar-' + iso(today()) + '.csv', '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n'), 'text/csv;charset=utf-8');
   }
   function exportBackup() {
-    download('recall-radar-backup-' + iso(today()) + '.json', JSON.stringify({ app: 'recall-radar', version: 1, clinic: state.clinic, patients: state.patients }, null, 2), 'application/json');
+    download('recall-radar-backup-' + iso(today()) + '.json', JSON.stringify({ app: 'recall-radar', version: 1, clinic: state.clinic, patients: state.patients, recovered: state.recovered, log: state.log }, null, 2), 'application/json');
   }
   function restoreBackup(file) {
     if (!file) return;
@@ -379,7 +447,7 @@
         if (!o || o.app !== 'recall-radar' || !Array.isArray(o.patients)) throw new Error('bad');
         var pats = o.patients.map(sanitize).filter(Boolean);
         if (!window.confirm('Replace current data with ' + pats.length + ' patients from this backup?')) return;
-        state.patients = pats; state.clinic = typeof o.clinic === 'string' ? o.clinic.slice(0, 60) : '';
+        state.patients = pats; state.clinic = typeof o.clinic === 'string' ? o.clinic.slice(0, 60) : ''; loadExtras(o);
         $('clinic').value = state.clinic; save(); render();
       } catch (e) { window.alert('This file is not a valid Recall Radar backup.'); }
     };
@@ -392,6 +460,118 @@
     var p = rows[0].p;
     window.open(waUrl(p), '_blank', 'noopener');
     markContacted(p.id);
+  }
+
+
+  /* ---------- live demo (simulation on its own sample data, never touches your patients) ---------- */
+  var demoTimers = [];
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function dClear() { demoTimers.forEach(clearTimeout); demoTimers = []; }
+  function dAt(ms, fn) { demoTimers.push(setTimeout(fn, ms)); }
+  function hms() { var n = new Date(); return pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()); }
+  function closeDemo() { dClear(); var b = $('demo'); b.hidden = true; b.textContent = ''; }
+
+  function runDemo() {
+    dClear();
+    var root = $('demo'); root.hidden = false; root.textContent = '';
+    var t0 = today();
+    function agoIso(days) { var d = new Date(t0); d.setDate(d.getDate() - days); return iso(d); }
+    var seeds = [['Aarav K.', 'pending', 70, 1, 18000, 'en'], ['Sneha P.', 'checkup', 250, 6, 3500, 'mr'], ['Rohan D.', 'ortho', 62, 1, 6000, 'hi'],
+                 ['Meera J.', 'implant', 220, 6, 0, 'en'], ['Kabir M.', 'checkup', 30, 6, 0, 'hi']];
+    var pts = seeds.map(function (s, i) {
+      return derive(sanitize({ id: 'demo' + i, name: s[0], phone: '9800000000', treatment: s[1], lastVisit: agoIso(s[2]), months: s[3], value: s[4], lang: s[5] }));
+    }).sort(function (a, b) { return b.score - a.score; });
+    var idx = {}; pts.forEach(function (d, i) { idx[d.p.name] = i; });
+
+    var cnt = { over: 0, money: 0, sent: 0, rec: 0 };
+    var vEls = {};
+    function stat(key, label) { var b = h('b', { text: '0' }); vEls[key] = b; return h('div', { 'data-k': key }, [b, h('span', { text: label })]); }
+    var statsBox = h('div', { class: 'dd-demo-stats' }, [stat('over', 'Overdue patients'), stat('money', 'Treatment value waiting'), stat('sent', 'Reminders sent'), stat('rec', 'Value back on schedule')]);
+    function paint(key) {
+      var t = { over: String(cnt.over), money: rupees(cnt.money), sent: String(cnt.sent), rec: rupees(cnt.rec) }[key];
+      vEls[key].textContent = t;
+      var box = vEls[key].parentNode; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+    }
+
+    var badges = [], rows = [];
+    var listEl = h('ul', { class: 'dd-demo-list', 'aria-label': 'Sample patients' }, pts.map(function (d, i) {
+      var b = h('span', { class: 'dd-badge idle', text: 'Not scanned' }); badges.push(b);
+      var li = h('li', null, [h('div', null, [h('strong', { text: d.p.name }), h('small', { text: TREATMENTS[d.p.treatment].label + (d.p.value ? ' · ' + rupees(d.p.value) + ' pending' : '') })]), b]);
+      rows.push(li); return li;
+    }));
+    function setBadge(i, cls, text) { badges[i].className = 'dd-badge ' + cls; badges[i].textContent = text; }
+    function activate(i) { rows.forEach(function (r, k) { r.classList.toggle('active', k === i); }); }
+
+    var chat = h('div', { class: 'dd-chat', role: 'img', 'aria-label': 'Simulated WhatsApp conversation' }, [h('div', { class: 'dd-chat-h', text: 'WhatsApp preview (simulated)' })]);
+    function chatReset(name) { chat.textContent = ''; chat.appendChild(h('div', { class: 'dd-chat-h', text: 'WhatsApp · ' + name + ' (simulated)' })); }
+    function bubble(kind, text) { chat.appendChild(h('div', { class: 'dd-bub ' + kind, text: text })); }
+
+    var feedEl = h('ol', { class: 'dd-demo-feed', 'aria-live': 'polite', 'aria-label': 'Demo activity' });
+    function feed(text) {
+      feedEl.insertBefore(h('li', null, [h('time', { text: hms() }), h('span', { text: text })]), feedEl.firstChild);
+      while (feedEl.children.length > 7) feedEl.removeChild(feedEl.lastChild);
+    }
+
+    var head = h('div', { class: 'dd-demo-head' }, [
+      h('h2', { id: 'demo-h', text: 'Recall Radar, live' }, [h('span', { class: 'dd-sim', text: 'Simulation with sample patients' })]),
+      h('button', { class: 'dd-link', type: 'button', text: 'Close demo', onclick: closeDemo })]);
+    var box = h('div', { class: 'dd-demo-box' }, [head, statsBox,
+      h('div', { class: 'dd-demo-grid' }, [listEl, h('div', null, [chat, feedEl])])]);
+    root.appendChild(box);
+    root.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    try { root.focus({ preventScroll: true }); } catch (e) { root.focus(); }
+
+    function msgFor(d) {
+      var T = TREATMENTS[d.p.treatment], l = d.p.lang;
+      return TEMPLATES[l](d.p.name, 'Smile Dental Care', T[l], fmtDate(parse(d.p.lastVisit)));
+    }
+    function remind(name, text) {
+      var i = idx[name], d = pts[i]; activate(i); chatReset(name); bubble('out', msgFor(d));
+      setBadge(i, 'awaiting', 'Awaiting reply'); cnt.sent++; paint('sent');
+      feed('Reminder ready for ' + name + ' (' + { en: 'English', mr: 'Marathi', hi: 'Hindi' }[d.p.lang] + ')');
+    }
+    function reply(name, text) { activate(idx[name]); bubble('in', text); feed('Reply received from ' + name); }
+    function book(name, when) {
+      var i = idx[name]; setBadge(i, 'booked', 'Booked'); cnt.rec += pts[i].p.value; paint('rec'); cnt.over--; cnt.money -= pts[i].p.value; paint('over'); paint('money');
+      feed('Appointment booked: ' + name + ', ' + when);
+    }
+
+    // scan
+    pts.forEach(function (d, i) {
+      dAt(700 + i * 500, function () {
+        rows[i].classList.add('scanned'); activate(i);
+        if (d.late > 0) { cnt.over++; cnt.money += d.p.value; setBadge(i, 'overdue', d.late + ' days overdue'); paint('over'); paint('money'); }
+        else setBadge(i, 'ok', 'On track');
+      });
+    });
+    dAt(700 + pts.length * 500, function () { activate(-1); feed('Radar scanned ' + pts.length + ' patients: ' + cnt.over + ' overdue, ' + rupees(cnt.money) + ' waiting'); });
+    dAt(4000, function () { remind('Aarav K.'); });
+    dAt(7500, function () { remind('Sneha P.'); });
+    dAt(11000, function () { remind('Rohan D.'); });
+    dAt(14500, function () { chatReset('Aarav K.'); bubble('out', msgFor(pts[idx['Aarav K.']])); reply('Aarav K.', 'Yes, please. Can I come tomorrow at 5 PM?'); });
+    dAt(17500, function () { book('Aarav K.', 'tomorrow 5:00 PM'); });
+    dAt(19500, function () { chatReset('Sneha P.'); bubble('out', msgFor(pts[idx['Sneha P.']])); reply('Sneha P.', 'हो, शनिवारी सकाळी येते.'); });
+    dAt(22000, function () { book('Sneha P.', 'Saturday 10:00 AM'); activate(-1); });
+    dAt(24500, function () {
+      var done = h('div', { class: 'dd-demo-result', role: 'status' }, [
+        h('h3', { text: 'In this demo: ' + cnt.sent + ' reminders, 2 replies, 2 bookings, ' + rupees(cnt.rec) + ' of treatment back on the schedule.' }),
+        h('p', { text: 'This was a simulation with sample patients and scripted replies. Your own data was not touched. Real patients reply at their own pace, and nothing is sent automatically. Recall Radar only makes it fast and visible.' }),
+        h('div', { class: 'btn-row', style: 'margin-top:1rem' }, [
+          h('button', { class: 'btn accent', type: 'button', text: 'Add my first patient', onclick: function () { closeDemo(); openDialog(null); } }),
+          h('button', { class: 'btn', type: 'button', text: 'Replay demo', onclick: runDemo }),
+          h('a', { class: 'btn', target: '_blank', rel: 'noopener', text: 'Want this automatic? Message us',
+            href: 'https://wa.me/' + WA_BIZ + '?text=' + encodeURIComponent('Hello ShrikantAI Innovation, I watched the Recall Radar demo and I would like automatic WhatsApp reminders for my clinic.') })])]);
+      box.appendChild(done);
+      if (!reduceMotion && done.scrollIntoView) done.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+
+  /* ---------- live clock ---------- */
+  var lastDay = iso(today());
+  function tick() {
+    var el = $('live-clock');
+    if (el) el.textContent = 'Live \u00b7 ' + new Date().toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    if (iso(today()) !== lastDay) { lastDay = iso(today()); render(); } else renderFeed();
   }
 
   /* ---------- init ---------- */
@@ -416,6 +596,9 @@
       if (state.patients.length && window.confirm('Delete all patients saved in this browser? This cannot be undone.')) { state.patients = []; save(); render(); }
     });
     $('share').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent('Free tool for dental clinics: see which patients are overdue and send WhatsApp reminders in English, Marathi or Hindi. Data stays in your browser. https://shrikantaitech.github.io/dentaldesk/'));
+    $('demo-open').addEventListener('click', runDemo);
+    tick(); setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
     render();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

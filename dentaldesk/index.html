@@ -35,12 +35,27 @@
 <span class="status avail">Working MVP &middot; free to use</span>
 <h1>Recall Radar</h1>
 <p class="lead">Your patients who are overdue for a visit, ranked by how much treatment is waiting, with a WhatsApp reminder ready in English, Marathi or Hindi. One tap each.</p>
+<div class="btn-row dd-herobtns"><button class="btn accent" type="button" id="demo-open">&#9654; Watch the 25-second live demo</button><a class="btn ghost" href="#app">Use it with my patients</a></div>
 <p class="dd-privacy"><strong>Private by design.</strong> Everything you enter is saved only in this browser on this device. Nothing is uploaded. Enter name, phone and visit dates only, no clinical details.</p>
 </div></section>
 
-<div class="wrap dd-app">
+<section class="dd-why" aria-labelledby="why-h"><div class="wrap">
+<h2 id="why-h">What Recall Radar does, in plain words.</h2>
+<div class="dd-why-grid">
+<div><span class="dd-n">1</span><h3>Finds patients who are slipping away.</h3><p>Half-finished root canals, missed 6-month check-ups, braces visits nobody rescheduled. Recall Radar lists them by priority, using how late they are and how much treatment is waiting.</p></div>
+<div><span class="dd-n">2</span><h3>Writes the reminder for you.</h3><p>One tap opens WhatsApp with a polite message in English, Marathi or Hindi, already filled in with the patient&rsquo;s name and treatment.</p></div>
+<div><span class="dd-n">3</span><h3>Shows what came back.</h3><p>Mark a patient as visited and it counts as &ldquo;back after a reminder&rdquo;, with the treatment value, so you can see if reminders are worth your time.</p></div>
+</div>
+<p class="muted dd-why-note">Nothing is sent automatically. Counts are only as good as the details you enter.</p>
+</div></section>
+
+<section class="dd-demo wrap" id="demo" tabindex="-1" aria-label="Live demo" hidden></section>
+
+<div class="wrap dd-app" id="app">
 <p class="dd-warn" id="storage-warn" hidden>Your browser is blocking storage, so data will be lost when you close this page. Use "Download backup" before leaving.</p>
 
+<p class="dd-liverow"><span class="dd-dot" aria-hidden="true"></span><span id="live-clock">Live</span><span class="muted"> &middot; dates and counts update on their own</span></p>
+<section class="dd-plan" id="plan" aria-live="polite" hidden></section>
 <section aria-label="Summary" class="dd-stats" id="stats"></section>
 
 <section class="dd-bar" aria-label="Clinic settings and actions">
@@ -53,6 +68,7 @@
 
 <div class="dd-tabs" role="tablist" aria-label="Patient lists" id="tabs"></div>
 <div id="list" role="tabpanel" aria-live="polite"></div>
+<section class="dd-feed" id="feed" aria-label="Recent activity" hidden></section>
 <section id="cta" class="dd-cta dd-lead" aria-live="polite"></section>
 
 <section class="dd-tools" aria-label="Data tools">
