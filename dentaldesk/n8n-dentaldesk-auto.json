@@ -1,0 +1,338 @@
+{
+ "name": "DentalDesk Auto",
+ "nodes": [
+  {
+   "id": "9ca59008-f610-45d6-b825-cb9562a2a6b5",
+   "name": "DD sync (POST)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "dentaldesk-f4aaee62472a",
+    "responseMode": "lastNode",
+    "options": {
+     "allowedOrigins": "https://shrikantaitech.github.io"
+    }
+   },
+   "webhookId": "f2ce8eb3-a753-4626-8c43-245e29b66726"
+  },
+  {
+   "id": "9b528309-dfe5-4769-9ebf-c768fbffda4d",
+   "name": "Handle sync",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const sd=$getWorkflowStaticData('global');sd.patients=sd.patients||{};sd.settings=sd.settings||{steps:[0,3,7],sendHour:10,bookingLink:'',clinicPhone:''};const set=sd.settings;\nconst b=$input.first().json.body||{};\nif(b.type==='ping') return [{json:{ok:true}}];\nif(b.type!=='sync'||!Array.isArray(b.patients)) return [{json:{ok:false,error:'bad request'}}];\nconst s=b.settings||{};\nset.steps=Array.isArray(s.steps)&&s.steps.length?s.steps.map(Number).filter(n=>n>=0&&n<60).slice(0,5):[0,3,7];\nset.sendHour=Math.min(19,Math.max(9,Number(s.sendHour)||10));\nset.bookingLink=String(s.bookingLink||'').slice(0,300);set.clinicPhone=String(s.clinicPhone||'').slice(0,40);\nsd.clinic=String(b.clinic||'').slice(0,60);\nlet n=0;\nfor(const q of b.patients.slice(0,2000)){\n if(!q||typeof q.id!=='string'||!/^\\d{11,15}$/.test(String(q.phone))||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(q.lastVisit))) continue;\n const old=sd.patients[q.id]||{};\n const keep=old.lastVisit===q.lastVisit;\n sd.patients[q.id]={id:q.id,name:String(q.name||'').slice(0,80),phone:String(q.phone),treatment:String(q.treatment||'other'),lang:['en','mr','hi'].includes(q.lang)?q.lang:'en',lastVisit:q.lastVisit,months:Math.max(1,Math.min(36,Number(q.months)||6)),value:Number(q.value)||0,\n  optout:!!old.optout,status:keep?(old.status||''):'',step:keep?(old.step||0):0,lastSent:keep?(old.lastSent||''):''};\n n++;\n}\nreturn [{json:{ok:true,count:n}}];"
+   }
+  },
+  {
+   "id": "4d614162-e8af-4bf6-a241-1b0052be944b",
+   "name": "DD status (GET)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    160
+   ],
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "dentaldesk-f4aaee62472a",
+    "responseMode": "lastNode",
+    "options": {
+     "allowedOrigins": "https://shrikantaitech.github.io"
+    }
+   },
+   "webhookId": "2ba5e9d7-9509-4410-bfde-914c4e41a094"
+  },
+  {
+   "id": "6c398046-3dbb-42a6-804d-af742bb6a5c3",
+   "name": "Handle status",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    160
+   ],
+   "parameters": {
+    "jsCode": "const sd=$getWorkflowStaticData('global');sd.patients=sd.patients||{};sd.settings=sd.settings||{steps:[0,3,7],sendHour:10,bookingLink:'',clinicPhone:''};const set=sd.settings;\nreturn [{json:{patients:Object.values(sd.patients).map(p=>({id:p.id,status:p.optout?'optout':(p.status==='failed'?'':p.status),step:p.step||0}))}}];"
+   }
+  },
+  {
+   "id": "11348b92-9b79-42f0-b70d-a191a83641f2",
+   "name": "Every hour",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    340
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "1f4f0e60-121b-4936-b212-1232ee043b5c",
+   "name": "Build reminders",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    340
+   ],
+   "parameters": {
+    "jsCode": "const sd=$getWorkflowStaticData('global');sd.patients=sd.patients||{};sd.settings=sd.settings||{steps:[0,3,7],sendHour:10,bookingLink:'',clinicPhone:''};const set=sd.settings;\nconst CFG={PHONE_ID:'PASTE_PHONE_NUMBER_ID'};\nconst ist=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));\nif(ist.getHours()!==Number(set.sendHour)) return [];\nconst pad=n=>String(n).padStart(2,'0');\nconst todayS=ist.getFullYear()+'-'+pad(ist.getMonth()+1)+'-'+pad(ist.getDate());\nfunction dueS(s,n){const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1+n,1);const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(d,last));return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());}\nconst TXT={checkup:{en:'dental check-up and cleaning',mr:'दंत तपासणी व स्वच्छता',hi:'दंत जांच और सफाई'},ortho:{en:'braces adjustment visit',mr:'ब्रेसेस ॲडजस्टमेंट',hi:'ब्रेसेस एडजस्टमेंट'},pending:{en:'follow-up for your pending treatment',mr:'बाकी उपचारासाठी पुढील भेट',hi:'बाकी इलाज की अगली विज़िट'},implant:{en:'implant review',mr:'इम्प्लांट तपासणी',hi:'इम्प्लांट की जांच'},extraction:{en:'post-procedure review',mr:'उपचारानंतरची तपासणी',hi:'इलाज के बाद की जांच'},other:{en:'follow-up visit',mr:'पुढील तपासणी',hi:'फॉलो-अप विज़िट'}};\nconst out=[];\nfor(const p of Object.values(sd.patients)){\n if(p.optout||['replied','booked'].includes(p.status)) continue;\n const steps=set.steps,step=p.step||0;\n if(step>=steps.length||p.lastSent===todayS) continue;\n const late=(Date.parse(todayS)-Date.parse(dueS(p.lastVisit,p.months)))/864e5;\n if(late<steps[step]) continue;\n if(step>0&&p.lastSent&&(Date.parse(todayS)-Date.parse(p.lastSent))/864e5<steps[step]-steps[step-1]) continue;\n const t=(TXT[p.treatment]||TXT.other)[p.lang];\n out.push({json:{id:p.id,nextStep:step+1,today:todayS,phoneId:CFG.PHONE_ID,body:{messaging_product:'whatsapp',to:p.phone,type:'template',template:{name:'recall_reminder_'+p.lang,language:{code:p.lang},components:[{type:'body',parameters:[{type:'text',text:p.name},{type:'text',text:sd.clinic||'our clinic'},{type:'text',text:t}]}]}}}});\n}\nreturn out;"
+   }
+  },
+  {
+   "id": "3337a9eb-1e84-499e-b0e3-b54d9ac09108",
+   "name": "Send reminder",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    520,
+    340
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v21.0/{{ $json.phoneId }}/messages",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {}
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "98e4fc57-52b3-4d8e-9270-4a35fb370eb9",
+   "name": "Mark sent",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    780,
+    340
+   ],
+   "parameters": {
+    "jsCode": "const sd=$getWorkflowStaticData('global');sd.patients=sd.patients||{};sd.settings=sd.settings||{steps:[0,3,7],sendHour:10,bookingLink:'',clinicPhone:''};const set=sd.settings;\nconst src=$('Build reminders').all(),res=$input.all();let n=0;\nsrc.forEach((s,i)=>{const p=sd.patients[s.json.id];const r=res[i]&&res[i].json;if(!p||!r||!r.messages)return;p.status='sent';p.step=s.json.nextStep;p.lastSent=s.json.today;n++;});\nreturn [{json:{sent:n,tried:src.length}}];"
+   }
+  },
+  {
+   "id": "a2edd6e8-5e55-4878-b9d3-64812d323c3f",
+   "name": "Meta verify (GET)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    540
+   ],
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "dentaldesk-f4aaee62472a-meta",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "webhookId": "beb43533-3d7c-4893-b14b-d12a6e058da9"
+  },
+  {
+   "id": "a8d6528d-f571-429c-8ca0-ac0deaf64806",
+   "name": "Check token",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    540
+   ],
+   "parameters": {
+    "jsCode": "const CFG={VERIFY_TOKEN:'PASTE_VERIFY_TOKEN'};\nconst q=$input.first().json.query||{};\nconst ok=q['hub.mode']==='subscribe'&&q['hub.verify_token']===CFG.VERIFY_TOKEN;\nreturn [{json:{code:ok?200:403,challenge:ok?String(q['hub.challenge']||''):'forbidden'}}];"
+   }
+  },
+  {
+   "id": "832632cb-7b9c-4ec6-954b-32664a60fe29",
+   "name": "Reply challenge",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    520,
+    540
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.challenge }}",
+    "options": {
+     "responseCode": "={{ $json.code }}"
+    }
+   }
+  },
+  {
+   "id": "1de73db6-793f-451e-8a53-97954099406f",
+   "name": "Meta events (POST)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    720
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "dentaldesk-f4aaee62472a-meta",
+    "responseMode": "onReceived",
+    "options": {}
+   },
+   "webhookId": "c11c61c4-10dd-41d5-998a-2a0debb61a88"
+  },
+  {
+   "id": "1c2a44f0-6abb-411f-b0a9-ad534b5f6984",
+   "name": "Handle events",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    720
+   ],
+   "parameters": {
+    "jsCode": "const sd=$getWorkflowStaticData('global');sd.patients=sd.patients||{};sd.settings=sd.settings||{steps:[0,3,7],sendHour:10,bookingLink:'',clinicPhone:''};const set=sd.settings;\nconst CFG={PHONE_ID:'PASTE_PHONE_NUMBER_ID'};\nconst b=$input.first().json.body||{};const out=[];\nconst byPhone=ph=>Object.values(sd.patients).find(p=>p.phone===String(ph));\nconst RANK={sent:1,delivered:2,read:3};\nconst YES={en:(n,l,c)=>'Thank you '+n+'! '+(l?'Book your visit here: '+l:'Our team will confirm your slot shortly.')+(c?' You can also call '+c+'.':''),mr:(n,l,c)=>'धन्यवाद '+n+'! '+(l?'भेट येथे बुक करा: '+l:'आमची टीम लवकरच तुमची वेळ निश्चित करेल.')+(c?' तुम्ही '+c+' वर कॉलही करू शकता.':''),hi:(n,l,c)=>'धन्यवाद '+n+'! '+(l?'अपनी विज़िट यहाँ बुक करें: '+l:'हमारी टीम जल्द ही आपका समय पक्का करेगी।')+(c?' आप '+c+' पर कॉल भी कर सकते हैं।':'')};\nconst STOP={en:'You will not receive more reminders. Thank you.',mr:'तुम्हाला यापुढे आठवणी मिळणार नाहीत. धन्यवाद.',hi:'आपको अब रिमाइंडर नहीं मिलेंगे। धन्यवाद।'};\nfor(const e of b.entry||[])for(const c of e.changes||[]){const v=c.value||{};\n for(const s of v.statuses||[]){const p=byPhone(s.recipient_id);if(p&&RANK[s.status]&&!['replied','booked'].includes(p.status)&&RANK[s.status]>(RANK[p.status]||0))p.status=s.status;}\n for(const m of v.messages||[]){const p=byPhone(m.from);if(!p)continue;\n  const t=String((m.text&&m.text.body)||(m.button&&m.button.text)||'').trim();\n  let txt;\n  if(/^(stop|unsubscribe|बंद|थांबवा|रोको)/i.test(t)){p.optout=true;p.status='optout';txt=STOP[p.lang];}\n  else{if(p.status!=='booked')p.status='replied';txt=YES[p.lang](p.name,set.bookingLink,set.clinicPhone);}\n  out.push({json:{phoneId:CFG.PHONE_ID,body:{messaging_product:'whatsapp',to:p.phone,type:'text',text:{body:txt}}}});\n }}\nreturn out;"
+   }
+  },
+  {
+   "id": "9742d0f7-cc61-46b3-9e8a-a12565cfb623",
+   "name": "Send auto-reply",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    520,
+    720
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v21.0/{{ $json.phoneId }}/messages",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {}
+   },
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "DD sync (POST)": {
+   "main": [
+    [
+     {
+      "node": "Handle sync",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DD status (GET)": {
+   "main": [
+    [
+     {
+      "node": "Handle status",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Every hour": {
+   "main": [
+    [
+     {
+      "node": "Build reminders",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build reminders": {
+   "main": [
+    [
+     {
+      "node": "Send reminder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Send reminder": {
+   "main": [
+    [
+     {
+      "node": "Mark sent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Meta verify (GET)": {
+   "main": [
+    [
+     {
+      "node": "Check token",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check token": {
+   "main": [
+    [
+     {
+      "node": "Reply challenge",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Meta events (POST)": {
+   "main": [
+    [
+     {
+      "node": "Handle events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Handle events": {
+   "main": [
+    [
+     {
+      "node": "Send auto-reply",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
