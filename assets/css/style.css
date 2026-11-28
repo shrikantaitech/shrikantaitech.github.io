@@ -238,3 +238,7 @@ footer p{color:#cfcdc5}
 .timeline.four{grid-template-columns:repeat(4,1fr)}
 @media (max-width:1024px){.timeline.four{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:560px){.timeline.four{grid-template-columns:1fr}}
+
+/* logo mark beside the wordmark */
+.logo{display:inline-flex;align-items:center}
+.logo img{width:40px;height:40px;border-radius:9px;flex:none;margin-right:.65rem}
