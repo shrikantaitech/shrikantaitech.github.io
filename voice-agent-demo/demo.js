@@ -1,6 +1,16 @@
 (function () {
   'use strict';
 
+  /* ================= personalisation (?c=Clinic&cd=देवनागरी&d=Dr.+Patil&city=Pune&l=mr) ================= */
+  var qs = new URLSearchParams(location.search);
+  function clean(v, n) { return String(v || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
+  var CLIENT = { c: clean(qs.get('c'), 60), cd: clean(qs.get('cd'), 60), d: clean(qs.get('d'), 40), city: clean(qs.get('city'), 40), l: clean(qs.get('l'), 2) };
+  CLIENT.on = !!CLIENT.c;
+  window.SaiClient = CLIENT;
+  var DEFAULT_NAME = { en: 'Smile Dental Care', hi: 'स्माइल डेंटल केयर', mr: 'स्माइल डेंटल केअर' };
+  function cname(l) { return CLIENT.on ? (l === 'en' ? CLIENT.c : (CLIENT.cd || CLIENT.c)) : DEFAULT_NAME[l]; }
+  function T(s) { return String(s).split('{C}').join(cname(lang)); }
+
   /* ================= content ================= */
   var LANGS = {
     en: { tag: 'en-IN', name: 'English' },
@@ -10,7 +20,7 @@
 
   var SCRIPT = {
     en: [
-      ['ai', 'Hello, thank you for calling Smile Dental Care. This is Asha, the clinic\'s virtual assistant. How can I help you today?'],
+      ['ai', 'Hello, thank you for calling {C}. This is Asha, the clinic\'s virtual assistant. How can I help you today?'],
       ['caller', 'Hi, I have had a toothache since yesterday. Can I see the doctor this week?'],
       ['ai', 'I\'m sorry to hear that. I can\'t give medical advice, but I can book you with the doctor. May I have your name, please?'],
       ['caller', 'Rahul Patil.'],
@@ -21,7 +31,7 @@
       ['ai', 'Thank you for calling. Take care, Rahul!']
     ],
     hi: [
-      ['ai', 'नमस्ते, स्माइल डेंटल केयर में आपका स्वागत है। मैं आशा बोल रही हूँ, क्लिनिक की वर्चुअल असिस्टेंट। मैं आपकी क्या मदद कर सकती हूँ?'],
+      ['ai', 'नमस्ते, {C} में आपका स्वागत है। मैं आशा बोल रही हूँ, क्लिनिक की वर्चुअल असिस्टेंट। मैं आपकी क्या मदद कर सकती हूँ?'],
       ['caller', 'नमस्ते, कल से मेरे दांत में दर्द है। क्या इस हफ्ते डॉक्टर से मिल सकता हूँ?'],
       ['ai', 'यह सुनकर दुख हुआ। मैं मेडिकल सलाह नहीं दे सकती, लेकिन डॉक्टर के साथ अपॉइंटमेंट बुक कर सकती हूँ। कृपया अपना नाम बताइए।'],
       ['caller', 'राहुल पाटिल।'],
@@ -32,7 +42,7 @@
       ['ai', 'कॉल करने के लिए धन्यवाद। अपना ध्यान रखिए राहुल जी!']
     ],
     mr: [
-      ['ai', 'नमस्कार, स्माइल डेंटल केअरमध्ये आपले स्वागत आहे. मी आशा बोलत आहे, क्लिनिकची व्हर्च्युअल असिस्टंट. मी तुम्हाला कशी मदत करू?'],
+      ['ai', 'नमस्कार, {C} मध्ये आपले स्वागत आहे. मी आशा बोलत आहे, क्लिनिकची व्हर्च्युअल असिस्टंट. मी तुम्हाला कशी मदत करू?'],
       ['caller', 'नमस्कार, कालपासून माझा दात दुखतोय. या आठवड्यात डॉक्टरांना भेटता येईल का?'],
       ['ai', 'हे ऐकून वाईट वाटलं. मी वैद्यकीय सल्ला देऊ शकत नाही, पण डॉक्टरांची अपॉइंटमेंट बुक करू शकते. कृपया तुमचं नाव सांगा.'],
       ['caller', 'राहुल पाटील.'],
@@ -46,7 +56,7 @@
 
   var ANSWERS = {
     en: {
-      timing: 'Smile Dental Care is open Monday to Saturday, from 10 AM to 8 PM. Sunday is closed. Would you like me to book a slot?',
+      timing: '{C} is open Monday to Saturday, from 10 AM to 8 PM. Sunday is closed. Would you like me to book a slot?',
       location: 'We are in Kothrud, Pune. I can send the location on WhatsApp after you book.',
       fee: 'The doctor confirms the fee after examining you, so I can\'t quote a price. I can book a consultation if you like.',
       emergency: 'I\'m sorry you\'re in pain. I can\'t give medical advice, so I\'m connecting you to our staff right away. If this is a medical emergency, please call 112.',
@@ -54,7 +64,7 @@
       fallback: 'I\'m not sure I understood. Let me take your name and number, and our team will call you back today.'
     },
     hi: {
-      timing: 'स्माइल डेंटल केयर सोमवार से शनिवार, सुबह 10 से रात 8 बजे तक खुला रहता है। रविवार को बंद रहता है। क्या मैं आपके लिए समय बुक कर दूँ?',
+      timing: '{C} सोमवार से शनिवार, सुबह 10 से रात 8 बजे तक खुला रहता है। रविवार को बंद रहता है। क्या मैं आपके लिए समय बुक कर दूँ?',
       location: 'हम पुणे के कोथरूड में हैं। बुकिंग के बाद मैं व्हाट्सऐप पर लोकेशन भेज दूँगी।',
       fee: 'फीस डॉक्टर जाँच के बाद बताते हैं, इसलिए मैं अभी कीमत नहीं बता सकती। चाहें तो मैं कंसल्टेशन बुक कर दूँ।',
       emergency: 'आपको दर्द है, यह जानकर दुख हुआ। मैं मेडिकल सलाह नहीं दे सकती, इसलिए अभी आपको हमारे स्टाफ से जोड़ रही हूँ। अगर यह मेडिकल इमरजेंसी है, तो कृपया 112 पर कॉल करें।',
@@ -62,7 +72,7 @@
       fallback: 'माफ़ कीजिए, मैं समझ नहीं पाई। अपना नाम और नंबर बताइए, हमारी टीम आज ही आपको वापस कॉल करेगी।'
     },
     mr: {
-      timing: 'स्माइल डेंटल केअर सोमवार ते शनिवार, सकाळी १० ते रात्री ८ पर्यंत सुरू असते. रविवारी बंद असते. मी तुमच्यासाठी वेळ बुक करू का?',
+      timing: '{C} सोमवार ते शनिवार, सकाळी १० ते रात्री ८ पर्यंत सुरू असते. रविवारी बंद असते. मी तुमच्यासाठी वेळ बुक करू का?',
       location: 'आम्ही पुण्यात कोथरूड येथे आहोत. बुकिंगनंतर मी व्हॉट्सॲपवर लोकेशन पाठवते.',
       fee: 'फी डॉक्टर तपासणीनंतर सांगतात, त्यामुळे मी आत्ता किंमत सांगू शकत नाही. हवं असल्यास मी कन्सल्टेशन बुक करते.',
       emergency: 'तुम्हाला त्रास होतोय हे ऐकून वाईट वाटलं. मी वैद्यकीय सल्ला देऊ शकत नाही, म्हणून आत्ता तुम्हाला आमच्या स्टाफशी जोडते. ही वैद्यकीय आणीबाणी असेल तर कृपया ११२ वर कॉल करा.',
@@ -70,6 +80,21 @@
       fallback: 'माफ करा, मला समजलं नाही. तुमचं नाव आणि नंबर सांगा, आमची टीम आज तुम्हाला परत कॉल करेल.'
     }
   };
+
+  var LOC_CITY = {
+    en: function (c) { return 'We are in ' + c + '. I can send the exact location on WhatsApp after you book.'; },
+    hi: function (c) { return 'हम ' + c + ' में हैं। बुकिंग के बाद मैं व्हाट्सऐप पर सही लोकेशन भेज दूँगी।'; },
+    mr: function (c) { return 'आम्ही ' + c + ' येथे आहोत. बुकिंगनंतर मी व्हॉट्सॲपवर अचूक लोकेशन पाठवते.'; }
+  };
+  var LOC_GENERIC = {
+    en: 'I can send our exact location on WhatsApp after you book.',
+    hi: 'बुकिंग के बाद मैं व्हाट्सऐप पर हमारी सही लोकेशन भेज दूँगी।',
+    mr: 'बुकिंगनंतर मी व्हॉट्सॲपवर आमचं अचूक लोकेशन पाठवते.'
+  };
+  function answerFor(key) {
+    if (key === 'location' && CLIENT.on) return CLIENT.city ? LOC_CITY[lang](CLIENT.city) : LOC_GENERIC[lang];
+    return T(ANSWERS[lang][key]);
+  }
 
   var CHIPS = {
     en: [['What are your timings?', 'timing'], ['Where are you located?', 'location'], ['How much is the fee?', 'fee'], ['I have severe pain', 'emergency']],
@@ -285,8 +310,9 @@
     var lines = SCRIPT[lang];
     for (var i = 0; i < lines.length; i++) {
       if (my !== runId) return;
-      speakerState(lines[i][0]); addMsg(lines[i][0], lines[i][1]);
-      await say(lines[i][1], lines[i][0]); if (my !== runId) return;
+      var txt = T(lines[i][1]);
+      speakerState(lines[i][0]); addMsg(lines[i][0], txt);
+      await say(txt, lines[i][0]); if (my !== runId) return;
       speakerState(null); await wait(lines[i][0] === 'ai' ? 350 : 250);
     }
     if (my !== runId) return;
@@ -310,7 +336,7 @@
     stopBtn.disabled = false;
     speakerState('caller'); addMsg('caller', text); setStatus('Asha is listening…');
     await wait(canSpeak() ? 500 : 350); if (my !== runId) return;
-    var reply = ANSWERS[lang][forced || intentOf(text)];
+    var reply = answerFor(forced || intentOf(text));
     speakerState('ai'); addMsg('ai', reply); setStatus('Asha is speaking…');
     await say(reply, 'ai'); if (my !== runId) return;
     setBusy(false); stopBtn.disabled = false; idleConnected(); qEl.value = '';
@@ -342,5 +368,25 @@
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden && (connected || busy)) finishCall(false); });
   window.addEventListener('pagehide', cancelSpeech);
+  function personalise() {
+    if (!CLIENT.on) return;
+    function set(id, t) { var e = $(id); if (e) e.textContent = t; }
+    document.title = 'Voice AI demo for ' + CLIENT.c + ' | ShrikantAI';
+    var rb = document.querySelector('meta[name=robots]'); if (rb) rb.setAttribute('content', 'noindex,nofollow');
+    set('dv-tag', CLIENT.d ? 'Made for ' + CLIENT.d + ' \u00b7 turn your sound on' : 'Personal demo \u00b7 turn your sound on');
+    set('dv-h1', 'Hear a voice AI agent answer ' + CLIENT.c + '\u2019s calls.');
+    set('dv-lead', 'Meet Asha. Press play and hear how she would take a call for ' + CLIENT.c + ', handle a patient in pain safely, book a slot and leave your team a clear summary. Choose English, Hindi or Marathi.');
+    set('dv-clinic', CLIENT.c + ' (personalised demo)');
+    var sm = $('dv-sample'); if (sm) sm.hidden = false;
+    var ct = $('calc-title'); if (ct) ct.textContent = 'What could missed calls be costing ' + CLIENT.c + '?';
+    var who = CLIENT.d && CLIENT.c ? 'I am ' + CLIENT.d + ' from ' + CLIENT.c + '. ' : 'I am from ' + CLIENT.c + '. ';
+    var wa = $('cta-wa');
+    if (wa) wa.href = 'https://wa.me/917066100748?text=' + encodeURIComponent('Hello ShrikantAI Innovation, ' + who + 'I tried the voice agent demo and I would like one for my clinic.');
+    if (LANGS[CLIENT.l]) {
+      lang = CLIENT.l;
+      Array.prototype.forEach.call(document.querySelectorAll('input[name=lang]'), function (r) { r.checked = (r.value === lang); });
+    }
+  }
+  personalise();
   renderChips(); updateNote();
 })();

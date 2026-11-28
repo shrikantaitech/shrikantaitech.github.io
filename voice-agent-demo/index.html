@@ -32,9 +32,9 @@
 
 <main id="main">
 <section class="dv-head"><div class="wrap">
-<span class="status avail">Live demo &middot; turn your sound on</span>
-<h1>Hear a voice AI agent answer a clinic call.</h1>
-<p class="lead">Meet Asha. Press play and listen to her take a call, handle a patient in pain safely, book a slot and leave your team a clear summary. Choose English, Hindi or Marathi.</p>
+<span class="status avail" id="dv-tag">Live demo &middot; turn your sound on</span>
+<h1 id="dv-h1">Hear a voice AI agent answer a clinic call.</h1>
+<p class="lead" id="dv-lead">Meet Asha. Press play and listen to her take a call, handle a patient in pain safely, book a slot and leave your team a clear summary. Choose English, Hindi or Marathi.</p>
 </div></section>
 
 <div class="wrap dv-app">
@@ -77,7 +77,7 @@
 </g>
 </svg></div>
 <div class="dv-bars" id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<p class="dv-name"><strong>Asha</strong> &middot; AI receptionist<br><span class="muted">Smile Dental Care (sample clinic)</span></p>
+<p class="dv-name"><strong>Asha</strong> &middot; AI receptionist<br><span class="muted" id="dv-clinic">Smile Dental Care (sample clinic)</span></p>
 <p class="dv-status" id="status" role="status" aria-live="polite">Ready. Press play.</p>
 </div>
 
@@ -92,6 +92,7 @@
 </fieldset>
 <label class="dv-sound"><input type="checkbox" id="sound" checked> Sound on <span class="muted">(off = captions only)</span></label>
 <p class="dv-note" id="note" role="status" hidden></p>
+<p class="dv-sample muted" id="dv-sample" hidden>Timings, slots and fees in this demo are sample values. In a real setup they come from your own clinic.</p>
 </div>
 
 <div class="dv-right">
@@ -115,6 +116,29 @@
 </dl>
 </div>
 </div>
+</section>
+
+<section class="dv-calc" id="calc" aria-labelledby="calc-title">
+<h2 id="calc-title">What could missed calls be costing a clinic?</h2>
+<p>Every call nobody picks up is a patient who may ring the next clinic. Put in your own numbers. Tip: count the unanswered calls in your phone&rsquo;s call log for one week and divide by your working days.</p>
+<div class="dv-calcgrid">
+<div class="dv-fields">
+<div class="field"><label for="k-missed">Missed calls per working day</label><input id="k-missed" type="number" inputmode="numeric" min="0" max="500" step="1" value="5"></div>
+<div class="field"><label for="k-newp">How many of them are new patients (%)</label><input id="k-newp" type="number" inputmode="numeric" min="0" max="100" step="5" value="50"></div>
+<div class="field"><label for="k-book">How many would have booked if answered (%)</label><input id="k-book" type="number" inputmode="numeric" min="0" max="100" step="5" value="40"></div>
+<div class="field"><label for="k-value">Average value of a first visit (&#8377;)</label><input id="k-value" type="number" inputmode="numeric" min="0" step="100" value="1500"></div>
+<div class="field"><label for="k-days">Working days per month</label><input id="k-days" type="number" inputmode="numeric" min="1" max="31" step="1" value="26"></div>
+</div>
+<div class="dv-out" role="status" aria-live="polite">
+<p class="dv-out-label">Possible revenue missed</p>
+<p class="dv-out-big"><span id="out-month">&#8377;0</span> <small>per month</small></p>
+<p class="dv-out-sub" id="out-year">&nbsp;</p>
+<p class="dv-out-chain" id="out-chain">&nbsp;</p>
+<p class="dv-out-half" id="out-half">&nbsp;</p>
+<a class="btn accent" id="calc-wa" target="_blank" rel="noopener" href="https://wa.me/917066100748">Send this estimate on WhatsApp</a>
+</div>
+</div>
+<p class="dv-fine muted">This is an estimate from the numbers you entered, not a prediction or a guarantee. It counts only the first visit and nothing is stored or sent from this page.</p>
 </section>
 
 <section class="dv-about">
@@ -144,4 +168,5 @@
 </div></footer>
 <script src="../assets/js/main.js" defer></script>
 <script src="demo.js" defer></script>
+<script src="calc.js" defer></script>
 </body></html>
