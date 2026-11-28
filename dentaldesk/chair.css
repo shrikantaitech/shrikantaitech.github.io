@@ -1,0 +1,9 @@
+.dd-chair{margin:2.5rem 0;padding:1.5rem;border:2px solid #1d3fae;border-radius:12px;background:#fff}
+.dd-chair h2{font-size:1.7rem;margin:0 0 .4rem}
+.dd-chair .dd-cstats{display:flex;flex-wrap:wrap;gap:1.5rem;margin:1rem 0}
+.dd-chair .dd-cstats b{display:block;font-size:1.6rem}
+.dd-chair .dd-cform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;align-items:end;margin:1rem 0}
+.dd-chair .dd-cres{margin-top:1rem}
+.dd-chair .dd-cres>p{margin:.4rem 0}
+.dd-chair .dd-cok{padding:1rem;background:#dff3e5;border-radius:8px;margin:.8rem 0}
+.dd-chair .dd-card{margin:.8rem 0}

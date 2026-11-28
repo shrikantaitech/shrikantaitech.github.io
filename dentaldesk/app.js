@@ -598,7 +598,7 @@
     });
     $('share').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent('Free tool for dental clinics: see which patients are overdue and send WhatsApp reminders in English, Marathi or Hindi. Data stays in your browser. https://shrikantaitech.github.io/dentaldesk/'));
     $('demo-open').addEventListener('click', runDemo);
-    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS };
+    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS, save: save, sample: loadSample };
     tick(); setInterval(tick, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
     render();
