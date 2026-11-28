@@ -86,10 +86,9 @@
     if (!list.length) {
       side.appendChild(html('h2', null, 'Every patient you are losing, on one screen.'));
       var e = html('div', 'rr-empty');
-      e.appendChild(html('p', null, 'Each dot will be one patient who should come back. Add your patients, or load sample patients to see how it works.'));
+      e.appendChild(html('p', null, 'Each dot will be one patient who should come back. Add your patients to see them here.'));
       e.appendChild(btn('Add my first patient', 'accent', function () { document.getElementById('add').click(); }));
       var l = html('a', null, 'Or import many patients from Excel/CSV \u2192'); l.href = '#import'; e.appendChild(l);
-      e.appendChild(btn('Just show me a demo', 'ghost', function () { window.DD.sample(); }));
       side.appendChild(e);
     } else {
       side.appendChild(html('h2', null, money ? 'Treatment value drifting away' : 'Nothing is drifting away'));

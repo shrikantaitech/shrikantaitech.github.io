@@ -254,11 +254,10 @@
     if (total === 0) {
       return h('div', { class: 'dd-empty' }, [
         h('h3', { text: 'No patients yet' }),
-        h('p', { text: 'Add your first patient, or load a few sample patients to see how Recall Radar works.' }),
+        h('p', { text: 'Add your first patient, or import your patient list from Excel/CSV.' }),
         h('div', { class: 'btn-row', style: 'justify-content:center' }, [
           h('button', { class: 'btn accent', type: 'button', text: 'Add patient', onclick: function () { openDialog(null); } }),
-          h('button', { class: 'btn ghost', type: 'button', text: 'Watch live demo', onclick: runDemo }),
-          h('button', { class: 'btn ghost', type: 'button', text: 'Load sample patients', onclick: loadSample })])]);
+          h('button', { class: 'btn ghost', type: 'button', text: 'Watch live demo', onclick: runDemo })])]);
     }
     var msg = { call: 'Nobody is overdue and waiting for a reminder. Good work.', awaiting: 'No reminders are waiting for a reply.',
                 soon: 'Nobody is due in the next 30 days.', all: '' }[state.tab];
@@ -588,7 +587,6 @@
     $('next').addEventListener('click', remindNext);
     $('pform').addEventListener('submit', submitForm);
     $('pcancel').addEventListener('click', closeDialog);
-    $('sample').addEventListener('click', loadSample);
     $('csv').addEventListener('click', exportCsv);
     $('backup').addEventListener('click', exportBackup);
     $('restore').addEventListener('change', function () { restoreBackup(this.files[0]); this.value = ''; });
@@ -598,7 +596,7 @@
     });
     $('share').setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent('Free tool for dental clinics: see which patients are overdue and send WhatsApp reminders in English, Marathi or Hindi. Data stays in your browser. https://shrikantaitech.github.io/dentaldesk/'));
     $('demo-open').addEventListener('click', runDemo);
-    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS, save: save, sample: loadSample, normPhone: normPhone,
+    window.DD = { h: h, $: $, render: render, all: all, state: state, TREATMENTS: TREATMENTS, save: save, normPhone: normPhone,
       add: function (r) { var p = sanitize(r); if (!p) return false; state.patients.push(p); logEvent('added', p.name); save(); render(); return true; } };
     tick(); setInterval(tick, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });

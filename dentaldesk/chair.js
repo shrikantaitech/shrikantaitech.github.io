@@ -46,7 +46,7 @@
     function fld(l, e, id) { return h('div', { class: 'field' }, [h('label', { for: id, text: l }), e]); }
     root.appendChild(h('div', { class: 'dd-cform' }, [fld('Chair free', day, 'c-day'), fld('Start time', tm, 'c-time'), fld('Slot length', ln, 'c-len'),
       h('button', { class: 'btn accent', type: 'button', text: 'Find patients for this chair', onclick: function () {
-        if (!DD.all().length) { res = h('div', { class: 'dd-cres' }, [h('p', { text: 'No patients yet. Add patients or load samples to see the rescue list.' }), h('button', { class: 'btn', type: 'button', text: 'Try with sample patients', onclick: function () { DD.sample(); go(); } })]); show(res); return; }
+        if (!DD.all().length) { res = h('div', { class: 'dd-cres' }, [h('p', { text: 'No patients yet. Add your patients to see the rescue list.' })]); show(res); return; }
         go(); } })]));
     function go() {
       if (!tm.value) { show(h('p', { class: 'dd-cres', text: 'Choose the start time.' })); return; }
