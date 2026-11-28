@@ -75,19 +75,22 @@
 
   function draw() {
     raf = 0;
-    var list = window.DD.all(), over = list.filter(function (d) { return d.late > 0; });
+    var everyone = window.DD.all(), real = everyone.filter(function (d) { return !isSample(d); });
+    var samples = everyone.length - real.length, demo = !real.length && samples > 0;
+    var list = real.length ? real : everyone, over = list.filter(function (d) { return d.late > 0; });
     var money = over.reduce(function (s, d) { return s + d.p.value; }, 0);
     root.textContent = '';
     var wrap = html('div', 'rr-in'), side = html('div', 'rr-side');
     var sc = html('div', 'rr-scope'); sc.appendChild(scope(list));
-    side.appendChild(html('p', 'rr-tag', 'Live clinic radar'));
+    side.appendChild(html('p', 'rr-tag', demo ? 'Demo data \u00B7 not your patients' : 'Live clinic radar'));
     if (!list.length) {
       side.appendChild(html('h2', null, 'Every patient you are losing, on one screen.'));
       var e = html('div', 'rr-empty');
       e.appendChild(html('p', null, 'Each dot will be one patient who should come back. Add your patients, or load sample patients to see how it works.'));
-      var b = html('button', 'btn accent', 'Load sample patients'); b.type = 'button';
-      b.addEventListener('click', function () { window.DD.sample(); });
-      e.appendChild(b); side.appendChild(e);
+      e.appendChild(btn('Add my first patient', 'accent', function () { document.getElementById('add').click(); }));
+      var l = html('a', null, 'Or import many patients from Excel/CSV \u2192'); l.href = '#import'; e.appendChild(l);
+      e.appendChild(btn('Just show me a demo', 'ghost', function () { window.DD.sample(); }));
+      side.appendChild(e);
     } else {
       side.appendChild(html('h2', null, money ? 'Treatment value drifting away' : 'Nothing is drifting away'));
       side.appendChild(html('p', 'rr-big', money ? rs(money) : '\u20B90'));
@@ -97,10 +100,23 @@
         var s = html('span'), i = html('i'); i.style.background = COL[x[0]]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); lg.appendChild(s);
       });
       side.appendChild(lg); side.appendChild(info(list));
+      if (samples) {
+        var n = html('div', 'rr-note');
+        n.appendChild(html('span', null, demo ? 'You are looking at demo patients. ' : samples + ' demo patients are hidden. '));
+        if (demo) n.appendChild(btn('Add my real patients', 'accent', function () { document.getElementById('add').click(); }));
+        n.appendChild(btn('Remove demo patients', 'ghost', removeSamples));
+        side.appendChild(n);
+      }
       side.appendChild(html('p', 'rr-key', 'Each dot is one patient. Closer to the centre = still on time. Further out = more days late. Bigger dot = more treatment money waiting.'));
     }
     wrap.appendChild(sc); wrap.appendChild(side); root.appendChild(wrap);
   }
+  function isSample(d) { return d.p.name.indexOf('Sample:') === 0; }
+  function removeSamples() {
+    window.DD.state.patients = window.DD.state.patients.filter(function (p) { return p.name.indexOf('Sample:') !== 0; });
+    window.DD.save(); window.DD.render();
+  }
+  function btn(label, cls, fn) { var b = html('button', 'btn ' + cls, label); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function queue() { if (!raf) raf = requestAnimationFrame(draw); }
 
   function init() {
@@ -108,6 +124,8 @@
     draw();
     var s = document.getElementById('stats');
     if (s) new MutationObserver(queue).observe(s, { childList: true });
+    setInterval(queue, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) queue(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
