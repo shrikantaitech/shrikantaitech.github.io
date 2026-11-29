@@ -443,7 +443,7 @@
   // Key must be restricted in Google Cloud Console: HTTP referrer = https://shrikantaitech.github.io/*
   // and API restriction = Generative Language API only. Keep billing OFF for this project.
   var GEMINI_KEY = 'AIzaSyCSRTDQm4g5MB3esIqatIE2Kt2Yr_0bhYk';
-  var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+  var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
   var hist = [];
   var llmOff = false;   // after one failure the call continues rule-based, so the two flows never mix
 
