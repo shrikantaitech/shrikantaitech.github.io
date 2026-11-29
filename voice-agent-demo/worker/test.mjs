@@ -55,4 +55,10 @@ await t('live: cap closes the session', async () => {
   for (let i = 0; i < 4; i++) sv.emit('message', JSON.stringify({ event: 'audio_input', audio: big }));
   await new Promise(r => setTimeout(r, 30)); assert.ok(sv.closed);
 });
+await t('lead via webhookEnv secret', async () => {
+  let hit = ''; globalThis.fetch = async (u) => { hit = String(u); return new Response('{}', { status: 200 }); };
+  const e = env({ DD_HOOK: 'https://dd.example/dd/KEY/inbox', CLIENTS: JSON.stringify({ demo: { origins: [O], webhookEnv: 'DD_HOOK' } }) });
+  const r = await w.fetch(req('/lead', { name: 'Z', phone: '9876543299', outcome: 'booked', slot: 'pm' }, { 'X-Call': 'wh1' }), e);
+  assert.equal((await r.json()).ok, true); assert.equal(hit, 'https://dd.example/dd/KEY/inbox');
+});
 console.log(n, 'passed');

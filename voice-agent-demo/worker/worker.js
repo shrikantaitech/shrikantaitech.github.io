@@ -132,8 +132,9 @@ async function deliver(env, cl, clientId, L) {
       ok = r.ok; if (!r.ok) console.log('aditi telegram', r.status);
     } catch (e) { console.log('aditi telegram net'); }
   }
-  if (cl.webhook && /^https:\/\//.test(cl.webhook)) {
-    try { const r = await timed(cl.webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ client: clientId, urgent, text: msg }, L)) }, 6000); ok = ok || r.ok; } catch (e) { console.log('aditi webhook net'); }
+  const hook = cl.webhook || (cl.webhookEnv && env[cl.webhookEnv]);   // webhookEnv = name of a Worker secret holding the URL (keeps the clinic key out of the repo)
+  if (hook && /^https:\/\//.test(hook)) {
+    try { const r = await timed(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ client: clientId, urgent, text: msg }, L)) }, 6000); ok = ok || r.ok; } catch (e) { console.log('aditi webhook net'); }
   }
   return ok;
 }
@@ -143,7 +144,7 @@ async function lead(request, env, ch, cl, clientId, ip) {
   if (raw.length > MAX.lead) return json({ ok: false, error: 'too large' }, 413, ch);
   let b = null; try { b = JSON.parse(raw); } catch (e) {}
   const L = validLead(b); if (!L) return json({ ok: false, error: 'invalid lead' }, 400, ch);
-  if (!cl.chat && !cl.webhook) return json({ ok: false, error: 'delivery not configured' }, 200, ch);
+  if (!cl.chat && !cl.webhook && !(cl.webhookEnv && env[cl.webhookEnv])) return json({ ok: false, error: 'delivery not configured' }, 200, ch);
   const callId = clean(request.headers.get('X-Call'), 40) || L.phone + ymd();
   if (!(await spend(env, 'c:' + clientId, 'dup:' + callId, 1, 1))) return json({ ok: true, duplicate: true }, 200, ch);   // already delivered
   if (!(await spend(env, 'c:' + clientId, 'leads:' + ymd(), 1, num(cl.leadsPerDay, 100)))) return json({ ok: false, error: 'daily lead limit' }, 429, ch);
