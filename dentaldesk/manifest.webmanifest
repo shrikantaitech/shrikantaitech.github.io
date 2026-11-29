@@ -1,7 +1,7 @@
 {
-  "name": "ShrikantAI Recall Radar",
-  "short_name": "Recall Radar",
-  "description": "Never Miss a Patient Recall. Dental clinic recall management workspace.",
+  "name": "ShrikantAI DentalDesk — Clinic Operating System & Recall Radar",
+  "short_name": "DentalDesk",
+  "description": "One Platform. Every Dental Clinic Operation. Simplified. Includes Recall Radar free patient recall management.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F5F7FB",

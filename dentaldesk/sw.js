@@ -1,8 +1,10 @@
-const CACHE_NAME = 'shrikantai-recall-radar-v1';
+const CACHE_NAME = 'shrikantai-dentaldesk-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './sitemap.xml',
+  './robots.txt',
   './css/style.css',
   './css/responsive.css',
   './js/app.js',
@@ -11,14 +13,23 @@ const CORE_ASSETS = [
   './js/storage.js',
   './js/recall-engine.js',
   './js/charts.js',
+  './js/dashboard.js',
   './js/patients.js',
+  './js/appointments.js',
+  './js/recall-queue.js',
+  './js/treatments.js',
+  './js/prescriptions.js',
+  './js/billing.js',
   './js/followups.js',
   './js/calendar.js',
   './js/campaigns.js',
   './js/analytics.js',
   './js/settings.js',
   './js/shortcuts.js',
-  './assets/icons/radar-icon.svg'
+  './js/qr.js',
+  './js/dental-chart.js',
+  './assets/icons/radar-icon.svg',
+  './assets/og-card.svg'
 ];
 
 self.addEventListener('install', (event) => {

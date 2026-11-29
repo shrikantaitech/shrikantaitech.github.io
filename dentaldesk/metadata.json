@@ -1,6 +1,6 @@
 {
   "name": "ShrikantAI Recall Radar",
   "description": "Dental clinic patient recall management, intelligent recall queue, follow-ups, calendar, campaigns, and analytics — offline-first in the browser.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera"],
   "majorCapabilities": []
 }

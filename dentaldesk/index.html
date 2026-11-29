@@ -3,22 +3,60 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>ShrikantAI Recall Radar — Never Miss a Patient Recall</title>
+    <title>DentalDesk – Modern Dental Clinic Management Software | ShrikantAI</title>
     <meta
       name="description"
-      content="Dental clinic patient recall management, intelligent recall queue, follow-ups, calendar, campaigns, and analytics running locally in your browser."
+      content="ShrikantAI DentalDesk is a modern dental clinic management system with Recall Radar patient recall automation, appointments, treatment tracking, clinical prescriptions, billing, and local-first browser storage."
     />
-    <meta property="og:title" content="ShrikantAI Recall Radar" />
+    <meta
+      name="keywords"
+      content="DentalDesk, ShrikantAI, Recall Radar, dental clinic software, dental recall management, dental appointment software, dental clinic billing, patient recall engine"
+    />
+    <link rel="canonical" href="https://shrikantaitech.github.io/dentaldesk/" />
+
+    <meta property="og:title" content="DentalDesk – Modern Dental Clinic Management Software | ShrikantAI" />
     <meta
       property="og:description"
-      content="Dental clinic patient recall management, intelligent recall queue, follow-ups, calendar, campaigns, and analytics."
+      content="One Platform. Every Dental Clinic Operation. Simplified. Featuring Recall Radar patient recall engine, appointments, treatments, prescriptions, and billing."
     />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:url" content="https://shrikantaitech.github.io/dentaldesk/" />
+    <meta property="og:image" content="https://shrikantaitech.github.io/dentaldesk/assets/og-card.svg" />
+    <meta property="og:site_name" content="ShrikantAI DentalDesk" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="DentalDesk – Modern Dental Clinic Management Software | ShrikantAI" />
+    <meta
+      name="twitter:description"
+      content="One Platform. Every Dental Clinic Operation. Simplified. Run Recall Radar, patient management, appointments, treatments, prescriptions, and billing directly in your browser."
+    />
+    <meta name="twitter:image" content="https://shrikantaitech.github.io/dentaldesk/assets/og-card.svg" />
     <meta name="theme-color" content="#2563EB" />
 
     <link rel="icon" type="image/svg+xml" href="./assets/icons/radar-icon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ShrikantAI DentalDesk",
+        "alternateName": "DentalDesk 2.0",
+        "url": "https://shrikantaitech.github.io/dentaldesk/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web Browser",
+        "description": "Modern dental clinic operating system featuring Recall Radar patient recall management, appointments, treatment tracking, prescriptions, and local billing.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        },
+        "creator": {
+          "@type": "Organization",
+          "name": "ShrikantAI"
+        }
+      }
+    </script>
 
     <!-- Progressive Google Fonts (graceful local fallback when offline) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -34,7 +72,7 @@
   <body>
     <noscript>
       <div class="noscript-banner">
-        ShrikantAI Recall Radar requires JavaScript enabled in your browser to run locally.
+        ShrikantAI DentalDesk requires JavaScript enabled in your browser to run locally.
       </div>
     </noscript>
 
@@ -42,9 +80,12 @@
       <!-- Desktop / Tablet Sidebar Navigation -->
       <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
         <div class="sidebar-brand">
-          <a href="#dashboard" class="brand-link" data-nav="dashboard" aria-label="ShrikantAI Recall Radar Home">
-            <img src="./assets/icons/radar-icon.svg" alt="Recall Radar Logo" class="brand-logo" width="32" height="32" />
-            <span class="brand-wordmark">ShrikantAI</span>
+          <a href="#dashboard" class="brand-link" data-nav="dashboard" aria-label="ShrikantAI DentalDesk Home">
+            <img id="sidebarLogoImg" src="./assets/icons/radar-icon.svg" alt="ShrikantAI DentalDesk Logo" class="brand-logo" width="34" height="34" />
+            <span class="brand-wordmark-group">
+              <span class="brand-wordmark">ShrikantAI</span>
+              <span class="brand-submark">DentalDesk 2.0</span>
+            </span>
           </a>
           <button
             id="sidebarCollapseBtn"
@@ -83,7 +124,7 @@
             ></button>
             <div class="topbar-title-group">
               <h1 id="topbarTitle" class="topbar-title">Dashboard</h1>
-              <span id="topbarBreadcrumb" class="topbar-subtitle">Clinic overview</span>
+              <span id="topbarBreadcrumb" class="topbar-subtitle">Clinic operations overview</span>
             </div>
           </div>
 
@@ -139,6 +180,20 @@
             </div>
           </div>
         </main>
+      </div>
+
+      <!-- Mobile Floating Action Button (FAB) -->
+      <div id="mobileFabBackdrop" class="mobile-fab-backdrop" hidden></div>
+      <div id="mobileFabWrap" class="mobile-fab-wrap">
+        <div id="mobileFabMenu" class="mobile-fab-menu" hidden role="menu" aria-label="Quick clinic actions"></div>
+        <button
+          id="mobileFabBtn"
+          class="mobile-fab"
+          type="button"
+          aria-label="Quick actions"
+          aria-expanded="false"
+          aria-controls="mobileFabMenu"
+        ></button>
       </div>
 
       <!-- Mobile Bottom Navigation Bar -->

@@ -19,7 +19,7 @@ export default defineConfig(() => {
           }
           const distDir = path.resolve(__dirname, 'dist');
           const staticDirs = ['assets'];
-          const staticFiles = ['sw.js', 'manifest.webmanifest'];
+          const staticFiles = ['sw.js', 'manifest.webmanifest', 'sitemap.xml', 'robots.txt'];
           if (fs.existsSync(distDir)) {
             for (const dir of staticDirs) {
               const src = path.resolve(__dirname, dir);
