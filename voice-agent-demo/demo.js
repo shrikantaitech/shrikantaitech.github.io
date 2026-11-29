@@ -203,7 +203,7 @@
   var LLM_FIRST = 'gemini';   // 'gemini' (usually faster) or 'sarvam'. Gemini is only used if GEMINI_KEY is set.
 
   var DEBUG = qs.get('debug') === '1';   // add ?debug=1 to the page URL to see timings and the last Sarvam error
-  var sarvamNote = '', useV3 = false, cool = { tts: 0, stt: 0, llm: 0 }, timings = {};
+  var sarvamNote = '', ttsMode = 'v4', cool = { tts: 0, stt: 0, llm: 0 }, timings = {};
   function hasKey(k) { return !!k && String(k).indexOf('PASTE_') !== 0; }
   function sarvamReady() { return !!SARVAM_BASE && (hasKey(SARVAM_KEY) || SARVAM_BASE !== SARVAM_DEFAULT_BASE); }
   function geminiOn() { return hasKey(GEMINI_KEY); }
@@ -217,6 +217,11 @@
     if (st === 429 || st === 503) return 'Sarvam is rate-limited or busy (HTTP ' + st + ')';
     if (st === 402) return 'Sarvam credits are used up (HTTP 402)';
     if (st === 401 || st === 403) return 'Sarvam rejected the key (HTTP ' + st + ')';
+    if (e && e.label === 'gemini') return 'Gemini returned an error (HTTP ' + st + ')';
+    if (st === 400 || st === 422) {
+      var what = { tts: 'voice (text-to-speech)', stt: 'speech recognition', llm: 'chat' }[e.label] || 'request';
+      return 'Sarvam rejected the ' + what + ' request (HTTP ' + st + (e.detail ? ': ' + String(e.detail).slice(0, 160) : '') + ')';
+    }
     if (st) return 'Sarvam returned an error (HTTP ' + st + ')';
     if (e && e.kind === 'timeout') return 'Sarvam took too long to answer';
     return 'Sarvam could not be reached (network problem, or the browser blocked the request: CORS)';
@@ -238,8 +243,10 @@
       try {
         var res = await fetch(SARVAM_BASE + path, Object.assign({ method: 'POST', signal: AbortSignal.timeout(timeoutMs) }, init));
         if (res.ok) { dbg(label, Date.now() - t0); return res; }
-        var body = ''; try { body = (await res.text()).slice(0, 160); } catch (x) {}
-        var err = new Error(label + ' HTTP ' + res.status + ' ' + body); err.status = res.status; throw err;
+        var body = ''; try { body = (await res.text()).slice(0, 300); } catch (x) {}
+        var err = new Error(label + ' HTTP ' + res.status + ' ' + body); err.status = res.status; err.label = label; err.detail = body;
+        try { var ej = JSON.parse(body); err.detail = (ej.error && ej.error.message) || ej.message || body; } catch (x) {}
+        throw err;
       } catch (e) {
         if (!e.status) e.kind = (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'network';
         var retryable = e.status === 429 || e.status === 503 || e.kind === 'network';
@@ -262,13 +269,14 @@
     if (player) { try { player.onended = null; player.onerror = null; player.pause(); } catch (e) {} }
     if (playResolve) { var r = playResolve; playResolve = null; r(); }
   }
-  function ttsBody(text, role, v3) {
-    var i = role === 'ai' ? 0 : 1;
-    return JSON.stringify({
-      text: text.slice(0, 2400), language_code: LANGS[lang].tag, pace: 1.0,
-      model: v3 ? 'bulbul:v3' : 'bulbul:v4-flash', speaker: v3 ? TTS_V3[i] : TTS_V4[lang][i],
-      output_audio_codec: 'mp3', speech_sample_rate: 24000
-    });
+  // ttsMode: 'v4' = bulbul:v4-flash persona + mp3, 'v3' = bulbul:v3 + mp3, 'min' = bulbul:v3 with only the required fields (WAV).
+  // On HTTP 400/422 the mode steps down automatically and stays there.
+  function ttsBody(text, role, mode) {
+    var i = role === 'ai' ? 0 : 1, o = { text: text.slice(0, 2400), language_code: LANGS[lang].tag };
+    if (mode === 'v4') { o.model = 'bulbul:v4-flash'; o.speaker = TTS_V4[lang][i]; }
+    else { o.model = 'bulbul:v3'; o.speaker = TTS_V3[i]; }
+    if (mode !== 'min') { o.pace = 1.0; o.output_audio_codec = 'mp3'; o.speech_sample_rate = 24000; }
+    return JSON.stringify(o);
   }
   // resolves true when handled (played or cancelled), false when Sarvam failed and the browser voice should take over
   async function sarvamSay(text, role) {
@@ -277,10 +285,12 @@
       var b64 = ttsCache[key];
       if (!b64) {
         var hdr = sHeaders({ 'Content-Type': 'application/json' }), res;
-        try { res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, useV3) }, 'tts', 15000); }
-        catch (e) {
-          if (!useV3 && (e.status === 400 || e.status === 422)) { useV3 = true; res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, true) }, 'tts', 15000); }
-          else throw e;
+        for (;;) {
+          try { res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, ttsMode) }, 'tts', 15000); break; }
+          catch (e) {
+            if ((e.status === 400 || e.status === 422) && ttsMode !== 'min') { console.warn('TTS ' + ttsMode + ' rejected (' + e.detail + '), trying a simpler request'); ttsMode = ttsMode === 'v4' ? 'v3' : 'min'; continue; }
+            throw e;
+          }
         }
         var data = await res.json();
         b64 = data.audios && data.audios[0];
@@ -606,8 +616,34 @@
     sarvamStopRec();
     if (micStream) { try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} micStream = null; }
   }
+  var sttWav = false;   // set once the compressed recording is rejected: then every clip is sent as 16 kHz WAV
+  function wstr(v, o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+  async function blobToWav16k(blob) {
+    var arr = await blob.arrayBuffer(), Ctx = window.AudioContext || window.webkitAudioContext, tmp = new Ctx();
+    var buf = await new Promise(function (ok, no) { tmp.decodeAudioData(arr, ok, no); });
+    try { tmp.close(); } catch (e) {}
+    var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var oc = new OC(1, Math.max(1, Math.ceil(buf.duration * 16000)), 16000), src = oc.createBufferSource();
+    src.buffer = buf; src.connect(oc.destination); src.start();
+    var d = (await oc.startRendering()).getChannelData(0), n = d.length, v = new DataView(new ArrayBuffer(44 + n * 2));
+    wstr(v, 0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); wstr(v, 8, 'WAVE'); wstr(v, 12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    wstr(v, 36, 'data'); v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) { var x = Math.max(-1, Math.min(1, d[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+    return new Blob([v], { type: 'audio/wav' });
+  }
   async function sarvamSTT(blob) {
-    var t = blob.type || '', ext = t.indexOf('mp4') >= 0 ? 'mp4' : (t.indexOf('ogg') >= 0 ? 'ogg' : 'webm');
+    if (sttWav) return sttSend(await blobToWav16k(blob));
+    try { return await sttSend(new Blob([blob], { type: (blob.type || 'audio/webm').split(';')[0] })); }   // plain content type, no codecs= parameter
+    catch (e) {
+      if (e.status !== 400) throw e;
+      console.warn('STT rejected the recording (' + e.detail + '), retrying as 16 kHz WAV');
+      var t = await sttSend(await blobToWav16k(blob));
+      sttWav = true; return t;
+    }
+  }
+  async function sttSend(blob) {
+    var t = blob.type || '', ext = t.indexOf('wav') >= 0 ? 'wav' : (t.indexOf('mp4') >= 0 ? 'mp4' : (t.indexOf('ogg') >= 0 ? 'ogg' : 'webm'));
     var fd = new FormData();
     fd.append('file', blob, 'speech.' + ext);
     fd.append('model', SARVAM_STT_MODEL);
@@ -644,7 +680,8 @@
       if (mrec !== rc) return;   // cancelled (call ended or restarted)
       mrec = null;
       if (vadSrc) { try { vadSrc.disconnect(); } catch (e) {} vadSrc = null; }
-      if (!heard || !chunks.length) { sarvamMiss(my); return; }
+      var clipBytes = chunks.reduce(function (n, c) { return n + c.size; }, 0);
+      if (!heard || clipBytes < 2500) { sarvamMiss(my); return; }   // nothing said, or only a click
       speakerState(null); setStatus('Aditi is thinking…'); hearEl.textContent = '…';
       var text = '';
       try {
@@ -730,7 +767,7 @@
         generationConfig: json ? { maxOutputTokens: 300, temperature: 0.3, responseMimeType: 'application/json' } : { maxOutputTokens: 300, temperature: 0.3 }
       })
     });
-    if (!res.ok) { var ge = new Error('Gemini HTTP ' + res.status); ge.status = res.status; throw ge; }
+    if (!res.ok) { var ge = new Error('Gemini HTTP ' + res.status); ge.status = res.status; ge.label = 'gemini'; throw ge; }
     var d = await res.json();
     dbg('llm', Date.now() - t0);
     return d.candidates[0].content.parts[0].text;
@@ -753,6 +790,7 @@
     if (llmOff || !llmAvailable()) return liveReply(text);
     if (EMERG_LIVE.test(text)) return liveReply(text);   // safety rule stays hardcoded
     var turns = hist.concat([{ role: 'user', content: text.slice(0, 300) }]).slice(-8);
+    while (turns.length > 1 && turns[0].role !== 'user') turns.shift();
     try {
       var j = parseJSON(await callLLM(sysPromptBooking(), turns, true));
       if (!j.reply || typeof j.reply !== 'string') throw new Error('empty reply');
@@ -765,6 +803,7 @@
       return { text: reply, done: j.done === true && !!lv.slot };
     } catch (e) {
       console.warn('LLM failed, the rest of this call is rule-based:', e);
+      setSarvamNote(whyFailed(e) + '. Aditi answers from prepared replies for the rest of this call.');
       llmOff = true;
       return liveReply(text);
     }
