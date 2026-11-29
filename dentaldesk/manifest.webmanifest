@@ -1,0 +1,17 @@
+{
+  "name": "ShrikantAI Recall Radar",
+  "short_name": "Recall Radar",
+  "description": "Never Miss a Patient Recall. Dental clinic recall management workspace.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5F7FB",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "./assets/icons/radar-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

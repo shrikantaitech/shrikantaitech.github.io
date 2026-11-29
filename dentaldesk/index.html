@@ -1,194 +1,191 @@
-<!DOCTYPE html>
-<html lang="en-IN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DentalDesk Recall Radar | Free Patient Recall Tool for Dental Clinics</title>
-<meta name="description" content="DentalDesk Recall Radar is a free working tool from ShrikantAI Innovation, Pune. See which dental patients are overdue, how much treatment value is waiting, and send a one-tap WhatsApp reminder in English, Marathi or Hindi.">
-<link rel="canonical" href="https://shrikantaitech.github.io/dentaldesk/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="ShrikantAI Innovation">
-<meta property="og:title" content="DentalDesk Recall Radar | Free Patient Recall Tool for Dental Clinics">
-<meta property="og:description" content="Find overdue dental patients, see the treatment value waiting, and remind them on WhatsApp in English, Marathi or Hindi. Data stays in your browser.">
-<meta property="og:url" content="https://shrikantaitech.github.io/dentaldesk/">
-<meta property="og:image" content="https://shrikantaitech.github.io/assets/og-image.png">
-<meta property="og:locale" content="en_IN">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="author" content="ShrikantAI Innovation">
-<meta name="theme-color" content="#F6F5F1">
-<link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../assets/favicon-48.png" type="image/png" sizes="48x48"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/css/style.css">
-<link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="shell.css">
-<link rel="stylesheet" href="auto.css">
-<link rel="stylesheet" href="chair.css">
-<link rel="stylesheet" href="import.css">
-<link rel="stylesheet" href="radar.css">
-<link rel="stylesheet" href="records.css">
-<link rel="stylesheet" href="recovery.css">
-<link rel="stylesheet" href="noshow.css">
-<link rel="stylesheet" href="copilot.css">
-<link rel="stylesheet" href="growth.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DentalDesk Recall Radar","applicationCategory":"BusinessApplication","operatingSystem":"Any modern web browser","description":"A free patient recall tool for dental clinics. Shows overdue patients, treatment value waiting, and opens WhatsApp reminders in English, Marathi or Hindi. Data is stored only in the user's browser.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"url":"https://shrikantaitech.github.io/dentaldesk/","creator":{"@type":"Organization","name":"ShrikantAI Innovation","url":"https://shrikantaitech.github.io/"}}</script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="nav"><div class="wrap">
-<a class="logo" href="../" aria-label="ShrikantAI Innovation home"><img src="../assets/logo-mark.png" alt="" width="40" height="40">Shrikant<span>AI</span></a>
-<button class="toggle" aria-expanded="false" aria-controls="menu">Menu</button>
-<ul class="menu" id="menu"><li><a href="../">Home</a></li><li><a href="../services.html">Services</a></li><li><a href="../products.html" aria-current="page">Products</a></li><li><a href="../about.html">About</a></li><li><a href="../contact.html">Contact</a></li><li><a class="btn accent" href="../contact.html">Let's talk</a></li></ul>
-</div></header>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ShrikantAI Recall Radar — Never Miss a Patient Recall</title>
+    <meta
+      name="description"
+      content="Dental clinic patient recall management, intelligent recall queue, follow-ups, calendar, campaigns, and analytics running locally in your browser."
+    />
+    <meta property="og:title" content="ShrikantAI Recall Radar" />
+    <meta
+      property="og:description"
+      content="Dental clinic patient recall management, intelligent recall queue, follow-ups, calendar, campaigns, and analytics."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#2563EB" />
 
-<main id="main">
-<section class="dd-head"><div class="wrap">
-<span class="status avail">Working MVP &middot; free to use</span>
-<h1>Recall Radar</h1>
-<p class="lead">Recall Radar shows you which patients <strong>should have come back but have not</strong>, and lets you remind them on WhatsApp in one tap. Patients who never return are money your clinic loses without noticing.</p>
-<div class="btn-row dd-herobtns"><button class="btn accent" type="button" id="demo-open">&#9654; Watch the 25-second live demo</button><a class="btn ghost" href="#app">Use it with my patients</a><a class="btn ghost" href="#chair">Try Empty Chair Rescue</a><a class="btn ghost" href="#booking">Appointments</a><a class="btn ghost" href="#billing">Billing</a><a class="btn ghost" href="#cloudsync">Sync devices</a></div>
-<p class="dd-privacy"><strong>Private by design.</strong> Everything you enter is saved only in this browser on this device, by default. Nothing is uploaded unless you turn on "Sync across devices" yourself. Enter name, phone and visit dates only, no clinical details.</p>
-</div></section>
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/radar-icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
 
+    <!-- Progressive Google Fonts (graceful local fallback when offline) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
 
-<section class="dd-fit" aria-labelledby="fit-h"><div class="wrap">
-<h2 id="fit-h">Already use other clinic software? Keep it.</h2>
-<p>Recall Radar does not replace your current software or register. It sits next to it and does the one job most of them skip: bringing patients back.</p>
-<ul>
-<li><strong>Your list goes in once.</strong> Upload the Excel/CSV export or a photo of your register. No typing patients one by one.</li>
-<li><strong>Your appointments keep it fresh.</strong> Drop your calendar or appointment list in the same box. New patients are added, and patients who came are marked Visited for you. Nobody is added twice.</li>
-<li><strong>What big software does not give a small clinic:</strong> reminders ready in Marathi and Hindi, the rupee value waiting for each patient, and one-tap WhatsApp.</li>
-<li><strong>Appointments, billing and records, built in.</strong> Book visits, mark them done, bill each visit and track who still owes you &mdash; no separate register needed.</li>
-<li><strong>Not stuck on one computer.</strong> Turn on sync (your own free Cloudflare Worker, no monthly fee) and every staff phone or desk computer sees the same patients, bookings and bills.</li>
-</ul>
-</div></section>
+    <link rel="stylesheet" href="./css/style.css" />
+    <link rel="stylesheet" href="./css/responsive.css" />
+  </head>
+  <body>
+    <noscript>
+      <div class="noscript-banner">
+        ShrikantAI Recall Radar requires JavaScript enabled in your browser to run locally.
+      </div>
+    </noscript>
 
-<section class="dd-why" aria-labelledby="why-h"><div class="wrap">
-<h2 id="why-h">What is Recall Radar? In simple words.</h2>
-<p class="lead">A patient finishes a check-up, a cleaning or half a root canal. Everyone forgets to book the next visit. Recall Radar remembers for you.</p>
-<div class="dd-why-grid">
-<div><span class="dd-n">1</span><h3>You type in your patients.</h3><p>Name, phone number, last visit date and the treatment. That is all. No clinical details needed.</p></div>
-<div><span class="dd-n">2</span><h3>It shows who is late.</h3><p>Each patient has a return date (for example, 6 months after a check-up). When that date passes, the patient shows up on the radar and in the &ldquo;Call today&rdquo; list. The longer they are late, the further out they appear.</p></div>
-<div><span class="dd-n">3</span><h3>You tap once to remind.</h3><p>WhatsApp opens with a polite message already written in English, Marathi or Hindi. You only press send. When the patient comes back, tap &ldquo;Visited&rdquo; and it counts as a patient you won back.</p></div>
-</div>
-<p class="muted dd-why-note"><strong>If nobody is late yet,</strong> the radar stays calm and shows who is due next, so you can remind them before they slip. Nothing is sent automatically. You always press send.</p>
-</div></section>
+    <div id="app" class="app-shell" data-theme="light">
+      <!-- Desktop / Tablet Sidebar Navigation -->
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <div class="sidebar-brand">
+          <a href="#dashboard" class="brand-link" data-nav="dashboard" aria-label="ShrikantAI Recall Radar Home">
+            <img src="./assets/icons/radar-icon.svg" alt="Recall Radar Logo" class="brand-logo" width="32" height="32" />
+            <span class="brand-wordmark">ShrikantAI</span>
+          </a>
+          <button
+            id="sidebarCollapseBtn"
+            class="icon-btn sidebar-collapse-btn"
+            type="button"
+            aria-label="Toggle compact sidebar"
+            title="Toggle compact sidebar"
+          ></button>
+        </div>
 
-<section class="dd-demo wrap" id="demo" tabindex="-1" aria-label="Live demo" hidden></section>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="Workspace sections"></nav>
 
-<div class="wrap dd-app" id="app">
-<p class="dd-warn" id="storage-warn" hidden>Your browser is blocking storage, so data will be lost when you close this page. Use "Download backup" before leaving.</p>
+        <div class="sidebar-footer">
+          <div class="clinic-chip" id="sidebarClinicChip">
+            <div class="clinic-chip-name" id="sidebarClinicName">ShrikantAI Dental Clinic</div>
+            <div class="clinic-chip-meta" id="sidebarStorageMeta">Local browser storage · Press ? for shortcuts</div>
+          </div>
+        </div>
+      </aside>
 
-<section id="radar" class="rr" aria-label="Clinic radar"></section>
+      <!-- Mobile / Tablet Drawer Backdrop -->
+      <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
 
-<section id="copilot" class="dd-copilot" aria-labelledby="cp-h"></section>
+      <!-- Main Workspace Column -->
+      <div class="workspace-column">
+        <!-- Contextual Top Header (3-Zone Contract: Breadcrumb/Title — Search — Primary Actions) -->
+        <header class="topbar" role="banner">
+          <div class="topbar-left">
+            <button
+              id="mobileDrawerBtn"
+              class="icon-btn mobile-drawer-btn"
+              type="button"
+              aria-label="Open navigation menu"
+              aria-controls="sidebar"
+              aria-expanded="false"
+            ></button>
+            <div class="topbar-title-group">
+              <h1 id="topbarTitle" class="topbar-title">Dashboard</h1>
+              <span id="topbarBreadcrumb" class="topbar-subtitle">Clinic overview</span>
+            </div>
+          </div>
 
-<section id="growth" class="dd-growth" aria-label="Recall window, analytics and patient request link"></section>
+          <div class="topbar-search">
+            <label for="globalSearchInput" class="sr-only">Search patients by name, ID, or mobile</label>
+            <div class="search-input-wrap">
+              <span class="search-input-icon" id="globalSearchIcon" aria-hidden="true"></span>
+              <input
+                id="globalSearchInput"
+                type="search"
+                class="search-input"
+                placeholder="Search patients, ID, phone... (Ctrl+K)"
+                autocomplete="off"
+              />
+            </div>
+            <div id="globalSearchResults" class="search-popover" hidden role="listbox" aria-label="Patient quick results"></div>
+          </div>
 
-<p class="dd-liverow"><span class="dd-dot" aria-hidden="true"></span><span id="live-clock">Live</span><span class="muted"> &middot; dates and counts update on their own</span></p>
-<section class="dd-plan" id="plan" aria-live="polite" hidden></section>
-<section aria-label="Summary" class="dd-stats" id="stats"></section>
+          <div class="topbar-actions">
+            <button
+              id="shortcutsHelpBtn"
+              class="icon-btn shortcuts-help-btn"
+              type="button"
+              aria-label="Keyboard shortcuts (?)"
+              title="Keyboard shortcuts (?)"
+            ></button>
+            <button
+              id="themeToggleBtn"
+              class="icon-btn"
+              type="button"
+              aria-label="Switch color theme"
+              title="Switch Light / Dark theme (T)"
+            ></button>
+            <button id="topbarAddPatientBtn" class="btn btn-primary" type="button" title="Add Patient (N)">
+              <span class="btn-icon" id="topbarAddIcon" aria-hidden="true"></span>
+              <span class="btn-label">Add Patient</span>
+            </button>
+          </div>
+        </header>
 
-<section class="dd-bar" aria-label="Clinic settings and actions">
-<div class="field dd-clinic"><label for="clinic">Clinic name (used in messages)</label><input id="clinic" type="text" maxlength="60" autocomplete="organization" placeholder="e.g. Smile Dental Care, Kothrud"></div>
-<div class="dd-actions">
-<button class="btn accent" type="button" id="add">Add patient</button>
-<button class="btn" type="button" id="next">Remind next in queue</button>
-</div>
-</section>
+        <!-- Demo Mode / Offline Notice Banner (rendered conditionally) -->
+        <div id="workspaceNoticeBar" class="workspace-notice-bar" hidden></div>
 
-<div class="field dd-search"><label for="search">Find a patient</label><input id="search" type="search" maxlength="60" placeholder="Name, mobile or UHID" autocomplete="off"></div>
-<div class="dd-tabs" role="tablist" aria-label="Patient lists" id="tabs"></div>
-<div id="list" role="tabpanel" aria-live="polite"></div>
-<section class="dd-feed" id="feed" aria-label="Recent activity" hidden></section>
-<section id="cta" class="dd-cta dd-lead" aria-live="polite"></section>
+        <!-- Main View Viewport -->
+        <main id="mainContent" class="main-content" tabindex="-1">
+          <div class="loading-skeleton-wrap" aria-live="polite">
+            <div class="skeleton-bar"></div>
+            <div class="skeleton-grid">
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+            </div>
+          </div>
+        </main>
+      </div>
 
-<section class="dd-tools" aria-label="Data tools">
-<h2>Your data</h2>
-<div class="btn-row" style="margin-top:0">
-<button class="btn ghost" type="button" id="csv">Download CSV</button>
-<button class="btn ghost" type="button" id="dedupe">Remove duplicates</button>
-<button class="btn ghost" type="button" id="backup">Download backup</button>
-<label class="btn ghost" for="restore" tabindex="0" id="restore-label">Restore backup</label>
-<input type="file" id="restore" accept="application/json,.json" hidden>
-<a class="btn ghost" id="share" target="_blank" rel="noopener" href="#">Share with a dentist friend</a>
-<button class="btn ghost dd-danger" type="button" id="clear">Delete all data</button>
-</div>
-<p class="muted" style="margin-top:1rem;font-size:.92rem">Clearing your browser data removes patients saved here, so download a backup now and then. A backup file lets you move to another computer.</p>
-</section>
+      <!-- Mobile Bottom Navigation Bar -->
+      <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Mobile navigation"></nav>
 
-<section id="recovery" class="dd-recovery" aria-labelledby="rec-h"></section>
+      <!-- Mobile "More" Sheet -->
+      <div id="mobileMoreSheet" class="mobile-sheet-backdrop" hidden>
+        <div class="mobile-sheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <h2 id="mobileMoreTitle" class="sheet-title">More Modules</h2>
+            <button id="closeMobileMoreBtn" class="icon-btn" type="button" aria-label="Close menu"></button>
+          </div>
+          <div id="mobileMoreLinks" class="sheet-links"></div>
+        </div>
+      </div>
+    </div>
 
-<section id="import" class="dd-import" aria-labelledby="imp-h"></section>
+    <!-- Reusable Modal Root -->
+    <div id="modalBackdrop" class="modal-backdrop" hidden>
+      <div id="modalDialog" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+          <h2 id="modalTitle" class="modal-title"></h2>
+          <button id="modalCloseBtn" class="icon-btn" type="button" aria-label="Close dialog"></button>
+        </div>
+        <div id="modalBody" class="modal-body"></div>
+        <div id="modalFooter" class="modal-footer" hidden></div>
+      </div>
+    </div>
 
+    <!-- Reusable Side Drawer Root (Patient Profile, Recall Detail) -->
+    <div id="drawerBackdrop" class="drawer-backdrop" hidden>
+      <aside id="drawerPanel" class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+        <div class="drawer-header">
+          <div>
+            <h2 id="drawerTitle" class="drawer-title"></h2>
+            <p id="drawerSubtitle" class="drawer-subtitle"></p>
+          </div>
+          <button id="drawerCloseBtn" class="icon-btn" type="button" aria-label="Close panel"></button>
+        </div>
+        <div id="drawerBody" class="drawer-body"></div>
+      </aside>
+    </div>
 
-<section id="chair" class="dd-chair" aria-labelledby="chair-h"></section>
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-<section id="auto-root" class="dd-auto" aria-labelledby="auto-h"></section>
-
-<section id="booking" class="dd-booking" aria-labelledby="book-h"></section>
-
-<section id="noshow" class="dd-noshow" aria-labelledby="ns-h"></section>
-
-<section id="billing" class="dd-billing" aria-labelledby="bill-h"></section>
-
-<section id="cloudsync" class="dd-cloudsync" aria-labelledby="cs-h"></section>
-
-<section class="dd-how" aria-labelledby="how-h">
-<h2 id="how-h">How it works</h2>
-<ol>
-<li><strong>Add patients</strong> with their last visit date and treatment. The recall gap is set for you (for example 6 months for a check-up, 1 month for braces) and you can change it.</li>
-<li><strong>Radar</strong> shows who is overdue and the treatment value waiting for those patients.</li>
-<li><strong>One tap</strong> opens WhatsApp with a polite message already written in the patient's language. The patient then moves to "Awaiting reply" for 7 days.</li>
-<li><strong>Visited</strong> resets the clock when the patient comes in.</li>
-</ol>
-<div class="dd-cta"><p>Want reminders to go out automatically, linked to your own patient records and booking calendar? That is the full DentalDesk build.</p><a class="btn accent" href="../contact.html?service=Healthcare%20%26%20Clinic%20Management%20Software">Discuss automatic reminders for my clinic</a></div>
-</section>
-</div>
-
-<dialog id="pdlg" aria-labelledby="pdlg-title">
-<form id="pform" novalidate>
-<div class="dd-dhead"><h2 id="pdlg-title">Add patient</h2><p class="dd-dsub">Saved only in this browser.</p></div>
-<div class="dd-grid">
-<div class="field"><label for="f-name">Patient name</label><input id="f-name" name="name" type="text" maxlength="80" autocomplete="off" required><span class="err" data-for="name"></span></div>
-<div class="field"><label for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="10-digit mobile" autocomplete="off" required><span class="err" data-for="phone"></span></div>
-<div class="field"><label for="f-treat">Last treatment</label><select id="f-treat" name="treatment"></select></div>
-<div class="field"><label for="f-last">Last visit date</label><input id="f-last" name="lastVisit" type="date" required><span class="err" data-for="lastVisit"></span></div>
-<div class="field"><label for="f-months">Recall after (months)</label><input id="f-months" name="months" type="number" min="1" max="36" step="1" required><span class="err" data-for="months"></span></div>
-<div class="field"><label for="f-value">Pending treatment value (&#8377;, optional)</label><input id="f-value" name="value" type="number" min="0" max="10000000" step="100" inputmode="numeric"><span class="err" data-for="value"></span></div>
-<div class="field"><label for="f-lang">Message language</label><select id="f-lang" name="lang"><option value="en">English</option><option value="mr">&#2350;&#2352;&#2366;&#2336;&#2368; (Marathi)</option><option value="hi">&#2361;&#2367;&#2306;&#2342;&#2368; (Hindi)</option></select></div>
-</div>
-<div class="btn-row"><button class="btn accent" type="submit">Save patient</button><button class="btn ghost" type="button" id="pcancel">Cancel</button></div>
-</form>
-</dialog>
-</main>
-
-<footer><div class="wrap">
-<div class="fgrid">
-<div><a class="logo" href="../" style="color:#F6F5F1"><img src="../assets/logo-mark.png" alt="" width="40" height="40">Shrikant<span style="color:#9db3f5">AI</span></a>
-<p style="margin-top:1rem;max-width:34ch">ShrikantAI Innovation is a Pune-based technology initiative building practical AI solutions, automation and custom software.</p></div>
-<nav aria-label="Footer pages"><h2>Pages</h2><ul>
-<li><a href="../">Home</a></li><li><a href="../services.html">Services</a></li><li><a href="../products.html">Products</a></li><li><a href="../about.html">About</a></li><li><a href="../contact.html">Contact</a></li><li><a href="../privacy.html">Privacy</a></li></ul></nav>
-<div><h2>Contact</h2><ul>
-<li><a href="tel:+917066100748">+91 7066100748</a></li>
-<li><a href="mailto:hello.shrikantai@gmail.com">hello.shrikantai@gmail.com</a></li>
-<li><a href="https://www.linkedin.com/company/shrikantaiinnovationpune/" target="_blank" rel="noopener">LinkedIn</a></li>
-<li>Pune, Maharashtra, India</li></ul></div>
-</div>
-<div class="copy"><span>&copy; <span data-year>2026</span> ShrikantAI Innovation. All rights reserved.</span><a href="../privacy.html">Privacy</a></div>
-</div></footer>
-<script src="../assets/js/main.js" defer></script>
-<script src="app.js" defer></script>
-<script src="booking.js" defer></script>
-<script src="billing.js" defer></script>
-<script src="cloudsync.js" defer></script>
-<script src="auto.js" defer></script>
-<script src="chair.js" defer></script>
-<script src="tabular.js" defer></script>
-<script src="import.js" defer></script>
-<script src="radar.js" defer></script>
-<script src="recovery.js" defer></script>
-<script src="noshow.js" defer></script>
-<script src="copilot.js" defer></script>
-<script src="growth.js" defer></script>
-<script src="shell.js" defer></script>
-</body></html>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
