@@ -154,19 +154,22 @@
     });
     return best;
   }
-  function canSpeak() { return !!synth && soundEl.checked && voicesFor(lang).length > 0; }
+  function canBrowserSpeak() { return !!synth && soundEl.checked && voicesFor(lang).length > 0; }
+  function canSpeak() { return soundEl.checked && (ttsOk() || canBrowserSpeak()); }
   function updateNote() {
     var msg = '';
-    if (!synth) msg = 'This browser cannot speak aloud, so the demo plays with captions only.';
+    if (soundEl && soundEl.checked && ttsOk()) msg = '';
+    else if (!synth) msg = 'This browser cannot speak aloud, so the demo plays with captions only.';
     else if (soundEl && soundEl.checked && !voicesFor(lang).length && voices.length) msg = 'No ' + LANGS[lang].name + ' voice is installed on this device, so this language plays with captions only. English works on most devices, and Android phones usually have Hindi and Marathi voices.';
     else if (soundEl && soundEl.checked && !voices.length && synth) msg = 'Loading voices. If you hear nothing, check your device volume and silent mode.';
+    if (sarvamNote) msg = sarvamNote + (msg ? ' ' + msg : '');
     noteEl.textContent = msg; noteEl.hidden = !msg;
   }
 
-  function say(text, role) {
+  function browserSay(text, role) {
     return new Promise(function (resolve) {
       var est = Math.max(1500, text.length * 70);
-      if (!canSpeak()) { setTimeout(resolve, est); return; }
+      if (!canBrowserSpeak()) { setTimeout(resolve, est); return; }
       var done = false, guard;
       function fin() { if (done) return; done = true; clearTimeout(guard); resolve(); }
       try {
@@ -181,11 +184,100 @@
       } catch (e) { fin(); setTimeout(resolve, est); }
     });
   }
-  function cancelSpeech() { if (synth) { try { synth.cancel(); } catch (e) {} } }
+  function cancelSpeech() { if (synth) { try { synth.cancel(); } catch (e) {} } sarvamStopAudio(); }
+
+  /* ================= Sarvam AI voice (called straight from the browser) ================= */
+  // !! The key below is visible to anyone who opens the page. Use a dedicated key with a small credit balance,
+  // !! watch usage on the Sarvam dashboard and rotate it if needed.
+  // !! To use your own proxy later: set SARVAM_BASE to the proxy URL and SARVAM_KEY to '' (the proxy adds the real key).
+  var SARVAM_DEFAULT_BASE = 'https://api.sarvam.ai';
+  var SARVAM_KEY = 'sk_b7fz2apa_OZYRsBhVcFOEF8zZZiNz2cUh';
+  var SARVAM_BASE = SARVAM_DEFAULT_BASE;
+  var SARVAM_CHAT_MODEL = 'sarvam-105b-conversations';   // fast conversational model
+  var SARVAM_TTS_MODEL = 'bulbul:v3';
+  var SARVAM_STT_MODEL = 'saaras:v4';
+  var SARVAM_VOICE = { ai: 'priya', caller: 'rahul' };    // bulbul:v3 speakers
+  var GEMINI_KEY = 'AIzaSyCSRTDQm4g5MB3esIqatIE2Kt2Yr_0bhYk';       // optional: LLM fallback only (use a referrer-restricted key)
+  var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+
+  var sarvamNote = '', ttsFails = 0, ttsDown = false, sttFails = 0, sttDown = false, llmSarvamDown = false;
+  function hasKey(k) { return !!k && String(k).indexOf('PASTE_') !== 0; }
+  function sarvamReady() { return !!SARVAM_BASE && (hasKey(SARVAM_KEY) || SARVAM_BASE !== SARVAM_DEFAULT_BASE); }
+  function geminiOn() { return hasKey(GEMINI_KEY); }
+  function sHeaders(extra) { var h = extra || {}; if (hasKey(SARVAM_KEY)) h['api-subscription-key'] = SARVAM_KEY; return h; }
+  function ttsOk() { return sarvamReady() && !ttsDown; }
+  function sttOk() { return sarvamReady() && !sttDown && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
+  function canLive() { return !!SR || sttOk(); }
+
+  var player = null, ttsToken = 0, ttsCache = {}, mouthTimer = null, playResolve = null;
+  var SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';
+  function primePlayer() {
+    try {
+      if (!player) { player = new Audio(); player.src = SILENT_WAV; var p = player.play(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) {}
+  }
+  function sarvamStopAudio() {
+    ttsToken++;
+    if (mouthTimer) { clearInterval(mouthTimer); mouthTimer = null; }
+    if (player) { try { player.onended = null; player.onerror = null; player.pause(); } catch (e) {} }
+    if (playResolve) { var r = playResolve; playResolve = null; r(); }
+  }
+  // resolves true when handled (played or cancelled), false when Sarvam failed and the browser voice should take over
+  async function sarvamSay(text, role) {
+    var tk = ttsToken, key = lang + '|' + role + '|' + text;
+    try {
+      var b64 = ttsCache[key];
+      if (!b64) {
+        var res = await fetch(SARVAM_BASE + '/text-to-speech', {
+          method: 'POST', signal: AbortSignal.timeout(12000),
+          headers: sHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            text: text.slice(0, 2400), language_code: LANGS[lang].tag, model: SARVAM_TTS_MODEL,
+            speaker: role === 'ai' ? SARVAM_VOICE.ai : SARVAM_VOICE.caller, pace: 1.0
+          })
+        });
+        if (!res.ok) { var et = ''; try { et = (await res.text()).slice(0, 200); } catch (x) {} throw new Error('TTS HTTP ' + res.status + ' ' + et); }
+        var data = await res.json();
+        b64 = data.audios && data.audios[0];
+        if (!b64) throw new Error('TTS returned no audio');
+        ttsCache[key] = b64;
+      }
+      ttsFails = 0;
+      if (tk !== ttsToken) return true;   // call ended or restarted while we were fetching
+      return await new Promise(function (resolve) {
+        primePlayer();
+        var done = false;
+        function fin(ok) {
+          if (done) return; done = true;
+          if (mouthTimer) { clearInterval(mouthTimer); mouthTimer = null; }
+          playResolve = null; player.onended = null; player.onerror = null;
+          resolve(ok);
+        }
+        playResolve = function () { fin(true); };
+        player.onended = function () { fin(true); };
+        player.onerror = function () { fin(false); };
+        player.src = 'data:audio/wav;base64,' + b64;
+        var pp = player.play();
+        mouthTimer = setInterval(function () { mouth.gap = 0.05; mouth.phase = 0; }, 240);
+        if (pp && pp.catch) pp.catch(function (e) { console.warn('Audio play blocked:', e); fin(false); });
+      });
+    } catch (e) {
+      console.warn('Sarvam TTS failed:', e);
+      if (++ttsFails >= 2) { ttsDown = true; sarvamNote = 'Sarvam voice is not reachable right now, so this call uses your browser voice.'; updateNote(); }
+      return false;
+    }
+  }
+  function say(text, role) {
+    if (soundEl.checked && ttsOk()) {
+      return sarvamSay(text, role).then(function (ok) { return ok ? undefined : browserSay(text, role); });
+    }
+    return browserSay(text, role);
+  }
 
   /* ring tone (Web Audio, no files) */
   var ac = null;
   function unlockAudio() {
+    primePlayer();
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC && !ac) ac = new AC();
@@ -286,7 +378,7 @@
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function setBusy(b) {
-    busy = b; playBtn.disabled = b; liveBtn.disabled = b || !SR; stopBtn.disabled = !b && !connected;
+    busy = b; playBtn.disabled = b; liveBtn.disabled = b || !canLive(); stopBtn.disabled = !b && !connected;
     Array.prototype.forEach.call(chipsEl.children, function (c) { c.disabled = b; });
     qEl.disabled = b; askForm.querySelector('button[type=submit]').disabled = b;
   }
@@ -321,7 +413,7 @@
 
   function finishCall(showSummary) {
     var wasLive = live && lv && (lv.reason || lv.name || lv.safety);
-    live = false; stopRec(); hearEl.textContent = '';
+    live = false; stopRec(); stopMicAll(); hearEl.textContent = '';
     runId++; cancelSpeech(); clearInterval(timer);
     var s = Math.floor((Date.now() - startedAt) / 1000);
     connected = false; talking = false; listening = false; setState('ended');
@@ -338,7 +430,9 @@
     stopBtn.disabled = false;
     speakerState('caller'); addMsg('caller', text); setStatus('Aditi is listening…');
     await wait(canSpeak() ? 500 : 350); if (my !== runId) return;
-    var reply = answerFor(forced || intentOf(text));
+    var reply = '';
+    if (!forced && !EMERG_LIVE.test(text) && llmAvailable()) { setStatus('Aditi is thinking…'); reply = await llmAnswer(text); if (my !== runId) return; }
+    if (!reply) reply = answerFor(forced || intentOf(text));
     speakerState('ai'); addMsg('ai', reply); setStatus('Aditi is speaking…');
     await say(reply, 'ai'); if (my !== runId) return;
     setBusy(false); stopBtn.disabled = false; idleConnected(); qEl.value = '';
@@ -406,6 +500,7 @@
   }
 
   function stopRec() {
+    sarvamStopRec();
     if (rec) { rec.onend = null; rec.onresult = null; rec.onerror = null; try { rec.abort(); } catch (e) {} rec = null; }
   }
   function micProblem(msg) {
@@ -439,69 +534,201 @@
     try { rec.start(); } catch (e) { setTimeout(function () { listen(my); }, 400); }
   }
 
-  /* ================= LLM (Gemini, called directly from the browser) ================= */
-  // Key must be restricted in Google Cloud Console: HTTP referrer = https://shrikantaitech.github.io/*
-  // and API restriction = Generative Language API only. Keep billing OFF for this project.
-  var GEMINI_KEY = 'AIzaSyCSRTDQm4g5MB3esIqatIE2Kt2Yr_0bhYk';
-  var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-  var hist = [];
-  var llmOff = false;   // after one failure the call continues rule-based, so the two flows never mix
-
-  function sysPrompt() {
-    var names = { en: 'English', hi: 'Hindi', mr: 'Marathi' };
-    return 'You are Aditi, the phone receptionist of ' + cname(lang) + ', a dental clinic' +
-      (CLIENT.on && CLIENT.city ? ' in ' + CLIENT.city : '') + '.\n' +
-      'Reply in ' + names[lang] + ' (Devanagari script for Hindi/Marathi). Maximum 2 short sentences, spoken style, no markdown, no emojis.\n' +
-      'Facts you may state: <REAL TIMINGS / FEE / LOCATION HERE>. For anything else say the clinic staff will confirm on WhatsApp. Never diagnose or give medical advice.\n' +
-      'Goal: book an appointment. Collect (1) reason, (2) name, (3) slot: tomorrow 11 AM or 4 PM.\n' +
-      'Return ONLY JSON: {"reply":"...","done":false,"reason":"","name":"","slot":""}. ' +
-      'slot is "am" for 11 AM, "pm" for 4 PM, else "". done=true only after all three are collected and confirmed.';
+  /* ================= Sarvam AI: speech-to-text (mic) ================= */
+  var micStream = null, mrec = null, vadTimer = null, vadSrc = null;
+  function pickMime() {
+    var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} }
+    return '';
   }
+  function sarvamStopRec() {
+    if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
+    if (mrec) { var m = mrec; mrec = null; m.ondataavailable = null; m.onstop = null; try { if (m.state !== 'inactive') m.stop(); } catch (e) {} }
+    if (vadSrc) { try { vadSrc.disconnect(); } catch (e) {} vadSrc = null; }
+  }
+  function stopMicAll() {
+    sarvamStopRec();
+    if (micStream) { try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} micStream = null; }
+  }
+  async function sarvamSTT(blob) {
+    var t = blob.type || '', ext = t.indexOf('mp4') >= 0 ? 'mp4' : (t.indexOf('ogg') >= 0 ? 'ogg' : 'webm');
+    var fd = new FormData();
+    fd.append('file', blob, 'speech.' + ext);
+    fd.append('model', SARVAM_STT_MODEL);
+    fd.append('mode', 'transcribe');
+    fd.append('language_code', LANGS[lang].tag);
+    var res = await fetch(SARVAM_BASE + '/speech-to-text', { method: 'POST', headers: sHeaders(), body: fd, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) { var et = ''; try { et = (await res.text()).slice(0, 200); } catch (x) {} throw new Error('STT HTTP ' + res.status + ' ' + et); }
+    var j = await res.json();
+    return String(j.transcript || '').trim();
+  }
+  function sarvamMiss(my) {
+    if (!live || my !== runId) return;
+    miss++;
+    if (miss >= 3) { noteEl.textContent = 'I did not hear anything, so the call ended. Press the live button to try again.'; noteEl.hidden = false; finishCall(false); }
+    else setTimeout(function () { sarvamListen(my); }, 250);
+  }
+  async function sarvamListen(my) {
+    if (!live || my !== runId) return;
+    sarvamStopRec();
+    var stream;
+    try {
+      if (!(micStream && micStream.active)) micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      stream = micStream;
+    } catch (e) { micProblem('Microphone permission was blocked. Allow the microphone for this page, or use the play button.'); return; }
+    if (!live || my !== runId) return;
+    unlockAudio();
+    speakerState('caller'); setStatus('Listening… speak now'); hearEl.textContent = '';
+    var chunks = [], mime = pickMime(), rc;
+    try { rc = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+    catch (e) { sttDown = true; if (SR) listen(my); else micProblem('This browser cannot record audio. Use the play button instead.'); return; }
+    mrec = rc;
+    rc.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    var an = null, buf = null, heard = false, startT = Date.now(), lastVoice = startT, noise = 0;
+    try { if (ac) { vadSrc = ac.createMediaStreamSource(stream); an = ac.createAnalyser(); an.fftSize = 1024; vadSrc.connect(an); buf = new Float32Array(an.fftSize); } } catch (e) { an = null; }
+    rc.onstop = async function () {
+      if (mrec !== rc) return;   // cancelled (call ended or restarted)
+      mrec = null;
+      if (vadSrc) { try { vadSrc.disconnect(); } catch (e) {} vadSrc = null; }
+      if (!heard || !chunks.length) { sarvamMiss(my); return; }
+      speakerState(null); setStatus('Aditi is thinking…'); hearEl.textContent = '…';
+      var text = '';
+      try {
+        text = await sarvamSTT(new Blob(chunks, { type: rc.mimeType || mime || 'audio/webm' }));
+        sttFails = 0;
+      } catch (e) {
+        console.warn('Sarvam STT failed:', e);
+        hearEl.textContent = '';
+        if (my !== runId || !live) return;
+        if (++sttFails >= 2) {
+          sttDown = true; sarvamNote = 'Sarvam speech recognition is not reachable, so this call uses your browser microphone recognition.'; updateNote();
+          if (SR) listen(my); else micProblem('Speech recognition is not reachable right now. Use the play button instead.');
+        } else sarvamMiss(my);
+        return;
+      }
+      if (my !== runId || !live) return;
+      hearEl.textContent = '';
+      if (!text) { sarvamMiss(my); return; }
+      handleLive(text.slice(0, 200), my);
+    };
+    vadTimer = setInterval(function () {
+      if (my !== runId || !live) { sarvamStopRec(); return; }
+      var now = Date.now(), level = 0;
+      if (an) { an.getFloatTimeDomainData(buf); var s = 0; for (var i = 0; i < buf.length; i++) s += buf[i] * buf[i]; level = Math.sqrt(s / buf.length); }
+      var stop = false;
+      if (!an) { heard = true; stop = now - startT > 6000; }   // no level meter: record a fixed window
+      else if (now - startT < 400) { noise = Math.max(noise, level); }   // measure room noise first
+      else {
+        if (level > Math.max(0.02, noise * 2.5)) { heard = true; lastVoice = now; }
+        stop = (heard && now - lastVoice > 1100) || now - startT > 15000 || (!heard && now - startT > 7000);
+      }
+      if (stop) { clearInterval(vadTimer); vadTimer = null; try { if (rc.state !== 'inactive') rc.stop(); } catch (e) {} }
+    }, 60);
+    try { rc.start(); } catch (e) { sarvamStopRec(); sarvamMiss(my); }
+  }
+  function listenAny(my) { if (sttOk()) sarvamListen(my); else listen(my); }
 
+  /* ================= LLM (Sarvam chat, Gemini as optional fallback) ================= */
+  var hist = [], llmOff = false;   // llmOff: after one failure the rest of the call is rule-based, so the two flows never mix
+  function cleanText(t) { return String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```(?:json)?/g, '').trim(); }
+  function parseJSON(t) {
+    t = cleanText(t);
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a < 0 || b < a) throw new Error('no JSON in LLM reply');
+    return JSON.parse(t.slice(a, b + 1));
+  }
+  function factsFor() { return ['timing', 'fee', 'location'].map(function (k) { return answerFor(k); }).join(' '); }
+  var LANG_NAME = { en: 'English', hi: 'Hindi', mr: 'Marathi' };
+  function baseRules() {
+    return 'You are Aditi, the friendly phone receptionist of ' + cname(lang) + ', a dental clinic' + (CLIENT.on && CLIENT.city ? ' in ' + CLIENT.city : '') + '.\n' +
+      'Reply only in ' + LANG_NAME[lang] + ' (Devanagari script for Hindi and Marathi). At most 2 short sentences, natural spoken style, no markdown, no emojis, no lists.\n' +
+      'Clinic facts (the only facts you may state, use these details exactly): ' + factsFor() + '\n' +
+      'If asked something not covered by these facts, say the clinic staff will confirm it on WhatsApp. Never diagnose, never give medical advice, never invent prices or timings.\n';
+  }
+  function sysPromptBooking() {
+    return baseRules() +
+      'Goal: book an appointment. Collect (1) reason for the visit, (2) the caller\'s name, (3) slot: tomorrow 11 AM or tomorrow 4 PM. Ask for one missing item at a time and answer the caller\'s questions briefly before continuing.\n' +
+      'Return ONLY a JSON object: {"reply":"...","done":false,"reason":"","name":"","slot":""}. ' +
+      'slot is "am" for 11 AM, "pm" for 4 PM, otherwise "". Set done=true only after reason, name and slot are all collected and you have confirmed the booking.';
+  }
+  function sysPromptQA() {
+    return baseRules() + 'Answer the caller\'s question in plain text (no JSON), then invite them to book an appointment.';
+  }
+  async function sarvamChat(system, turns) {
+    var res = await fetch(SARVAM_BASE + '/v1/chat/completions', {
+      method: 'POST', signal: AbortSignal.timeout(12000),
+      headers: sHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ model: SARVAM_CHAT_MODEL, messages: [{ role: 'system', content: system }].concat(turns), max_tokens: 400, temperature: 0.3 })
+    });
+    if (!res.ok) { var et = ''; try { et = (await res.text()).slice(0, 200); } catch (x) {} throw new Error('Sarvam chat HTTP ' + res.status + ' ' + et); }
+    var d = await res.json(), c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+    if (!c) throw new Error('Sarvam chat returned no content');
+    return c;
+  }
+  async function geminiChat(system, turns, json) {
+    var res = await fetch(GEMINI_URL, {
+      method: 'POST', signal: AbortSignal.timeout(8000),
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: turns.map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }; }),
+        generationConfig: json ? { maxOutputTokens: 400, temperature: 0.3, responseMimeType: 'application/json' } : { maxOutputTokens: 400, temperature: 0.3 }
+      })
+    });
+    if (!res.ok) throw new Error('Gemini HTTP ' + res.status);
+    var d = await res.json();
+    return d.candidates[0].content.parts[0].text;
+  }
+  function llmAvailable() { return (sarvamReady() && !llmSarvamDown) || geminiOn(); }
+  async function callLLM(system, turns, json) {
+    var err = null;
+    if (sarvamReady() && !llmSarvamDown) {
+      try { return await sarvamChat(system, turns); } catch (e) { err = e; console.warn('Sarvam LLM failed:', e); if (/HTTP (401|403|429)/.test(String(e.message))) llmSarvamDown = true; }
+    }
+    if (geminiOn()) {
+      try { return await geminiChat(system, turns, json); } catch (e) { err = e; console.warn('Gemini LLM failed:', e); }
+    }
+    throw err || new Error('No LLM configured');
+  }
   async function llmReply(text) {
-    if (llmOff || !GEMINI_KEY || GEMINI_KEY.indexOf('PASTE_') === 0) return liveReply(text);
+    if (llmOff || !llmAvailable()) return liveReply(text);
     if (EMERG_LIVE.test(text)) return liveReply(text);   // safety rule stays hardcoded
     var turns = hist.concat([{ role: 'user', content: text.slice(0, 300) }]).slice(-8);
     try {
-      var res = await fetch(GEMINI_URL, {
-        method: 'POST', signal: AbortSignal.timeout(6000),
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': AIzaSyCSRTDQm4g5MB3esIqatIE2Kt2Yr_0bhYk },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: sysPrompt() }] },
-          contents: turns.map(function (m) {
-            return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
-          }),
-          generationConfig: { maxOutputTokens: 400, temperature: 0.3, responseMimeType: 'application/json' }
-        })
-      });
-      if (!res.ok) throw new Error('http ' + res.status);
-      var data = await res.json();
-      var j = JSON.parse(data.candidates[0].content.parts[0].text);
-      if (!j.reply || typeof j.reply !== 'string') throw new Error('empty');
-      hist = turns.concat([{ role: 'assistant', content: j.reply }]);
+      var j = parseJSON(await callLLM(sysPromptBooking(), turns, true));
+      if (!j.reply || typeof j.reply !== 'string') throw new Error('empty reply');
+      var reply = cleanText(j.reply).slice(0, 400);
+      hist = turns.concat([{ role: 'assistant', content: reply }]);
       if (j.reason) lv.reason = String(j.reason).slice(0, 90);
       if (j.name) lv.name = String(j.name).slice(0, 40);
       if (j.slot === 'am' || j.slot === 'pm') lv.slot = j.slot;
-      return { text: j.reply.slice(0, 400), done: j.done === true };
+      lv.step = lv.slot ? 'done' : (lv.name ? 'slot' : (lv.reason ? 'name' : 'reason'));   // keep the rule-based fallback in sync
+      return { text: reply, done: j.done === true && !!lv.slot };
     } catch (e) {
-      if (window.console) console.warn('LLM failed, using rule-based flow:', e);
+      console.warn('LLM failed, the rest of this call is rule-based:', e);
       llmOff = true;
       return liveReply(text);
     }
   }
+  async function llmAnswer(text) {
+    try {
+      var t = cleanText(await callLLM(sysPromptQA(), [{ role: 'user', content: text.slice(0, 300) }], false));
+      return t.slice(0, 400);
+    } catch (e) { return ''; }
+  }
 
   async function handleLive(text, my) {
-    miss = 0; speakerState(null); addMsg('caller', text);
-    var r = await llmReply(text);
+    miss = 0; speakerState(null); addMsg('caller', text); setStatus('Aditi is thinking…');
+    var r = await llmReply(text); if (my !== runId) return;
     await wait(canSpeak() ? 300 : 200); if (my !== runId) return;
     speakerState('ai'); addMsg('ai', r.text); setStatus('Aditi is speaking…');
     await say(r.text, 'ai'); if (my !== runId) return;
     speakerState(null);
-    if (r.done) { finishCall(true); } else { listen(my); }
+    if (r.done) { finishCall(true); } else { listenAny(my); }
   }
 
   async function startLive() {
-    if (!SR) return;
+    if (!canLive()) return;
     var my = ++runId; unlockAudio(); cancelSpeech(); stopRec(); summaryEl.hidden = true; noteEl.hidden = true;
     logEl.textContent = ''; live = true; connected = true; scripted = false; miss = 0;
     lv = { step: 'reason', reason: '', name: '', slot: '', safety: false }; hist = []; llmOff = false;
@@ -509,7 +736,7 @@
     var g = T(SCRIPT[lang][0][1]);
     speakerState('ai'); addMsg('ai', g); setStatus('Aditi is speaking…');
     await say(g, 'ai'); if (my !== runId) return;
-    speakerState(null); listen(my);
+    speakerState(null); listenAny(my);
   }
 
   function fillSummary(isLive) {
@@ -545,7 +772,7 @@
   }
   playBtn.addEventListener('click', function () { if (!busy) playCall(); });
   liveBtn.addEventListener('click', function () { if (!busy) startLive(); });
-  if (!SR) { liveBtn.disabled = true; liveBtn.title = 'Live voice needs Chrome or Edge'; var ln = $('dv-livenote'); if (ln) ln.textContent = 'Live talk needs a browser with speech recognition, such as Chrome or Edge on Android or desktop. The play button works everywhere.'; }
+  if (!canLive()) { liveBtn.disabled = true; liveBtn.title = 'Live voice needs a browser with microphone support'; var ln = $('dv-livenote'); if (ln) ln.textContent = 'Live talk needs a browser with speech recognition, such as Chrome or Edge on Android or desktop. The play button works everywhere.'; }
   stopBtn.addEventListener('click', function () { if (connected || busy) finishCall(false); });
   askForm.addEventListener('submit', function (e) { e.preventDefault(); ask(qEl.value); });
   soundEl.addEventListener('change', function () { if (!soundEl.checked) cancelSpeech(); updateNote(); });
