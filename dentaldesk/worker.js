@@ -95,6 +95,30 @@ async function events(env, b) {
   await save(env, d); await Promise.all(out.map(o => send(env, o)));
 }
 
+
+/* ---- Aditi inbox: voice-agent leads wait here until the receptionist reviews them (auto-purged after 14 days) ---- */
+const INBOX = 'inbox', INBOX_MAX = 100, INBOX_TTL = 14 * 864e5;
+const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+async function inboxLoad(env) { const now = Date.now(), l = (await env.DD_KV.get(INBOX, 'json')) || []; return l.filter(i => now - i.t < INBOX_TTL); }
+async function inboxRoute(req, env, sub) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (req.method === 'GET' && sub === '') return J({ ok: true, items: await inboxLoad(env) });
+  if (req.method !== 'POST') return J({ ok: false }, 405);
+  if (Number(req.headers.get('content-length') || 0) > 4000) return J({ ok: false, error: 'too large' }, 413);
+  let b; try { b = await req.json(); } catch (e) { return J({ ok: false }, 400); }
+  if (sub === '/ack') {
+    const ids = Array.isArray(b && b.ids) ? b.ids.map(String).slice(0, 50) : [];
+    const l = (await inboxLoad(env)).filter(i => !ids.includes(i.id)); await env.DD_KV.put(INBOX, JSON.stringify(l)); return J({ ok: true });
+  }
+  if (sub !== '') return J({ ok: false }, 404);
+  const phone = String((b && b.phone) || '').replace(/\D/g, '').slice(-10);
+  if (!/^[6-9]\d{9}$/.test(phone)) return J({ ok: false, error: 'invalid phone' }, 400);
+  const l = await inboxLoad(env), slot = b.slot === 'am' || b.slot === 'pm' ? b.slot : '', outcome = clip(b.outcome, 20) || 'callback';
+  if (l.some(i => i.phone === phone && i.slot === slot && i.outcome === outcome && Date.now() - i.t < 600000)) return J({ ok: true, duplicate: true });   // same call delivered twice
+  l.push({ id: crypto.randomUUID(), t: Date.now(), name: clip(b.name, 40) || 'Not given', phone, reason: clip(b.reason, 90) || 'Not given', slot, outcome, lang: ['en', 'mr', 'hi'].includes(b.lang) ? b.lang : 'en', urgent: b.urgent === true || b.safety === true || outcome === 'emergency' });
+  await env.DD_KV.put(INBOX, JSON.stringify(l.slice(-INBOX_MAX))); return J({ ok: true });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
@@ -116,6 +140,7 @@ export default {
         return appPut(env, b);
       }
     }
+    if (env.API_KEY && env.API_KEY.length >= 16 && (u.pathname === '/dd/' + env.API_KEY + '/inbox' || u.pathname.indexOf('/dd/' + env.API_KEY + '/inbox/') === 0)) return inboxRoute(req, env, u.pathname.slice(('/dd/' + env.API_KEY + '/inbox').length));
     if (u.pathname === '/meta') {
       if (req.method === 'GET') { const q = u.searchParams; return q.get('hub.mode') === 'subscribe' && env.VERIFY_TOKEN && q.get('hub.verify_token') === env.VERIFY_TOKEN ? new Response(q.get('hub.challenge') || '') : new Response('forbidden', { status: 403 }); }
       if (req.method === 'POST') {
