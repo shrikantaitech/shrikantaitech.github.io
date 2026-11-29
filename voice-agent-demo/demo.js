@@ -193,21 +193,61 @@
   var SARVAM_DEFAULT_BASE = 'https://api.sarvam.ai';
   var SARVAM_KEY = 'sk_b7fz2apa_OZYRsBhVcFOEF8zZZiNz2cUh';
   var SARVAM_BASE = SARVAM_DEFAULT_BASE;
-  var SARVAM_CHAT_MODEL = 'sarvam-105b-conversations';   // fast conversational model
-  var SARVAM_TTS_MODEL = 'bulbul:v3';
+  var SARVAM_CHAT_MODEL = 'sarvam-105b-conversations';
   var SARVAM_STT_MODEL = 'saaras:v4';
-  var SARVAM_VOICE = { ai: 'priya', caller: 'rahul' };    // bulbul:v3 speakers
-  var GEMINI_KEY = 'AIzaSyCSRTDQm4g5MB3esIqatIE2Kt2Yr_0bhYk';       // optional: LLM fallback only (use a referrer-restricted key)
+  // Text-to-speech: bulbul:v4-flash personas first (faster, higher limit); falls back to bulbul:v3 if a persona is rejected.
+  var TTS_V4 = { en: ['simran_en_customer', 'dev_en_conversational'], hi: ['ritu_hi_customer', 'rahul_hi_conversational'], mr: ['ishita_mr_conversational', 'nilesh_mr_conversation'] };
+  var TTS_V3 = ['priya', 'rahul'];   // [Aditi, caller]
+  var GEMINI_KEY = 'AIzaSyCSRTDQm4g5MB3esIqatIE2Kt2Yr_0bhYk';   // optional; use a referrer-restricted key
   var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+  var LLM_FIRST = 'gemini';   // 'gemini' (usually faster) or 'sarvam'. Gemini is only used if GEMINI_KEY is set.
 
-  var sarvamNote = '', ttsFails = 0, ttsDown = false, sttFails = 0, sttDown = false, llmSarvamDown = false;
+  var DEBUG = qs.get('debug') === '1';   // add ?debug=1 to the page URL to see timings and the last Sarvam error
+  var sarvamNote = '', useV3 = false, cool = { tts: 0, stt: 0, llm: 0 }, timings = {};
   function hasKey(k) { return !!k && String(k).indexOf('PASTE_') !== 0; }
   function sarvamReady() { return !!SARVAM_BASE && (hasKey(SARVAM_KEY) || SARVAM_BASE !== SARVAM_DEFAULT_BASE); }
   function geminiOn() { return hasKey(GEMINI_KEY); }
   function sHeaders(extra) { var h = extra || {}; if (hasKey(SARVAM_KEY)) h['api-subscription-key'] = SARVAM_KEY; return h; }
-  function ttsOk() { return sarvamReady() && !ttsDown; }
-  function sttOk() { return sarvamReady() && !sttDown && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
-  function canLive() { return !!SR || sttOk(); }
+  function ttsOk() { return sarvamReady() && Date.now() > cool.tts; }
+  function sttOk() { return sarvamReady() && Date.now() > cool.stt && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
+  function canLive() { return !!SR || (sarvamReady() && !!(navigator.mediaDevices && window.MediaRecorder)); }
+  function coolDown(k, e) { var st = e && e.status; cool[k] = Date.now() + ((st === 401 || st === 402 || st === 403) ? 3600000 : 30000); }
+  function whyFailed(e) {
+    var st = e && e.status;
+    if (st === 429 || st === 503) return 'Sarvam is rate-limited or busy (HTTP ' + st + ')';
+    if (st === 402) return 'Sarvam credits are used up (HTTP 402)';
+    if (st === 401 || st === 403) return 'Sarvam rejected the key (HTTP ' + st + ')';
+    if (st) return 'Sarvam returned an error (HTTP ' + st + ')';
+    if (e && e.kind === 'timeout') return 'Sarvam took too long to answer';
+    return 'Sarvam could not be reached (network problem, or the browser blocked the request: CORS)';
+  }
+  function setSarvamNote(t) { sarvamNote = t; updateNote(); }
+  function dbg(label, ms) {
+    timings[label] = ms;
+    if (window.console && console.info) console.info('[sarvam] ' + label + ' ' + ms + 'ms');
+    if (DEBUG && label !== 'error') {
+      var t = ['stt', 'llm', 'tts'].filter(function (k) { return timings[k] != null; }).map(function (k) { return k.toUpperCase() + ' ' + timings[k] + ' ms'; }).join(' · ');
+      var x = $('dbg'); if (!x) { x = document.createElement('p'); x.id = 'dbg'; x.className = 'dv-hear'; noteEl.parentNode.insertBefore(x, noteEl.nextSibling); }
+      x.textContent = 'Timings: ' + t;
+    }
+  }
+  // fetch to Sarvam with one quick retry on 429/503 and on network errors; throws errors carrying .status or .kind
+  async function sfetch(path, init, label, timeoutMs) {
+    var t0 = Date.now();
+    for (var attempt = 0; ; attempt++) {
+      try {
+        var res = await fetch(SARVAM_BASE + path, Object.assign({ method: 'POST', signal: AbortSignal.timeout(timeoutMs) }, init));
+        if (res.ok) { dbg(label, Date.now() - t0); return res; }
+        var body = ''; try { body = (await res.text()).slice(0, 160); } catch (x) {}
+        var err = new Error(label + ' HTTP ' + res.status + ' ' + body); err.status = res.status; throw err;
+      } catch (e) {
+        if (!e.status) e.kind = (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'network';
+        var retryable = e.status === 429 || e.status === 503 || e.kind === 'network';
+        if (attempt === 0 && retryable) { await wait(e.status ? 800 : 400); continue; }
+        throw e;
+      }
+    }
+  }
 
   var player = null, ttsToken = 0, ttsCache = {}, mouthTimer = null, playResolve = null;
   var SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';
@@ -222,28 +262,34 @@
     if (player) { try { player.onended = null; player.onerror = null; player.pause(); } catch (e) {} }
     if (playResolve) { var r = playResolve; playResolve = null; r(); }
   }
+  function ttsBody(text, role, v3) {
+    var i = role === 'ai' ? 0 : 1;
+    return JSON.stringify({
+      text: text.slice(0, 2400), language_code: LANGS[lang].tag, pace: 1.0,
+      model: v3 ? 'bulbul:v3' : 'bulbul:v4-flash', speaker: v3 ? TTS_V3[i] : TTS_V4[lang][i],
+      output_audio_codec: 'mp3', speech_sample_rate: 24000
+    });
+  }
   // resolves true when handled (played or cancelled), false when Sarvam failed and the browser voice should take over
   async function sarvamSay(text, role) {
     var tk = ttsToken, key = lang + '|' + role + '|' + text;
     try {
       var b64 = ttsCache[key];
       if (!b64) {
-        var res = await fetch(SARVAM_BASE + '/text-to-speech', {
-          method: 'POST', signal: AbortSignal.timeout(12000),
-          headers: sHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({
-            text: text.slice(0, 2400), language_code: LANGS[lang].tag, model: SARVAM_TTS_MODEL,
-            speaker: role === 'ai' ? SARVAM_VOICE.ai : SARVAM_VOICE.caller, pace: 1.0
-          })
-        });
-        if (!res.ok) { var et = ''; try { et = (await res.text()).slice(0, 200); } catch (x) {} throw new Error('TTS HTTP ' + res.status + ' ' + et); }
+        var hdr = sHeaders({ 'Content-Type': 'application/json' }), res;
+        try { res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, useV3) }, 'tts', 15000); }
+        catch (e) {
+          if (!useV3 && (e.status === 400 || e.status === 422)) { useV3 = true; res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, true) }, 'tts', 15000); }
+          else throw e;
+        }
         var data = await res.json();
         b64 = data.audios && data.audios[0];
         if (!b64) throw new Error('TTS returned no audio');
         ttsCache[key] = b64;
       }
-      ttsFails = 0;
+      if (sarvamNote) setSarvamNote('');
       if (tk !== ttsToken) return true;   // call ended or restarted while we were fetching
+      var mime = b64.slice(0, 5) === 'UklGR' ? 'audio/wav' : 'audio/mpeg';
       return await new Promise(function (resolve) {
         primePlayer();
         var done = false;
@@ -256,14 +302,15 @@
         playResolve = function () { fin(true); };
         player.onended = function () { fin(true); };
         player.onerror = function () { fin(false); };
-        player.src = 'data:audio/wav;base64,' + b64;
+        player.src = 'data:' + mime + ';base64,' + b64;
         var pp = player.play();
         mouthTimer = setInterval(function () { mouth.gap = 0.05; mouth.phase = 0; }, 240);
         if (pp && pp.catch) pp.catch(function (e) { console.warn('Audio play blocked:', e); fin(false); });
       });
     } catch (e) {
       console.warn('Sarvam TTS failed:', e);
-      if (++ttsFails >= 2) { ttsDown = true; sarvamNote = 'Sarvam voice is not reachable right now, so this call uses your browser voice.'; updateNote(); }
+      coolDown('tts', e);
+      setSarvamNote(whyFailed(e) + '. ' + ((e && (e.status === 401 || e.status === 402 || e.status === 403)) ? 'The browser voice is used for now.' : 'The browser voice is used for the next 30 seconds.'));
       return false;
     }
   }
@@ -535,7 +582,16 @@
   }
 
   /* ================= Sarvam AI: speech-to-text (mic) ================= */
-  var micStream = null, mrec = null, vadTimer = null, vadSrc = null;
+  var micStream = null, micPromise = null, mrec = null, vadTimer = null, vadSrc = null;
+  function getMic() {
+    if (micStream && micStream.active) return Promise.resolve(micStream);
+    if (!micPromise) micPromise = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (st) {
+      micPromise = null;
+      if (!live) { try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} throw new Error('call ended'); }
+      micStream = st; return st;
+    }, function (e) { micPromise = null; throw e; });
+    return micPromise;
+  }
   function pickMime() {
     var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
     for (var i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} }
@@ -557,8 +613,7 @@
     fd.append('model', SARVAM_STT_MODEL);
     fd.append('mode', 'transcribe');
     fd.append('language_code', LANGS[lang].tag);
-    var res = await fetch(SARVAM_BASE + '/speech-to-text', { method: 'POST', headers: sHeaders(), body: fd, signal: AbortSignal.timeout(15000) });
-    if (!res.ok) { var et = ''; try { et = (await res.text()).slice(0, 200); } catch (x) {} throw new Error('STT HTTP ' + res.status + ' ' + et); }
+    var res = await sfetch('/speech-to-text', { headers: sHeaders(), body: fd }, 'stt', 15000);
     var j = await res.json();
     return String(j.transcript || '').trim();
   }
@@ -572,16 +627,15 @@
     if (!live || my !== runId) return;
     sarvamStopRec();
     var stream;
-    try {
-      if (!(micStream && micStream.active)) micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      stream = micStream;
-    } catch (e) { micProblem('Microphone permission was blocked. Allow the microphone for this page, or use the play button.'); return; }
+    try { stream = await getMic(); }
+    catch (e) {
+      if (!live || my !== runId) return; micProblem('Microphone permission was blocked. Allow the microphone for this page, or use the play button.'); return; }
     if (!live || my !== runId) return;
     unlockAudio();
     speakerState('caller'); setStatus('Listening… speak now'); hearEl.textContent = '';
     var chunks = [], mime = pickMime(), rc;
-    try { rc = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
-    catch (e) { sttDown = true; if (SR) listen(my); else micProblem('This browser cannot record audio. Use the play button instead.'); return; }
+    try { rc = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); }
+    catch (e) { cool.stt = Date.now() + 3600000; if (SR) listen(my); else micProblem('This browser cannot record audio. Use the play button instead.'); return; }
     mrec = rc;
     rc.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
     var an = null, buf = null, heard = false, startT = Date.now(), lastVoice = startT, noise = 0;
@@ -595,15 +649,13 @@
       var text = '';
       try {
         text = await sarvamSTT(new Blob(chunks, { type: rc.mimeType || mime || 'audio/webm' }));
-        sttFails = 0;
       } catch (e) {
         console.warn('Sarvam STT failed:', e);
         hearEl.textContent = '';
         if (my !== runId || !live) return;
-        if (++sttFails >= 2) {
-          sttDown = true; sarvamNote = 'Sarvam speech recognition is not reachable, so this call uses your browser microphone recognition.'; updateNote();
-          if (SR) listen(my); else micProblem('Speech recognition is not reachable right now. Use the play button instead.');
-        } else sarvamMiss(my);
+        coolDown('stt', e);
+        if (SR) { setSarvamNote(whyFailed(e) + '. Using the browser microphone recognition for now.'); listen(my); }
+        else micProblem(whyFailed(e) + '. Please try again in a moment, or use the play button.');
         return;
       }
       if (my !== runId || !live) return;
@@ -619,14 +671,18 @@
       if (!an) { heard = true; stop = now - startT > 6000; }   // no level meter: record a fixed window
       else if (now - startT < 400) { noise = Math.max(noise, level); }   // measure room noise first
       else {
-        if (level > Math.max(0.02, noise * 2.5)) { heard = true; lastVoice = now; }
-        stop = (heard && now - lastVoice > 1100) || now - startT > 15000 || (!heard && now - startT > 7000);
+        if (level > Math.max(0.02, Math.min(noise * 2.5, 0.06))) { heard = true; lastVoice = now; }   // cap: speech that starts at once must not raise the bar
+        stop = (heard && now - lastVoice > 750) || now - startT > 15000 || (!heard && now - startT > 7000);
       }
       if (stop) { clearInterval(vadTimer); vadTimer = null; try { if (rc.state !== 'inactive') rc.stop(); } catch (e) {} }
     }, 60);
     try { rc.start(); } catch (e) { sarvamStopRec(); sarvamMiss(my); }
   }
-  function listenAny(my) { if (sttOk()) sarvamListen(my); else listen(my); }
+  function listenAny(my) {
+    if (sttOk()) sarvamListen(my);
+    else if (SR) listen(my);
+    else micProblem('Sarvam speech recognition is busy. Please try again in a moment, or use the play button.');
+  }
 
   /* ================= LLM (Sarvam chat, Gemini as optional fallback) ================= */
   var hist = [], llmOff = false;   // llmOff: after one failure the rest of the call is rule-based, so the two flows never mix
@@ -655,38 +711,41 @@
     return baseRules() + 'Answer the caller\'s question in plain text (no JSON), then invite them to book an appointment.';
   }
   async function sarvamChat(system, turns) {
-    var res = await fetch(SARVAM_BASE + '/v1/chat/completions', {
-      method: 'POST', signal: AbortSignal.timeout(12000),
+    var res = await sfetch('/v1/chat/completions', {
       headers: sHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ model: SARVAM_CHAT_MODEL, messages: [{ role: 'system', content: system }].concat(turns), max_tokens: 400, temperature: 0.3 })
-    });
-    if (!res.ok) { var et = ''; try { et = (await res.text()).slice(0, 200); } catch (x) {} throw new Error('Sarvam chat HTTP ' + res.status + ' ' + et); }
+      body: JSON.stringify({ model: SARVAM_CHAT_MODEL, messages: [{ role: 'system', content: system }].concat(turns), max_tokens: 220, temperature: 0.3 })
+    }, 'llm', 12000);
     var d = await res.json(), c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
     if (!c) throw new Error('Sarvam chat returned no content');
     return c;
   }
   async function geminiChat(system, turns, json) {
+    var t0 = Date.now();
     var res = await fetch(GEMINI_URL, {
       method: 'POST', signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: turns.map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }; }),
-        generationConfig: json ? { maxOutputTokens: 400, temperature: 0.3, responseMimeType: 'application/json' } : { maxOutputTokens: 400, temperature: 0.3 }
+        generationConfig: json ? { maxOutputTokens: 300, temperature: 0.3, responseMimeType: 'application/json' } : { maxOutputTokens: 300, temperature: 0.3 }
       })
     });
-    if (!res.ok) throw new Error('Gemini HTTP ' + res.status);
+    if (!res.ok) { var ge = new Error('Gemini HTTP ' + res.status); ge.status = res.status; throw ge; }
     var d = await res.json();
+    dbg('llm', Date.now() - t0);
     return d.candidates[0].content.parts[0].text;
   }
-  function llmAvailable() { return (sarvamReady() && !llmSarvamDown) || geminiOn(); }
+  function llmSarvamOk() { return sarvamReady() && Date.now() > cool.llm; }
+  function llmAvailable() { return llmSarvamOk() || geminiOn(); }
   async function callLLM(system, turns, json) {
-    var err = null;
-    if (sarvamReady() && !llmSarvamDown) {
-      try { return await sarvamChat(system, turns); } catch (e) { err = e; console.warn('Sarvam LLM failed:', e); if (/HTTP (401|403|429)/.test(String(e.message))) llmSarvamDown = true; }
-    }
-    if (geminiOn()) {
-      try { return await geminiChat(system, turns, json); } catch (e) { err = e; console.warn('Gemini LLM failed:', e); }
+    var order = (LLM_FIRST === 'gemini' ? ['gemini', 'sarvam'] : ['sarvam', 'gemini']), err = null;
+    for (var k = 0; k < order.length; k++) {
+      if (order[k] === 'gemini' && geminiOn()) {
+        try { return await geminiChat(system, turns, json); } catch (e) { err = e; console.warn('Gemini LLM failed:', e); }
+      }
+      if (order[k] === 'sarvam' && llmSarvamOk()) {
+        try { return await sarvamChat(system, turns); } catch (e) { err = e; console.warn('Sarvam LLM failed:', e); coolDown('llm', e); }
+      }
     }
     throw err || new Error('No LLM configured');
   }
@@ -720,7 +779,7 @@
   async function handleLive(text, my) {
     miss = 0; speakerState(null); addMsg('caller', text); setStatus('Aditi is thinking…');
     var r = await llmReply(text); if (my !== runId) return;
-    await wait(canSpeak() ? 300 : 200); if (my !== runId) return;
+    await wait(ttsOk() ? 0 : (canBrowserSpeak() ? 300 : 200)); if (my !== runId) return;
     speakerState('ai'); addMsg('ai', r.text); setStatus('Aditi is speaking…');
     await say(r.text, 'ai'); if (my !== runId) return;
     speakerState(null);
@@ -733,6 +792,7 @@
     logEl.textContent = ''; live = true; connected = true; scripted = false; miss = 0;
     lv = { step: 'reason', reason: '', name: '', slot: '', safety: false }; hist = []; llmOff = false;
     setBusy(true); stopBtn.disabled = false; startTimer();
+    if (sttOk()) getMic().catch(function () {});   // ask for the microphone while the greeting loads
     var g = T(SCRIPT[lang][0][1]);
     speakerState('ai'); addMsg('ai', g); setStatus('Aditi is speaking…');
     await say(g, 'ai'); if (my !== runId) return;
