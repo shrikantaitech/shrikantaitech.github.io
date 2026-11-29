@@ -25,6 +25,7 @@
   }
 
   .sidebar .brand-wordmark,
+  .sidebar .brand-wordmark-group,
   .sidebar .nav-label,
   .sidebar .nav-count,
   .sidebar .sidebar-footer,
@@ -45,6 +46,7 @@
   .dashboard-charts-grid,
   .dashboard-secondary-grid,
   .campaigns-layout,
+  .revenue-calc-grid,
   .settings-grid {
     grid-template-columns: 1fr;
   }
@@ -73,6 +75,10 @@
 
   .sidebar.drawer-open {
     transform: translateX(0);
+  }
+
+  .sidebar.drawer-open .brand-wordmark-group {
+    display: flex;
   }
 
   .sidebar.drawer-open .brand-wordmark,
@@ -360,6 +366,76 @@
     left: 14px;
     width: auto;
     max-width: none;
+  }
+
+  .invoice-line-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .invoice-line-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  /* Mobile Floating Action Button (FAB) */
+  .mobile-fab-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    position: fixed;
+    right: 16px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    z-index: 55;
+  }
+
+  .mobile-fab {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    border: none;
+    background: var(--primary);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.34);
+    transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .mobile-fab:active {
+    transform: scale(0.95);
+  }
+
+  .mobile-fab-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    padding: 8px;
+    box-shadow: var(--shadow-modal);
+    min-width: 210px;
+  }
+
+  .mobile-fab-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .mobile-fab-action:hover {
+    background: var(--bg-subtle);
   }
 }
 
