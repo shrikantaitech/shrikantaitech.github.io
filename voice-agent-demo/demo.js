@@ -188,27 +188,26 @@
   function cancelSpeech() { if (synth) { try { synth.cancel(); } catch (e) {} } sarvamStopAudio(); }
 
   /* ================= Sarvam AI voice (called straight from the browser) ================= */
-  // !! The key below is visible to anyone who opens the page. Use a dedicated key with a small credit balance,
-  // !! watch usage on the Sarvam dashboard and rotate it if needed.
-  // !! To use your own proxy later: set SARVAM_BASE to the proxy URL and SARVAM_KEY to '' (the proxy adds the real key).
+  // No API keys in the browser. All AI calls go through the Cloudflare Worker (worker/worker.js), which holds the keys,
+  // enforces per-client budgets and falls back to Gemini for chat. Empty WORKER_URL = free browser voice only.
+  var WORKER_URL = '';   // e.g. 'https://aditi-llm.<subdomain>.workers.dev'  (no trailing slash)
+  var CLIENT_ID = clean(qs.get('k'), 30) || 'demo';   // clinic id, must exist in CLIENTS in worker/wrangler.toml
   var SARVAM_DEFAULT_BASE = 'https://api.sarvam.ai';
-  var SARVAM_KEY = 'sk_b7fz2apa_OZYRsBhVcFOEF8zZZiNz2cUh';
-  var SARVAM_BASE = SARVAM_DEFAULT_BASE;
+  var SARVAM_KEY = '';
+  var SARVAM_BASE = WORKER_URL ? WORKER_URL + '/sarvam' : SARVAM_DEFAULT_BASE;
   var SARVAM_CHAT_MODEL = 'sarvam-105b-conversations';
   var SARVAM_STT_MODEL = 'saaras:v4';
   // Text-to-speech: bulbul:v4-flash personas first (faster, higher limit); falls back to bulbul:v3 if a persona is rejected.
   var TTS_V4 = { en: ['simran_en_customer', 'dev_en_conversational'], hi: ['ritu_hi_customer', 'rahul_hi_conversational'], mr: ['ishita_mr_conversational', 'nilesh_mr_conversation'] };
   var TTS_V3 = ['priya', 'rahul'];   // [Aditi, caller]
-  var GEMINI_KEY = 'AIzaSyCSRTDQm4g5MB3esIqatIE2Kt2Yr_0bhYk';   // optional; use a referrer-restricted key
-  var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
   var LLM_FIRST = 'gemini';   // 'gemini' (usually faster) or 'sarvam'. Gemini is only used if GEMINI_KEY is set.
 
   var DEBUG = qs.get('debug') === '1';   // add ?debug=1 to the page URL to see timings and the last Sarvam error
   var sarvamNote = '', ttsMode = 'v4', cool = { tts: 0, stt: 0, llm: 0 }, timings = {};
   function hasKey(k) { return !!k && String(k).indexOf('PASTE_') !== 0; }
   function sarvamReady() { return !!SARVAM_BASE && (hasKey(SARVAM_KEY) || SARVAM_BASE !== SARVAM_DEFAULT_BASE); }
-  function geminiOn() { return hasKey(GEMINI_KEY); }
-  function sHeaders(extra) { var h = extra || {}; if (hasKey(SARVAM_KEY)) h['api-subscription-key'] = SARVAM_KEY; return h; }
+  function geminiOn() { return false; }   // Gemini fallback now lives in the Worker
+  function sHeaders(extra) { var h = extra || {}; h['X-Client'] = CLIENT_ID; return h; }
   function ttsOk() { return sarvamReady() && Date.now() > cool.tts; }
   function sttOk() { return sarvamReady() && Date.now() > cool.stt && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
   function canLive() { return !!SR || (sarvamReady() && !!(navigator.mediaDevices && window.MediaRecorder)); }
@@ -478,6 +477,7 @@
     connected = false; talking = false; listening = false; setState('ended');
     setStatus('Call ended' + (startedAt ? ' · ' + pad(Math.floor(s / 60)) + ':' + pad(s % 60) : ''));
     setBusy(false); stopBtn.disabled = true; playBtn.innerHTML = '&#9654; Play again';
+    if (wasLive && lv && !lv.delivery) sendLead();
     if (showSummary || wasLive) { fillSummary(!!wasLive); summaryEl.hidden = false; }
   }
 
@@ -518,7 +518,7 @@
       askName: 'ठीक है। मैं मेडिकल सलाह नहीं दे सकती, लेकिन डॉक्टर के साथ अपॉइंटमेंट बुक कर सकती हूँ। कृपया अपना नाम बताइए।',
       askSlot: function (n) { return 'धन्यवाद ' + n + ' जी। कल सुबह 11 बजे या शाम 4 बजे का समय उपलब्ध है। आपको कौन सा ठीक रहेगा?'; },
       repeatSlot: 'माफ़ कीजिए, मैं समझ नहीं पाई। कल सुबह 11 बजे या शाम 4 बजे, कौन सा ठीक रहेगा?',
-      confirm: function (n, s) { return 'हो गया ' + n + ' जी। कल ' + (s === 'am' ? 'सुबह 11' : 'शाम 4') + ' बजे का समय नोट कर लिया है। थोड़ी देर में आपको व्हाट्सऐप पर पुष्टि मिल जाएगी। {C} को कॉल करने के लिए धन्यवाद!'; },
+      confirm: function (n, s) { return 'ठीक है ' + n + ' जी। कल ' + (s === 'am' ? 'सुबह 11' : 'शाम 4') + ' बजे का समय नोट कर लिया है। थोड़ी देर में आपको व्हाट्सऐप पर पुष्टि मिल जाएगी। {C} को कॉल करने के लिए धन्यवाद!'; },
       slotLabel: { am: 'कल सुबह 11:00 बजे', pm: 'कल शाम 4:00 बजे' }
     },
     mr: {
@@ -526,7 +526,7 @@
       askName: 'ठीक आहे. मी वैद्यकीय सल्ला देऊ शकत नाही, पण डॉक्टरांची अपॉइंटमेंट बुक करू शकते. कृपया तुमचं नाव सांगा.',
       askSlot: function (n) { return 'धन्यवाद ' + n + '. उद्या सकाळी ११ वाजता किंवा संध्याकाळी ४ वाजता वेळ उपलब्ध आहे. तुम्हाला कोणती सोयीची आहे?'; },
       repeatSlot: 'माफ करा, मला समजलं नाही. उद्या सकाळी ११ की संध्याकाळी ४, कोणती चालेल?',
-      confirm: function (n, s) { return 'झालं ' + n + '. उद्या ' + (s === 'am' ? 'सकाळी ११' : 'संध्याकाळी ४') + ' वाजताची वेळ नोंदवली आहे. थोड्याच वेळात व्हॉट्सॲपवर कन्फर्मेशन मिळेल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; },
+      confirm: function (n, s) { return 'ठीक आहे ' + n + '. उद्या ' + (s === 'am' ? 'सकाळी ११' : 'संध्याकाळी ४') + ' वाजताची वेळ नोंदवली आहे. थोड्याच वेळात व्हॉट्सॲपवर कन्फर्मेशन मिळेल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; },
       slotLabel: { am: 'उद्या सकाळी ११:००', pm: 'उद्या संध्याकाळी ४:००' }
     }
   };
@@ -613,22 +613,22 @@
   /* ---- more spoken lines for the full workflow ---- */
   LIVE.en.askPhone = function (n) { return 'Thank you, ' + n + '. Which mobile number should we send the confirmation to?'; };
   LIVE.en.repeatPhone = 'Sorry, I missed the number. Could you say your 10-digit mobile number again?';
-  LIVE.en.confirm = function (n, s) { return 'Done, ' + n + '. I\'ve booked tomorrow at ' + (s === 'am' ? '11 AM' : '4 PM') + '. You\'ll get a WhatsApp confirmation with our location, and reminders 24 hours and 3 hours before. Thank you for calling {C}!'; };
-  LIVE.en.callback = function (n) { return 'No problem, ' + n + '. I\'ve added you to our waitlist, and our team will call you with the nearest slot. Thank you for calling {C}!'; };
+  LIVE.en.confirm = function (n, s) { return 'Done, ' + n + '. I\'ve noted tomorrow at ' + (s === 'am' ? '11 AM' : '4 PM') + ' for you. Our team will confirm it with you on WhatsApp or by phone shortly. Thank you for calling {C}!'; };
+  LIVE.en.callback = function (n) { return 'No problem, ' + n + '. I\'ve noted your request, and our team will call you with the nearest slot. Thank you for calling {C}!'; };
   LIVE.en.urgentAsk = ' May I have your name and mobile number so our team can call you right now?';
-  LIVE.en.urgentDone = function (n) { return 'Thank you, ' + n + '. I\'ve alerted our doctor and the front desk, and they will call you within minutes. If it gets worse, please call 112.'; };
+  LIVE.en.urgentDone = function (n) { return 'Thank you, ' + n + '. I\'m passing this to our doctor and the front desk right now, and they will call you as soon as possible. If it gets worse, please call 112.'; };
   LIVE.hi.askPhone = function (n) { return 'धन्यवाद ' + n + ' जी। कन्फर्मेशन किस मोबाइल नंबर पर भेजें?'; };
   LIVE.hi.repeatPhone = 'माफ़ कीजिए, नंबर समझ नहीं आया। कृपया अपना 10 अंकों का मोबाइल नंबर फिर से बताइए।';
-  LIVE.hi.confirm = function (n, s) { return 'हो गया ' + n + ' जी। कल ' + (s === 'am' ? 'सुबह 11' : 'शाम 4') + ' बजे की अपॉइंटमेंट बुक हो गई है। आपको व्हाट्सऐप पर कन्फर्मेशन और लोकेशन मिलेगी, और 24 घंटे व 3 घंटे पहले रिमाइंडर आएगा। {C} को कॉल करने के लिए धन्यवाद!'; };
-  LIVE.hi.callback = function (n) { return 'कोई बात नहीं ' + n + ' जी। मैंने आपको वेटिंग लिस्ट में जोड़ दिया है, हमारी टीम सबसे पहले उपलब्ध समय के साथ आपको कॉल करेगी। {C} को कॉल करने के लिए धन्यवाद!'; };
+  LIVE.hi.confirm = function (n, s) { return 'हो गया ' + n + ' जी। कल ' + (s === 'am' ? 'सुबह 11' : 'शाम 4') + ' बजे का समय मैंने नोट कर लिया है। हमारी टीम व्हाट्सऐप या फ़ोन पर इसकी पुष्टि करेगी। {C} को कॉल करने के लिए धन्यवाद!'; };
+  LIVE.hi.callback = function (n) { return 'कोई बात नहीं ' + n + ' जी। मैंने आपकी रिक्वेस्ट नोट कर ली है, हमारी टीम सबसे पहले उपलब्ध समय के साथ आपको कॉल करेगी। {C} को कॉल करने के लिए धन्यवाद!'; };
   LIVE.hi.urgentAsk = ' कृपया अपना नाम और मोबाइल नंबर बताइए ताकि हमारी टीम आपको अभी कॉल कर सके।';
-  LIVE.hi.urgentDone = function (n) { return 'धन्यवाद ' + n + ' जी। मैंने डॉक्टर और फ्रंट डेस्क को अलर्ट कर दिया है, वे कुछ ही मिनटों में आपको कॉल करेंगे। अगर तकलीफ़ बढ़े तो 112 पर कॉल करें।'; };
+  LIVE.hi.urgentDone = function (n) { return 'धन्यवाद ' + n + ' जी। मैं यह अभी डॉक्टर और फ्रंट डेस्क तक पहुँचा रही हूँ, वे जल्द से जल्द आपको कॉल करेंगे। अगर तकलीफ़ बढ़े तो 112 पर कॉल करें।'; };
   LIVE.mr.askPhone = function (n) { return 'धन्यवाद ' + n + '. कन्फर्मेशन कोणत्या मोबाईल नंबरवर पाठवू?'; };
   LIVE.mr.repeatPhone = 'माफ करा, नंबर नीट समजला नाही. कृपया तुमचा १० अंकी मोबाईल नंबर पुन्हा सांगा.';
-  LIVE.mr.confirm = function (n, s) { return 'झालं ' + n + '. उद्या ' + (s === 'am' ? 'सकाळी ११' : 'संध्याकाळी ४') + ' वाजताची अपॉइंटमेंट बुक झाली आहे. तुम्हाला व्हॉट्सॲपवर कन्फर्मेशन आणि लोकेशन मिळेल, तसेच २४ तास आणि ३ तास आधी रिमाइंडर येईल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; };
-  LIVE.mr.callback = function (n) { return 'काही हरकत नाही ' + n + '. मी तुम्हाला वेटिंग लिस्टमध्ये नोंदवलं आहे, आमची टीम सर्वात लवकर उपलब्ध वेळेसह तुम्हाला कॉल करेल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; };
+  LIVE.mr.confirm = function (n, s) { return 'झालं ' + n + '. उद्या ' + (s === 'am' ? 'सकाळी ११' : 'संध्याकाळी ४') + ' वाजताची वेळ मी नोंदवून घेतली आहे. आमची टीम व्हॉट्सॲप किंवा फोनवर त्याची खात्री करेल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; };
+  LIVE.mr.callback = function (n) { return 'काही हरकत नाही ' + n + '. मी तुमची विनंती नोंदवली आहे, आमची टीम सर्वात लवकर उपलब्ध वेळेसह तुम्हाला कॉल करेल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; };
   LIVE.mr.urgentAsk = ' कृपया तुमचं नाव आणि मोबाईल नंबर सांगा, म्हणजे आमची टीम तुम्हाला लगेच कॉल करू शकेल.';
-  LIVE.mr.urgentDone = function (n) { return 'धन्यवाद ' + n + '. मी डॉक्टर आणि फ्रंट डेस्कला अलर्ट केलं आहे, ते काही मिनिटांत तुम्हाला कॉल करतील. त्रास वाढला तर 112 वर कॉल करा.'; };
+  LIVE.mr.urgentDone = function (n) { return 'धन्यवाद ' + n + '. मी हे आत्ता डॉक्टर आणि फ्रंट डेस्कपर्यंत पोहोचवत आहे, ते लवकरात लवकर तुम्हाला कॉल करतील. त्रास वाढला तर 112 वर कॉल करा.'; };
 
   function stopRec() {
     sarvamStopRec();
@@ -819,13 +819,13 @@
       'You run the whole front desk. Every caller must leave this call with a clear next step, and the best one is a booked appointment. Never end the call without an outcome.\n' +
       'Work like this, one short question at a time:\n' +
       '1. Find out why they call: new appointment, reschedule, cancel, a question, or pain. For an existing patient use the registered name.\n' +
-      '2. Pain, swelling, bleeding, an injury or fever means urgent. Say you are alerting the doctor, take the name and mobile number so the team can call right now, set outcome to "emergency", and mention 112 if they cannot breathe or bleeding will not stop. Never advise medicines.\n' +
+      '2. Pain, swelling, bleeding, an injury or fever means urgent. Say you are passing it to the doctor and front desk right now (never say it has already been done), take the name and mobile number so the team can call right now, set outcome to "emergency", and mention 112 if they cannot breathe or bleeding will not stop. Never advise medicines.\n' +
       '3. For a question about fee, timings or location, answer from the facts and then offer to book.\n' +
       '4. Ask for the name, then the 10-digit mobile number, and read the number back to confirm.\n' +
       '5. Offer exactly two options: tomorrow 11 AM or tomorrow 4 PM. Never ask an open question like "when do you want to come". If neither suits, take their preferred time, say you will add them to the waitlist and the team will call with the nearest slot, outcome "waitlist".\n' +
       '6. If they hesitate because of fear or cost, reply kindly in one sentence using only the facts, then offer a short consultation visit without pressure. Never promise a painless or guaranteed result and never invent prices.\n' +
       '7. Reschedule: take name and number, offer the two options, outcome "rescheduled". Cancel: confirm the name, offer another day, outcome "cancelled".\n' +
-      '8. When booked, confirm the day, time and name, and say they will get a WhatsApp confirmation with the location and reminders 24 hours and 3 hours before. Then set done to true.\n' +
+      '8. When the caller picks a slot, repeat the day, time and name and say the team will confirm it on WhatsApp or by phone shortly. Never say the appointment is confirmed, booked or that a message was sent. Then set done to true.\n' +
       'Return ONLY a JSON object: {"reply":"...","lang":"en|hi|mr","reason":"","name":"","phone":"","slot":"","outcome":"","done":false}. ' +
       'slot is "am" for 11 AM or "pm" for 4 PM, otherwise "". outcome is "booked", "rescheduled", "cancelled", "waitlist", "callback" or "emergency", and "" until decided. ' +
       'Fill reason, name and phone as soon as you know them and repeat them in every reply. done is true only when the outcome is decided and your reply is the closing line.';
@@ -842,26 +842,10 @@
     if (!c) throw new Error('Sarvam chat returned no content');
     return c;
   }
-  async function geminiChat(system, turns, json) {
-    var t0 = Date.now();
-    var res = await fetch(GEMINI_URL, {
-      method: 'POST', signal: AbortSignal.timeout(8000),
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: turns.map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }; }),
-        generationConfig: json ? { maxOutputTokens: 400, temperature: 0.3, responseMimeType: 'application/json' } : { maxOutputTokens: 300, temperature: 0.3 }
-      })
-    });
-    if (!res.ok) { var ge = new Error('Gemini HTTP ' + res.status); ge.status = res.status; ge.label = 'gemini'; throw ge; }
-    var d = await res.json();
-    dbg('llm', Date.now() - t0);
-    return d.candidates[0].content.parts[0].text;
-  }
   function llmSarvamOk() { return sarvamReady() && Date.now() > cool.llm; }
   function llmAvailable() { return llmSarvamOk() || geminiOn(); }
   async function callLLM(system, turns, json) {
-    var order = (LLM_FIRST === 'gemini' ? ['gemini', 'sarvam'] : ['sarvam', 'gemini']), err = null;
+    var order = ['sarvam'], err = null;
     for (var k = 0; k < order.length; k++) {
       if (order[k] === 'gemini' && geminiOn()) {
         try { return await geminiChat(system, turns, json); } catch (e) { err = e; console.warn('Gemini LLM failed:', e); }
@@ -922,7 +906,7 @@
     if (!canLive()) return;
     var my = ++runId; unlockAudio(); cancelSpeech(); stopRec(); summaryEl.hidden = true; noteEl.hidden = true;
     logEl.textContent = ''; live = true; connected = true; scripted = false; miss = 0;
-    lv = { step: 'lang', langTries: 0, reason: '', name: '', phone: '', slot: '', outcome: '', safety: false, phoneTries: 0, slotTries: 0 }; hist = []; llmOff = false; lastSttCode = '';
+    lv = { id: Math.random().toString(36).slice(2, 12), delivery: '', step: 'lang', langTries: 0, reason: '', name: '', phone: '', slot: '', outcome: '', safety: false, phoneTries: 0, slotTries: 0 }; hist = []; llmOff = false; lastSttCode = '';
     setBusy(true); stopBtn.disabled = false; startTimer();
     if (sttOk()) getMic().catch(function () {});   // ask for the microphone while the greeting loads
     var g = gateText();   // introduction + which language?
@@ -931,27 +915,47 @@
     speakerState(null); listenAny(my);
   }
 
+  function deliveryText(next) {
+    var d = lv && lv.delivery;
+    if (d === 'sent') return 'Sent to the clinic. ' + next;
+    if (d === 'sending') return 'Sending to the clinic...';
+    if (d === 'demo') return 'Demo mode: nothing was sent to a clinic. ' + next;
+    if (d === 'failed') return 'NOT delivered to the clinic. Please call the caller back yourself.';
+    return next;
+  }
+  // Sends the outcome to the clinic via the Worker. The UI only says "sent" when the Worker confirms real delivery.
+  async function sendLead() {
+    if (!WORKER_URL || !lv || !lv.phone || !lv.outcome) { if (lv) lv.delivery = 'demo'; return; }
+    lv.delivery = 'sending';
+    try {
+      var res = await fetch(WORKER_URL + '/lead', { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json', 'X-Client': CLIENT_ID, 'X-Call': lv.id || '' },
+        body: JSON.stringify({ name: lv.name, phone: lv.phone, reason: lv.reason, slot: lv.slot, outcome: lv.outcome, safety: lv.safety, lang: lang }) });
+      var j = await res.json();
+      lv.delivery = j.ok === true ? 'sent' : (j.error === 'delivery not configured' ? 'demo' : 'failed');
+    } catch (e) { lv.delivery = 'failed'; }
+    if (!summaryEl.hidden) fillSummary(true);
+  }
   function outcomeText() {
     var o = lv.outcome || (lv.slot ? 'booked' : '');
-    if (o === 'booked' || o === 'rescheduled') return (o === 'booked' ? 'Booked: ' : 'Rescheduled: ') + (lv.slot ? LIVE[lang].slotLabel[lv.slot] : 'time to be confirmed by staff');
+    if (o === 'booked' || o === 'rescheduled') return (o === 'booked' ? 'Requested: ' : 'Reschedule requested: ') + (lv.slot ? LIVE[lang].slotLabel[lv.slot] : 'time to be confirmed by staff') + ' (staff will confirm)';
     if (o === 'cancelled') return 'Cancelled, rebooking offered';
-    if (o === 'waitlist' || o === 'callback') return 'Not booked yet: waitlist, staff call with the nearest slot';
-    if (o === 'emergency') return 'Urgent: doctor and front desk alerted';
+    if (o === 'waitlist' || o === 'callback') return 'Callback requested: staff call with the nearest slot';
+    if (o === 'emergency') return 'Urgent: callback needed now';
     return 'Not booked, handed to staff';
   }
   function followText() {
     var o = lv.outcome || (lv.slot ? 'booked' : '');
-    if (o === 'booked' || o === 'rescheduled') return 'WhatsApp confirmation and location, reminders 24 h and 3 h before';
-    if (o === 'waitlist' || o === 'callback') return 'On the waitlist, staff call back with the nearest slot';
-    if (o === 'emergency') return 'Staff call back within minutes';
+    if (o === 'booked' || o === 'rescheduled') return deliveryText('Staff confirm the slot with the caller');
+    if (o === 'waitlist' || o === 'callback') return deliveryText('Staff call back with the nearest slot');
+    if (o === 'emergency') return deliveryText('Staff call back as soon as possible');
     if (o === 'cancelled') return 'Staff follow up to rebook';
-    return 'Staff follow up';
+    return deliveryText('Staff follow up');
   }
   function fillSummary(isLive) {
     function set(id, t) { var e = $(id); if (e) e.textContent = t; }
     var wa = $('sum-wa'), note = $('sum-live');
     if (!isLive || !lv) {
-      set('sum-phone', '98XXXXXX10'); set('sum-lang', LANGS[lang].name); set('sum-follow', 'WhatsApp confirmation and reminders queued');
+      set('sum-phone', '98XXXXXX10'); set('sum-lang', LANGS[lang].name); set('sum-follow', 'Sample summary: in a real deployment this goes to the clinic');
       set('sum-caller', SUM_DEFAULT.caller); set('sum-reason', SUM_DEFAULT.reason); set('sum-booked', SUM_DEFAULT.booked); set('sum-safety', SUM_DEFAULT.safety);
       if (wa) wa.hidden = true; if (note) note.hidden = true; return;
     }
@@ -961,7 +965,7 @@
     set('sum-reason', lv.reason || 'Not given');
     set('sum-booked', outcomeText());
     set('sum-follow', followText());
-    set('sum-safety', lv.safety ? 'Urgent wording heard. Doctor and front desk alerted, 112 advised.' : 'No medical advice given. Staff handover offered.');
+    set('sum-safety', lv.safety ? 'Urgent wording heard. Callback flagged as urgent, 112 advised.' : 'No medical advice given. Staff handover offered.');
     if (note) note.hidden = false;
     if (wa) {
       var C = window.SaiClient || {};
@@ -1020,4 +1024,4 @@
   }
   personalise();
   renderChips(); updateNote();
-})();f
+})();
