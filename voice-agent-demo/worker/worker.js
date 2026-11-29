@@ -1,5 +1,6 @@
 // Aditi proxy v2 (Cloudflare Workers, free plan). Keys live only as Worker secrets.
 //   POST /sarvam/text-to-speech | /sarvam/speech-to-text | /sarvam/v1/chat/completions   (chat falls back to Gemini)
+//   GET  /stt-live?k=<client>&l=<lang>  (WebSocket) -> Sarvam realtime STT (saaras:v4), metered, capped
 //   POST /lead   -> delivers the call outcome to the clinic (Telegram and/or webhook); ok:true ONLY if delivered
 // Guards: origin allow-list per client, per-IP rate limit, per-client monthly budget, global daily kill-switch.
 // Over budget -> HTTP 402, the website then switches to free browser voice.
@@ -7,7 +8,7 @@
 const SARVAM = 'https://api.sarvam.ai/';
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const ROUTES = { 'text-to-speech': 'tts', 'speech-to-text': 'stt', 'v1/chat/completions': 'llm' };
-const MAX = { tts: 6 * 1024, llm: 12 * 1024, stt: 1.5 * 1024 * 1024, lead: 2 * 1024 };
+const MAX = { ws: 32 * 1024, tts: 6 * 1024, llm: 12 * 1024, stt: 1.5 * 1024 * 1024, lead: 2 * 1024 };
 const RATE = { limit: 90, windowMs: 60000, leadLimit: 5 };
 const hits = new Map();
 
@@ -149,10 +150,58 @@ async function lead(request, env, ch, cl, clientId, ip) {
   return json({ ok: await deliver(env, cl, clientId, L) }, 200, ch);
 }
 
+
+// ---- Live (streaming) speech-to-text: browser <-> Worker <-> Sarvam realtime WebSocket. The key never reaches the browser. ----
+const STT_LANG = { auto: 'auto', en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN', 'en-IN': 'en-IN', 'hi-IN': 'hi-IN', 'mr-IN': 'mr-IN' };
+async function chargeStt(env, cl, clientId, secs) {
+  const c = num(env.COST_STT_PER_SEC, 1) * secs;
+  return (await spend(env, 'global', 'd:' + ymd(), c, num(env.GLOBAL_DAILY_PAISE, 5000))) && (await spend(env, 'c:' + clientId, 'm:' + ym(), c, num(cl.capPaise, 22200)));
+}
+async function sttLive(request, env, cl, clientId, url, ip) {
+  if (request.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
+  if (String(env.KILL) === '1') return new Response('paused', { status: 402 });
+  if (limited(ip, 'ws', num(env.WS_PER_MIN, 8))) return new Response('rate limited', { status: 429 });
+  if (!env.SARVAM_API_KEY) return new Response('not configured', { status: 503 });
+  if (!(await chargeStt(env, cl, clientId, 3))) return new Response('cap', { status: 402 });
+  const q = new URLSearchParams({ language_code: STT_LANG[url.searchParams.get('l')] || 'auto', model: 'saaras:v4', stream_type: 'fast', silence_duration_ms: String(num(env.STT_SILENCE_MS, 700)), sample_rate: '16000', encoding: 'linear16' });
+  let up = null;
+  try { up = (await fetch('https://api.sarvam.ai/speech-to-text-realtime/ws?' + q, { headers: { Upgrade: 'websocket', 'api-subscription-key': env.SARVAM_API_KEY } })).webSocket; } catch (e) { console.log('aditi live net'); }
+  if (!up) return new Response('upstream', { status: 502 });
+  const [client, server] = Object.values(new WebSocketPair());
+  server.accept(); up.accept();
+  let bytes = 0, billed = 3, closed = false, chain = Promise.resolve();
+  const end = (code, why) => { if (closed) return; closed = true; clearTimeout(timer); try { server.close(code, why || ''); } catch (e) {} try { up.close(1000, ''); } catch (e) {} };
+  const timer = setTimeout(() => end(1000, 'max duration'), num(env.WS_MAX_MS, 180000));
+  async function onClient(ev) {
+    if (closed) return;
+    if (typeof ev.data !== 'string' || ev.data.length > MAX.ws) return end(1009, 'bad frame');
+    let m = null; try { m = JSON.parse(ev.data); } catch (e) {}
+    if (!m || typeof m !== 'object') return end(1003, 'bad json');
+    if (m.event === 'audio_input' && typeof m.audio === 'string') {
+      bytes += m.audio.length * 0.75;
+      const secs = Math.floor(bytes / 32000) + 3;   // 3 s were pre-charged at connect
+      if (secs - billed >= 3) {
+        const n = secs - billed; billed = secs;
+        if (!(await chargeStt(env, cl, clientId, n))) { try { server.send(JSON.stringify({ event: 'error', code: 'cap', is_fatal: true })); } catch (e) {} return end(1008, 'cap'); }
+      }
+      up.send(JSON.stringify({ event: 'audio_input', audio: m.audio }));
+    } else if (m.event === 'ping' || m.event === 'end') up.send(JSON.stringify({ event: m.event }));
+    else if (m.event === 'config.update' && STT_LANG[m.language_code]) up.send(JSON.stringify({ event: 'config.update', language_code: STT_LANG[m.language_code] }));
+  }
+  server.addEventListener('message', ev => { chain = chain.then(() => onClient(ev)).catch(() => end(1011, 'error')); });
+  up.addEventListener('message', ev => { try { if (typeof ev.data === 'string') server.send(ev.data); } catch (e) {} });
+  for (const sock of [server, up]) { sock.addEventListener('close', () => end(1000, '')); sock.addEventListener('error', () => end(1011, 'error')); }
+  return new Response(null, { status: 101, webSocket: client });
+}
+
 export default {
   async fetch(request, env) {
-    const all = clients(env), clientId = clean(request.headers.get('X-Client'), 30) || 'demo', cl = all[clientId];
+    const all = clients(env), reqUrl = new URL(request.url), clientId = clean(request.headers.get('X-Client') || reqUrl.searchParams.get('k'), 30) || 'demo', cl = all[clientId];
     const origin = request.headers.get('Origin') || '', ch = cors(origin, cl);
+    if (request.method === 'GET' && reqUrl.pathname === '/stt-live') {
+      if (!ch) return new Response('origin not allowed', { status: 403 });
+      return sttLive(request, env, cl, clientId, reqUrl, request.headers.get('CF-Connecting-IP') || 'x');
+    }
     if (request.method === 'OPTIONS') return ch ? new Response(null, { status: 204, headers: ch }) : new Response(null, { status: 403 });
     if (request.method !== 'POST') return json({ error: 'not found' }, 404, ch || {});
     if (!ch) return json({ error: 'origin not allowed' }, 403);
