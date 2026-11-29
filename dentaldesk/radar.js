@@ -92,7 +92,7 @@
       side.appendChild(e);
     } else {
       side.appendChild(html('h2', null, money ? 'Treatment value drifting away' : 'Nothing is drifting away'));
-      side.appendChild(html('p', 'rr-big', money ? rs(money) : '\u20B90'));
+      side.appendChild(html('p', 'rr-big' + (money ? '' : ' zero'), money ? rs(money) : '\u20B90'));
       side.appendChild(html('p', 'rr-sub', over.length ? over.length + (over.length === 1 ? ' patient is' : ' patients are') + ' past their return date. Remind them now.' : 'No one is late. The next patient due is shown here.'));
       var lg = html('p', 'rr-leg');
       [['overdue', 'Overdue'], ['soon', 'Due in 30 days'], ['awaiting', 'Awaiting reply'], ['ok', 'On track']].forEach(function (x) {
