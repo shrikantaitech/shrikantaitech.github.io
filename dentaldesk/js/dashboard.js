@@ -31,6 +31,7 @@ import { openAppointmentFormModal, setAppointmentsFilterPatch } from './appointm
 import { openInvoiceFormModal } from './billing.js';
 import { setRecallQueueTab } from './recall-queue.js';
 import { openFollowupFormModal, setFollowupsTab } from './followups.js';
+import { mountAditiInbox } from './aditi-inbox.js';
 
 const TIME_RANGES = [
   { key: 'all', label: 'All Time' },
@@ -727,6 +728,7 @@ export function renderDashboardView(container, navigate) {
   `;
 
   const rerender = () => renderDashboardView(container, navigate);
+  mountAditiInbox(container);
 
   container.querySelectorAll('[data-dash-range]').forEach((btn) => {
     btn.addEventListener('click', () => {
