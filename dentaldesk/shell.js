@@ -14,7 +14,7 @@ var top=document.createElement('header');top.className='dd-topbar';top.innerHTML
 var nav=side.querySelector('nav'),mobile=document.createElement('nav');mobile.className='dd-mobile-nav';mobile.setAttribute('aria-label','Mobile navigation');
 function makeButton(t,mob){var b=document.createElement('button');b.type='button';b.innerHTML=mob?'<span>'+t[1]+'</span>'+t[2]:'<span class="nav-ico">'+t[1]+'</span>'+t[2];b.addEventListener('click',function(){show(t[0]);});return b;}
 tabs.forEach(function(t){nav.appendChild(makeButton(t,false));mobile.appendChild(makeButton(t,true));});
-document.body.insertBefore(side,document.body.firstChild);document.body.insertBefore(top,app);
+document.body.insertBefore(side,document.body.firstChild);app.parentNode.insertBefore(top,app);
 document.body.appendChild(mobile);
 function show(key){
  if(!groups[key])key='home';

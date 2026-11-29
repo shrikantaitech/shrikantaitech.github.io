@@ -55,3 +55,76 @@ body>header.nav,body>footer,.dd-head,.dd-fit,.dd-why,.dd-demo{display:none!impor
  .dd-bar{display:grid}.dd-clinic{max-width:none}.dd-actions{display:grid;grid-template-columns:1fr 1fr}.dd-actions .btn{width:100%}
  .dd-list{grid-template-columns:1fr}
 }
+
+/* ---- Professional polish (2.0.1) ---- */
+.dd-app h1,.dd-app h2,.dd-app h3,.dd-app .dd-stat b,.dd-app .rr-big,.dd-app .rec-step b,.dd-chair .dd-cstats b,.dd-stmt .dd-tot b,.dd-demo-stats b{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;font-weight:700}
+.dd-app h2{font-size:18px!important;letter-spacing:-.3px;margin:0 0 6px}
+.dd-app h3{font-size:15px!important;letter-spacing:-.2px}
+.dd-app p,.dd-app li{max-width:none}
+.dd-app p.muted,.dd-app .muted{color:var(--dd-muted);font-size:13px;line-height:1.55}
+.dd-app{display:flex;flex-direction:column;gap:20px;max-width:1240px!important;margin:0!important}
+.dd-app>*{margin-top:0!important;margin-bottom:0!important}
+/* section panels */
+.dd-copilot,.dd-growth,.dd-recovery,.dd-chair,.dd-import,.dd-auto,.dd-booking,.dd-noshow,.dd-billing,.dd-cloudsync,.dd-stmt,.dd-how{background:#fff;border:1px solid var(--dd-line)!important;border-radius:16px!important;padding:24px!important;box-shadow:0 3px 14px #1d35570a}
+.dd-copilot{background:transparent;border:0!important;box-shadow:none;padding:0!important}
+.dd-chair{border:1px solid #c9d4ff!important;background:linear-gradient(180deg,#f7f9ff,#fff)}
+.dd-tools{margin-top:0!important}
+.dd-tools,.dd-bform,.dd-cp-card{padding:24px}
+/* hero radar */
+.rr{border-radius:18px;margin:0!important;box-shadow:0 12px 36px #111a312e}
+.rr-in{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);padding:32px 40px}
+.rr-scope{max-width:340px}
+.rr-side h2{font-size:28px!important;line-height:1.2;color:#fff}
+.rr-big{font-size:52px!important;font-weight:800}
+.rr-tag{font-size:11px;font-weight:700}
+/* KPI cards */
+.dd-stats{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important;margin:0!important}
+.dd-stat{background:#fff}
+.dd-stat b{font-size:28px!important;font-weight:750!important;margin:4px 0 2px}
+.dd-stat span{font-size:12px;font-weight:600;color:#64748b;text-transform:none}
+.dd-stat.hot b{color:#d92d20}.dd-stat.money b{color:var(--dd-blue)}.dd-stat.good b{color:#12805c}
+/* inputs / buttons */
+.dd-app label{font-size:12px!important;font-weight:650!important;color:#475569}
+.dd-app input,.dd-app select,.dd-app textarea{font-size:14px!important;min-height:42px;transition:border-color .15s,box-shadow .15s}
+.dd-app input:focus,.dd-app select:focus,.dd-app textarea:focus{outline:0;border-color:var(--dd-blue)!important;box-shadow:0 0 0 3px #365cf520}
+.btn{font-size:13px!important;padding:10px 16px!important;box-shadow:none;transition:background .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn.ghost,.dd-app .btn:not(.accent):not(.dd-wa){background:#fff;border:1px solid #d5dcea;color:#243049}
+.btn.ghost:hover,.dd-app .btn:not(.accent):not(.dd-wa):hover{background:#f3f6fc}
+.btn.accent:hover{background:#2a4de0!important}
+.dd-wa{background:#128c4a!important;border-color:#128c4a!important;border-radius:9px!important}
+.dd-danger{color:#c0392b!important;border-color:#f0c4be!important}
+.dd-link{color:var(--dd-blue)!important;text-decoration:none!important;font-weight:600}.dd-link:hover{text-decoration:underline!important}
+.dd-copilot .cp-q{background:#f3f6fc;border:1px solid #dfe6f3;border-radius:999px;padding:6px 12px;min-height:0;font-size:12px;color:#34425f;text-decoration:none}
+/* cards & lists */
+.cp-ck,.cp-ai{border-radius:16px;padding:22px;box-shadow:0 3px 14px #1d35570a}
+.cp-out{border-radius:0 8px 8px 0}
+.dd-card{border-radius:14px!important}
+.dd-badge{font-size:11px;letter-spacing:.2px}
+.dd-empty{background:#fff;border:1px dashed #cdd6e6!important;color:#64748b;padding:36px 24px}
+.dd-empty p{font-size:14px}
+.rec-funnel{border-radius:12px;overflow:hidden;border-color:var(--dd-line)}
+.rec-row,.dd-brow,.dd-bform,.gr-fig{border-radius:12px}
+.dd-drop{border-radius:14px;border-color:#c5cfe4;background:#f8faff}
+.dd-feed ul{border-color:var(--dd-line)}
+.dd-feed h2{margin-bottom:10px}
+/* dark CTA */
+.dd-cta,.dd-lead{background:linear-gradient(120deg,#111a31,#1f2f64)!important;color:#e9eefb;border-radius:16px;padding:28px 32px!important}
+.dd-cta h2,.dd-lead h2{color:#fff!important;font-size:22px!important}
+.dd-cta p,.dd-lead p{color:#c7d2ec}
+.dd-lead .btn:not(.accent){background:#fff!important;color:#111a31!important;border-color:#fff!important}
+.dd-how{box-shadow:none}.dd-how ol{padding-left:20px;color:#475569;font-size:14px;line-height:1.7}.dd-how .dd-cta{margin-top:18px!important}
+/* topbar */
+.dd-topbar{box-shadow:0 1px 0 #e5eaf2}
+.dd-top-title{font-size:17px;font-weight:750}
+@media(max-width:900px){.rr-in{grid-template-columns:1fr;padding:24px}.rr-scope{max-width:280px}}
+@media(max-width:650px){.dd-copilot,.dd-growth,.dd-recovery,.dd-chair,.dd-import,.dd-auto,.dd-booking,.dd-noshow,.dd-billing,.dd-cloudsync,.dd-stmt,.dd-how,.dd-tools{padding:18px!important}.rr-big{font-size:40px!important}}
+
+.cp-item{align-items:center!important;min-height:36px;font-size:14px}.cp-item input{min-height:0!important;width:16px;height:16px}
+.dd-app .dd-stats .dd-stat:last-child:nth-child(5n){grid-column:auto}
+.dd-app{max-width:1400px!important}
+.dd-app section p,.dd-app section li,.dd-app .dd-empty p{font-size:14px;line-height:1.6;color:#475569}
+.dd-chair .dd-cstats{gap:32px}.dd-chair .dd-cstats b{font-size:24px!important}.dd-chair .dd-cstats{font-size:12px;color:#64748b}
+.rec-step{font-size:12px}.rec-step span{font-size:12px!important;color:#64748b}
+.dd-empty p,.rec-empty{font-size:14px!important}
+.dd-app .dd-cta p,.dd-app .dd-lead p{color:#c7d2ec!important}.dd-app .dd-need,.dd-app .dd-need li{color:#7a271a}
