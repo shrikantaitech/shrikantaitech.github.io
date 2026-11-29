@@ -1,5 +1,5 @@
-import QRCode from 'qrcode';
-import jsQR from 'jsqr';
+import QRCode from './vendor/qrcode.esm.js';
+import jsQR from './vendor/jsqr.esm.js';
 import { iconSvg } from './icons.js';
 import { getPatientById, getPatients, getSettings } from './storage.js';
 import { closeModal, escapeHtml, formatDate, openModal, showToast } from './utils.js';

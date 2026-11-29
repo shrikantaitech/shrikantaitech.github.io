@@ -1,7 +1,7 @@
 /**
  * Lightweight, 100% offline-capable HiDPI Canvas & Chart.js Visualizations for ShrikantAI DentalDesk
  */
-import Chart from 'chart.js/auto';
+import Chart from './vendor/chart.esm.js';
 
 const chartJsInstances = new WeakMap();
 
