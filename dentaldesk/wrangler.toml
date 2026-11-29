@@ -7,7 +7,7 @@ crons = ["*/10 * * * *"]
 
 [[kv_namespaces]]
 binding = "DD_KV"
-id = "PASTE_KV_NAMESPACE_ID"
+id = "dfd06dd82efd4c5aac7cb38d2d01beb2"
 
 [vars]
 PHONE_ID = "PASTE_PHONE_NUMBER_ID"
