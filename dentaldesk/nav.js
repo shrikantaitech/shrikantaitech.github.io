@@ -3,7 +3,7 @@
   var app = document.getElementById('app'), head = document.querySelector('.dd-head');
   if (!app || !head) return;
   var TABS = [['home', 'Today'], ['rec', 'Recovery'], ['appt', 'Appointments'], ['bill', 'Billing'], ['ins', 'Insights'], ['data', 'Data & Sync'], ['about', 'About']];
-  var ID = { copilot: 'home', radar: 'home', recovery: 'rec', chair: 'rec', noshow: 'appt', booking: 'appt', billing: 'bill', growth: 'ins', 'import': 'data', 'auto-root': 'data', cloudsync: 'data' };
+  var ID = { copilot: 'home', radar: 'home', recovery: 'rec', chair: 'rec', noshow: 'appt', booking: 'appt', billing: 'bill', growth: 'ins', 'import': 'data', 'auto-root': 'data', cloudsync: 'data', feed: 'ins', cta: 'about' };
   var items = [];
   function add(el, g) { if (el) items.push([el, g]); }
   ['copilot', 'radar', 'growth'].forEach(function (id) { var e = document.getElementById(id); add(e && (e.closest('.wrap') || e), ID[id]); });

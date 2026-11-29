@@ -1,0 +1,23 @@
+/* Less scrolling: tighter hero, smaller radar, denser spacing */
+.dd-head{padding:1rem 0 .6rem}
+.dd-head h1{font-size:clamp(1.8rem,4.5vw,2.6rem);margin-bottom:.4rem}
+.dd-head .lead{font-size:.98rem;margin:0 0 .7rem;max-width:70ch}
+.dd-herobtns{margin:0 0 .6rem}
+.dd-herobtns .btn:not(#demo-open):not([href="#app"]){display:none}
+.dd-privacy{font-size:.82rem;margin:0;padding-left:.7rem}
+.dd-tabbar{padding:.35rem 1rem}
+.dd-tabbar button{min-height:38px;padding:.3rem .9rem}
+.rr{margin:.8rem 0 1rem}
+.rr-in{padding:1rem 1.4rem;gap:1.2rem}
+.rr-scope{max-width:260px}
+.rr-big{font-size:clamp(2rem,4vw,2.8rem)}
+.rr-key{display:none}
+.dd-copilot,.dd-growth{margin:1rem 0}
+.dd-liverow{margin:.6rem 0 0}
+.dd-stats{margin:.8rem 0}
+.dd-stat{padding:.8rem 1rem .7rem}
+.dd-stat b{font-size:clamp(1.4rem,2.6vw,1.9rem)}
+.dd-bar{margin-bottom:.8rem}
+.dd-tabs{margin-bottom:1rem}
+.dd-empty{padding:1rem}
+.dd-app{padding-bottom:2rem}
