@@ -154,7 +154,7 @@
     });
     return best;
   }
-  function canBrowserSpeak() { return !!synth && soundEl.checked && voicesFor(lang).length > 0; }
+  function canBrowserSpeak(l) { return !!synth && soundEl.checked && voicesFor(l || lang).length > 0; }
   function canSpeak() { return soundEl.checked && (ttsOk() || canBrowserSpeak()); }
   function updateNote() {
     var msg = '';
@@ -166,16 +166,17 @@
     noteEl.textContent = msg; noteEl.hidden = !msg;
   }
 
-  function browserSay(text, role) {
+  function browserSay(text, role, lg) {
+    var BL = lg || lang;
     return new Promise(function (resolve) {
       var est = Math.max(1500, text.length * 70);
-      if (!canBrowserSpeak()) { setTimeout(resolve, est); return; }
+      if (!canBrowserSpeak(BL)) { setTimeout(resolve, est); return; }
       var done = false, guard;
       function fin() { if (done) return; done = true; clearTimeout(guard); resolve(); }
       try {
         var u = new SpeechSynthesisUtterance(text);
-        var aiV = pickVoice(lang, 'ai', null), v = role === 'ai' ? aiV : pickVoice(lang, 'caller', aiV);
-        u.lang = LANGS[lang].tag; if (v) u.voice = v;
+        var aiV = pickVoice(BL, 'ai', null), v = role === 'ai' ? aiV : pickVoice(BL, 'caller', aiV);
+        u.lang = LANGS[BL].tag; if (v) u.voice = v;
         u.rate = 0.97; u.pitch = role === 'ai' ? 1.08 : (v && v === aiV ? 0.7 : 0.9); u.volume = 1;
         u.onend = fin; u.onerror = fin;
         u.onboundary = function () { mouth.gap = 0.05; mouth.phase = 0; };
@@ -271,22 +272,23 @@
   }
   // ttsMode: 'v4' = bulbul:v4-flash persona + mp3, 'v3' = bulbul:v3 + mp3, 'min' = bulbul:v3 with only the required fields (WAV).
   // On HTTP 400/422 the mode steps down automatically and stays there.
-  function ttsBody(text, role, mode) {
-    var i = role === 'ai' ? 0 : 1, o = { text: text.slice(0, 2400), language_code: LANGS[lang].tag };
-    if (mode === 'v4') { o.model = 'bulbul:v4-flash'; o.speaker = TTS_V4[lang][i]; }
+  function ttsBody(text, role, mode, L) {
+    L = L || lang;
+    var i = role === 'ai' ? 0 : 1, o = { text: text.slice(0, 2400), language_code: LANGS[L].tag };
+    if (mode === 'v4') { o.model = 'bulbul:v4-flash'; o.speaker = TTS_V4[L][i]; }
     else { o.model = 'bulbul:v3'; o.speaker = TTS_V3[i]; }
     if (mode !== 'min') { o.pace = 1.0; o.output_audio_codec = 'mp3'; o.speech_sample_rate = 24000; }
     return JSON.stringify(o);
   }
   // resolves true when handled (played or cancelled), false when Sarvam failed and the browser voice should take over
-  async function sarvamSay(text, role) {
-    var tk = ttsToken, key = lang + '|' + role + '|' + text;
+  async function sarvamSay(text, role, lg) {
+    var L = lg || lang, tk = ttsToken, key = L + '|' + role + '|' + text;
     try {
       var b64 = ttsCache[key];
       if (!b64) {
         var hdr = sHeaders({ 'Content-Type': 'application/json' }), res;
         for (;;) {
-          try { res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, ttsMode) }, 'tts', 15000); break; }
+          try { res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, ttsMode, L) }, 'tts', 15000); break; }
           catch (e) {
             if ((e.status === 400 || e.status === 422) && ttsMode !== 'min') { console.warn('TTS ' + ttsMode + ' rejected (' + e.detail + '), trying a simpler request'); ttsMode = ttsMode === 'v4' ? 'v3' : 'min'; continue; }
             throw e;
@@ -324,11 +326,11 @@
       return false;
     }
   }
-  function say(text, role) {
+  function say(text, role, lg) {
     if (soundEl.checked && ttsOk()) {
-      return sarvamSay(text, role).then(function (ok) { return ok ? undefined : browserSay(text, role); });
+      return sarvamSay(text, role, lg).then(function (ok) { return ok ? undefined : browserSay(text, role, lg); });
     }
-    return browserSay(text, role);
+    return browserSay(text, role, lg);
   }
 
   /* ring tone (Web Audio, no files) */
@@ -541,20 +543,92 @@
     return n || (lang === 'en' ? 'there' : 'जी');
   }
 
+  function phoneOf(t) {
+    var d = String(t).replace(/[\u0966-\u096F]/g, function (c) { return String(c.charCodeAt(0) - 2406); }).replace(/\D/g, '');
+    return d.length >= 10 ? d.slice(-10) : '';
+  }
   function liveReply(text) {
     var L = LIVE[lang], k = intentOf(text);
-    if (EMERG_LIVE.test(text)) { lv.safety = true; lv.step = 'done'; return { text: answerFor('emergency'), done: true }; }
+    if (lv.step === 'urgent_contact') {
+      lv.name = nameOf(text.replace(/[0-9\u0966-\u096F]/g, ' ')); lv.phone = phoneOf(text); lv.step = 'done';
+      return { text: L.urgentDone(lv.name), done: true };
+    }
+    if (EMERG_LIVE.test(text)) {
+      lv.safety = true; lv.outcome = 'emergency'; lv.reason = lv.reason || text.slice(0, 90); lv.step = 'urgent_contact';
+      return { text: answerFor('emergency') + L.urgentAsk, done: false };
+    }
     if (lv.step === 'reason') {
       if (k === 'location') return { text: answerFor(k) + ' ' + L.orBook, done: false };
       if (k === 'timing' || k === 'fee') return { text: answerFor(k), done: false };
       lv.reason = text.slice(0, 90); lv.step = 'name'; return { text: L.askName, done: false };
     }
-    if (lv.step === 'name') { lv.name = nameOf(text); lv.step = 'slot'; return { text: L.askSlot(lv.name), done: false }; }
+    if (lv.step === 'name') { lv.name = nameOf(text); lv.step = 'phone'; return { text: L.askPhone(lv.name), done: false }; }
+    if (lv.step === 'phone') {
+      var ph = phoneOf(text);
+      if (!ph && lv.phoneTries++ < 1) return { text: L.repeatPhone, done: false };
+      lv.phone = ph; lv.step = 'slot'; return { text: L.askSlot(lv.name), done: false };
+    }
     var sl = slotOf(text);
-    if (!sl) return { text: L.repeatSlot, done: false };
-    lv.slot = sl; lv.step = 'done';
+    if (!sl) {
+      if (lv.slotTries++ < 1) return { text: L.repeatSlot, done: false };
+      lv.outcome = 'waitlist'; lv.step = 'done'; return { text: T(L.callback(lv.name)), done: true };
+    }
+    lv.slot = sl; lv.outcome = 'booked'; lv.step = 'done';
     return { text: T(L.confirm(lv.name, sl)), done: true };
   }
+
+  /* ================= opening: introduction + language choice ================= */
+  var lastSttCode = '';
+  var LANGCONF = {
+    en: 'Sure, we will continue in English. How can I help you today?',
+    hi: 'ठीक है, हम हिंदी में बात करेंगे। मैं आपकी क्या मदद कर सकती हूँ?',
+    mr: 'ठीक आहे, आपण मराठीत बोलूया. मी तुमची काय मदत करू?'
+  };
+  function gateText() { return 'नमस्ते! Hello! ' + cname('hi') + ' में आपका स्वागत है। मैं आदिति हूँ, एक AI असिस्टेंट। Which language would you like to continue in? English, हिंदी, or मराठी?'; }
+  var GATE_RETRY = 'Sorry, I did not catch that. Please say English, हिंदी, or मराठी.';
+  function langFromText(t, code) {
+    var s2 = String(t || '').toLowerCase();
+    if (/marathi|मराठी|मराठीत|maraathi/.test(s2)) return 'mr';
+    if (/hindi|हिंदी|हिन्दी|हिंदि/.test(s2)) return 'hi';
+    if (/english|इंग्लिश|अंग्रेजी|अंग्रेज़ी|इंग्रजी|inglish/.test(s2)) return 'en';
+    var c = String(code || '');   // no language word? use the language the caller actually spoke in
+    if (c.indexOf('mr') === 0) return 'mr';
+    if (c.indexOf('hi') === 0) return 'hi';
+    if (c.indexOf('en') === 0) return 'en';
+    return '';
+  }
+  function syncLangUI(l) {
+    lang = l;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=lang]'), function (r) { r.checked = (r.value === l); });   // does not fire the change handler
+    renderChips(); updateNote();
+  }
+  function langGate(text) {
+    var pick = langFromText(text, lastSttCode);
+    if (!pick && ++lv.langTries < 2) return { text: GATE_RETRY, done: false, lg: 'hi' };
+    if (!pick) pick = lang;   // still unclear: keep the language chosen on the page
+    syncLangUI(pick); lv.step = 'reason'; hist = [];
+    return { text: LANGCONF[pick], done: false };
+  }
+
+  /* ---- more spoken lines for the full workflow ---- */
+  LIVE.en.askPhone = function (n) { return 'Thank you, ' + n + '. Which mobile number should we send the confirmation to?'; };
+  LIVE.en.repeatPhone = 'Sorry, I missed the number. Could you say your 10-digit mobile number again?';
+  LIVE.en.confirm = function (n, s) { return 'Done, ' + n + '. I\'ve booked tomorrow at ' + (s === 'am' ? '11 AM' : '4 PM') + '. You\'ll get a WhatsApp confirmation with our location, and reminders 24 hours and 3 hours before. Thank you for calling {C}!'; };
+  LIVE.en.callback = function (n) { return 'No problem, ' + n + '. I\'ve added you to our waitlist, and our team will call you with the nearest slot. Thank you for calling {C}!'; };
+  LIVE.en.urgentAsk = ' May I have your name and mobile number so our team can call you right now?';
+  LIVE.en.urgentDone = function (n) { return 'Thank you, ' + n + '. I\'ve alerted our doctor and the front desk, and they will call you within minutes. If it gets worse, please call 112.'; };
+  LIVE.hi.askPhone = function (n) { return 'धन्यवाद ' + n + ' जी। कन्फर्मेशन किस मोबाइल नंबर पर भेजें?'; };
+  LIVE.hi.repeatPhone = 'माफ़ कीजिए, नंबर समझ नहीं आया। कृपया अपना 10 अंकों का मोबाइल नंबर फिर से बताइए।';
+  LIVE.hi.confirm = function (n, s) { return 'हो गया ' + n + ' जी। कल ' + (s === 'am' ? 'सुबह 11' : 'शाम 4') + ' बजे की अपॉइंटमेंट बुक हो गई है। आपको व्हाट्सऐप पर कन्फर्मेशन और लोकेशन मिलेगी, और 24 घंटे व 3 घंटे पहले रिमाइंडर आएगा। {C} को कॉल करने के लिए धन्यवाद!'; };
+  LIVE.hi.callback = function (n) { return 'कोई बात नहीं ' + n + ' जी। मैंने आपको वेटिंग लिस्ट में जोड़ दिया है, हमारी टीम सबसे पहले उपलब्ध समय के साथ आपको कॉल करेगी। {C} को कॉल करने के लिए धन्यवाद!'; };
+  LIVE.hi.urgentAsk = ' कृपया अपना नाम और मोबाइल नंबर बताइए ताकि हमारी टीम आपको अभी कॉल कर सके।';
+  LIVE.hi.urgentDone = function (n) { return 'धन्यवाद ' + n + ' जी। मैंने डॉक्टर और फ्रंट डेस्क को अलर्ट कर दिया है, वे कुछ ही मिनटों में आपको कॉल करेंगे। अगर तकलीफ़ बढ़े तो 112 पर कॉल करें।'; };
+  LIVE.mr.askPhone = function (n) { return 'धन्यवाद ' + n + '. कन्फर्मेशन कोणत्या मोबाईल नंबरवर पाठवू?'; };
+  LIVE.mr.repeatPhone = 'माफ करा, नंबर नीट समजला नाही. कृपया तुमचा १० अंकी मोबाईल नंबर पुन्हा सांगा.';
+  LIVE.mr.confirm = function (n, s) { return 'झालं ' + n + '. उद्या ' + (s === 'am' ? 'सकाळी ११' : 'संध्याकाळी ४') + ' वाजताची अपॉइंटमेंट बुक झाली आहे. तुम्हाला व्हॉट्सॲपवर कन्फर्मेशन आणि लोकेशन मिळेल, तसेच २४ तास आणि ३ तास आधी रिमाइंडर येईल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; };
+  LIVE.mr.callback = function (n) { return 'काही हरकत नाही ' + n + '. मी तुम्हाला वेटिंग लिस्टमध्ये नोंदवलं आहे, आमची टीम सर्वात लवकर उपलब्ध वेळेसह तुम्हाला कॉल करेल. {C} ला कॉल केल्याबद्दल धन्यवाद!'; };
+  LIVE.mr.urgentAsk = ' कृपया तुमचं नाव आणि मोबाईल नंबर सांगा, म्हणजे आमची टीम तुम्हाला लगेच कॉल करू शकेल.';
+  LIVE.mr.urgentDone = function (n) { return 'धन्यवाद ' + n + '. मी डॉक्टर आणि फ्रंट डेस्कला अलर्ट केलं आहे, ते काही मिनिटांत तुम्हाला कॉल करतील. त्रास वाढला तर 112 वर कॉल करा.'; };
 
   function stopRec() {
     sarvamStopRec();
@@ -568,7 +642,7 @@
     stopRec();
     var got = false;
     try {
-      rec = new SR(); rec.lang = LANGS[lang].tag; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+      rec = new SR(); rec.lang = (lv && lv.step === 'lang') ? 'hi-IN' : LANGS[lang].tag; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     } catch (e) { micProblem('Live mode could not start on this browser. Use the play button instead.'); return; }
     speakerState('caller'); setStatus('Listening… speak now');
     rec.onresult = function (e) {
@@ -648,9 +722,10 @@
     fd.append('file', blob, 'speech.' + ext);
     fd.append('model', SARVAM_STT_MODEL);
     fd.append('mode', 'transcribe');
-    fd.append('language_code', LANGS[lang].tag);
+    fd.append('language_code', (lv && lv.step === 'lang') ? 'unknown' : LANGS[lang].tag);   // 'unknown' = auto-detect while asking for the language
     var res = await sfetch('/speech-to-text', { headers: sHeaders(), body: fd }, 'stt', 15000);
     var j = await res.json();
+    lastSttCode = String(j.language_code || '');
     return String(j.transcript || '').trim();
   }
   function sarvamMiss(my) {
@@ -740,9 +815,20 @@
   }
   function sysPromptBooking() {
     return baseRules() +
-      'Goal: book an appointment. Collect (1) reason for the visit, (2) the caller\'s name, (3) slot: tomorrow 11 AM or tomorrow 4 PM. Ask for one missing item at a time and answer the caller\'s questions briefly before continuing.\n' +
-      'Return ONLY a JSON object: {"reply":"...","done":false,"reason":"","name":"","slot":""}. ' +
-      'slot is "am" for 11 AM, "pm" for 4 PM, otherwise "". Set done=true only after reason, name and slot are all collected and you have confirmed the booking.';
+      'The caller chose ' + LANG_NAME[lang] + '. Stay in that language. If the caller clearly switches to English, Hindi or Marathi, switch too and set "lang" to en, hi or mr.\n' +
+      'You run the whole front desk. Every caller must leave this call with a clear next step, and the best one is a booked appointment. Never end the call without an outcome.\n' +
+      'Work like this, one short question at a time:\n' +
+      '1. Find out why they call: new appointment, reschedule, cancel, a question, or pain. For an existing patient use the registered name.\n' +
+      '2. Pain, swelling, bleeding, an injury or fever means urgent. Say you are alerting the doctor, take the name and mobile number so the team can call right now, set outcome to "emergency", and mention 112 if they cannot breathe or bleeding will not stop. Never advise medicines.\n' +
+      '3. For a question about fee, timings or location, answer from the facts and then offer to book.\n' +
+      '4. Ask for the name, then the 10-digit mobile number, and read the number back to confirm.\n' +
+      '5. Offer exactly two options: tomorrow 11 AM or tomorrow 4 PM. Never ask an open question like "when do you want to come". If neither suits, take their preferred time, say you will add them to the waitlist and the team will call with the nearest slot, outcome "waitlist".\n' +
+      '6. If they hesitate because of fear or cost, reply kindly in one sentence using only the facts, then offer a short consultation visit without pressure. Never promise a painless or guaranteed result and never invent prices.\n' +
+      '7. Reschedule: take name and number, offer the two options, outcome "rescheduled". Cancel: confirm the name, offer another day, outcome "cancelled".\n' +
+      '8. When booked, confirm the day, time and name, and say they will get a WhatsApp confirmation with the location and reminders 24 hours and 3 hours before. Then set done to true.\n' +
+      'Return ONLY a JSON object: {"reply":"...","lang":"en|hi|mr","reason":"","name":"","phone":"","slot":"","outcome":"","done":false}. ' +
+      'slot is "am" for 11 AM or "pm" for 4 PM, otherwise "". outcome is "booked", "rescheduled", "cancelled", "waitlist", "callback" or "emergency", and "" until decided. ' +
+      'Fill reason, name and phone as soon as you know them and repeat them in every reply. done is true only when the outcome is decided and your reply is the closing line.';
   }
   function sysPromptQA() {
     return baseRules() + 'Answer the caller\'s question in plain text (no JSON), then invite them to book an appointment.';
@@ -750,7 +836,7 @@
   async function sarvamChat(system, turns) {
     var res = await sfetch('/v1/chat/completions', {
       headers: sHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ model: SARVAM_CHAT_MODEL, messages: [{ role: 'system', content: system }].concat(turns), max_tokens: 220, temperature: 0.3 })
+      body: JSON.stringify({ model: SARVAM_CHAT_MODEL, messages: [{ role: 'system', content: system }].concat(turns), max_tokens: 320, temperature: 0.3 })
     }, 'llm', 12000);
     var d = await res.json(), c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
     if (!c) throw new Error('Sarvam chat returned no content');
@@ -764,7 +850,7 @@
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: turns.map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }; }),
-        generationConfig: json ? { maxOutputTokens: 300, temperature: 0.3, responseMimeType: 'application/json' } : { maxOutputTokens: 300, temperature: 0.3 }
+        generationConfig: json ? { maxOutputTokens: 400, temperature: 0.3, responseMimeType: 'application/json' } : { maxOutputTokens: 300, temperature: 0.3 }
       })
     });
     if (!res.ok) { var ge = new Error('Gemini HTTP ' + res.status); ge.status = res.status; ge.label = 'gemini'; throw ge; }
@@ -787,6 +873,7 @@
     throw err || new Error('No LLM configured');
   }
   async function llmReply(text) {
+    if (lv.step === 'urgent_contact') return liveReply(text);   // urgent callers: scripted, safe hand-over
     if (llmOff || !llmAvailable()) return liveReply(text);
     if (EMERG_LIVE.test(text)) return liveReply(text);   // safety rule stays hardcoded
     var turns = hist.concat([{ role: 'user', content: text.slice(0, 300) }]).slice(-8);
@@ -798,9 +885,15 @@
       hist = turns.concat([{ role: 'assistant', content: reply }]);
       if (j.reason) lv.reason = String(j.reason).slice(0, 90);
       if (j.name) lv.name = String(j.name).slice(0, 40);
+      var ph = String(j.phone || '').replace(/\D/g, ''); if (ph.length >= 10) lv.phone = ph.slice(-10);
       if (j.slot === 'am' || j.slot === 'pm') lv.slot = j.slot;
-      lv.step = lv.slot ? 'done' : (lv.name ? 'slot' : (lv.reason ? 'name' : 'reason'));   // keep the rule-based fallback in sync
-      return { text: reply, done: j.done === true && !!lv.slot };
+      var oc = ['booked', 'rescheduled', 'cancelled', 'waitlist', 'callback', 'emergency'].indexOf(j.outcome) >= 0 ? j.outcome : '';
+      if (!oc && j.done === true) oc = (j.slot === 'am' || j.slot === 'pm' || lv.slot) ? 'booked' : 'callback';
+      if (oc) lv.outcome = oc;
+      if (lv.outcome === 'emergency') lv.safety = true;
+      if (j.lang && LANGS[j.lang] && j.lang !== lang) syncLangUI(j.lang);   // caller switched language mid-call
+      lv.step = lv.outcome || lv.slot ? 'done' : (lv.phone ? 'slot' : (lv.name ? 'phone' : (lv.reason ? 'name' : 'reason')));   // keeps the rule-based fallback in sync
+      return { text: reply, done: j.done === true && !!lv.outcome };
     } catch (e) {
       console.warn('LLM failed, the rest of this call is rule-based:', e);
       setSarvamNote(whyFailed(e) + '. Aditi answers from prepared replies for the rest of this call.');
@@ -817,10 +910,10 @@
 
   async function handleLive(text, my) {
     miss = 0; speakerState(null); addMsg('caller', text); setStatus('Aditi is thinking…');
-    var r = await llmReply(text); if (my !== runId) return;
+    var r = (lv && lv.step === 'lang') ? langGate(text) : await llmReply(text); if (my !== runId) return;
     await wait(ttsOk() ? 0 : (canBrowserSpeak() ? 300 : 200)); if (my !== runId) return;
     speakerState('ai'); addMsg('ai', r.text); setStatus('Aditi is speaking…');
-    await say(r.text, 'ai'); if (my !== runId) return;
+    await say(r.text, 'ai', r.lg); if (my !== runId) return;
     speakerState(null);
     if (r.done) { finishCall(true); } else { listenAny(my); }
   }
@@ -829,31 +922,51 @@
     if (!canLive()) return;
     var my = ++runId; unlockAudio(); cancelSpeech(); stopRec(); summaryEl.hidden = true; noteEl.hidden = true;
     logEl.textContent = ''; live = true; connected = true; scripted = false; miss = 0;
-    lv = { step: 'reason', reason: '', name: '', slot: '', safety: false }; hist = []; llmOff = false;
+    lv = { step: 'lang', langTries: 0, reason: '', name: '', phone: '', slot: '', outcome: '', safety: false, phoneTries: 0, slotTries: 0 }; hist = []; llmOff = false; lastSttCode = '';
     setBusy(true); stopBtn.disabled = false; startTimer();
     if (sttOk()) getMic().catch(function () {});   // ask for the microphone while the greeting loads
-    var g = T(SCRIPT[lang][0][1]);
+    var g = gateText();   // introduction + which language?
     speakerState('ai'); addMsg('ai', g); setStatus('Aditi is speaking…');
-    await say(g, 'ai'); if (my !== runId) return;
+    await say(g, 'ai', 'hi'); if (my !== runId) return;
     speakerState(null); listenAny(my);
   }
 
+  function outcomeText() {
+    var o = lv.outcome || (lv.slot ? 'booked' : '');
+    if (o === 'booked' || o === 'rescheduled') return (o === 'booked' ? 'Booked: ' : 'Rescheduled: ') + (lv.slot ? LIVE[lang].slotLabel[lv.slot] : 'time to be confirmed by staff');
+    if (o === 'cancelled') return 'Cancelled, rebooking offered';
+    if (o === 'waitlist' || o === 'callback') return 'Not booked yet: waitlist, staff call with the nearest slot';
+    if (o === 'emergency') return 'Urgent: doctor and front desk alerted';
+    return 'Not booked, handed to staff';
+  }
+  function followText() {
+    var o = lv.outcome || (lv.slot ? 'booked' : '');
+    if (o === 'booked' || o === 'rescheduled') return 'WhatsApp confirmation and location, reminders 24 h and 3 h before';
+    if (o === 'waitlist' || o === 'callback') return 'On the waitlist, staff call back with the nearest slot';
+    if (o === 'emergency') return 'Staff call back within minutes';
+    if (o === 'cancelled') return 'Staff follow up to rebook';
+    return 'Staff follow up';
+  }
   function fillSummary(isLive) {
     function set(id, t) { var e = $(id); if (e) e.textContent = t; }
     var wa = $('sum-wa'), note = $('sum-live');
     if (!isLive || !lv) {
+      set('sum-phone', '98XXXXXX10'); set('sum-lang', LANGS[lang].name); set('sum-follow', 'WhatsApp confirmation and reminders queued');
       set('sum-caller', SUM_DEFAULT.caller); set('sum-reason', SUM_DEFAULT.reason); set('sum-booked', SUM_DEFAULT.booked); set('sum-safety', SUM_DEFAULT.safety);
       if (wa) wa.hidden = true; if (note) note.hidden = true; return;
     }
     set('sum-caller', lv.name || 'Not given');
+    set('sum-phone', lv.phone || 'Not given');
+    set('sum-lang', LANGS[lang].name);
     set('sum-reason', lv.reason || 'Not given');
-    set('sum-booked', lv.slot ? LIVE[lang].slotLabel[lv.slot] : 'Not booked, handed to staff');
-    set('sum-safety', lv.safety ? 'Urgent wording heard. Staff handover offered, 112 advised.' : 'No medical advice given. Staff handover offered.');
+    set('sum-booked', outcomeText());
+    set('sum-follow', followText());
+    set('sum-safety', lv.safety ? 'Urgent wording heard. Doctor and front desk alerted, 112 advised.' : 'No medical advice given. Staff handover offered.');
     if (note) note.hidden = false;
     if (wa) {
       var C = window.SaiClient || {};
       var who = C.c ? (C.d ? 'I am ' + C.d + ' from ' + C.c + '. ' : 'I am from ' + C.c + '. ') : '';
-      var msg = 'Hello ShrikantAI Innovation, ' + who + 'I tried the live voice agent demo. Call summary: caller ' + (lv.name || 'n/a') + ', reason "' + (lv.reason || 'n/a') + '", booking ' + (lv.slot ? LIVE.en.slotLabel[lv.slot] : 'none') + '. I would like to discuss a voice agent for my clinic.';
+      var msg = 'Hello ShrikantAI Innovation, ' + who + 'I tried the live voice agent demo. Call summary: caller ' + (lv.name || 'n/a') + ', reason "' + (lv.reason || 'n/a') + '", outcome: ' + outcomeText() + '. I would like to discuss a voice agent for my clinic.';
       wa.href = 'https://wa.me/917066100748?text=' + encodeURIComponent(msg); wa.hidden = false;
     }
   }
@@ -907,4 +1020,4 @@
   }
   personalise();
   renderChips(); updateNote();
-})();
+})();f
