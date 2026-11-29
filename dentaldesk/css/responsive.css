@@ -1,0 +1,379 @@
+/* ==========================================================================
+   ShrikantAI Recall Radar — Responsive Breakpoints
+   Tested across 1920px, 1366px, 1024px, 768px, 430px, 390px, 360px
+   ========================================================================== */
+
+/* Laptop (1024px – 1366px) */
+@media (max-width: 1366px) {
+  .main-content {
+    padding: 20px;
+  }
+
+  .kpi-grid {
+    gap: 14px;
+  }
+
+  .dashboard-lists-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Compact Laptop / Tablet Landscape (<= 1120px) */
+@media (max-width: 1120px) {
+  .sidebar {
+    width: var(--sidebar-collapsed-width);
+  }
+
+  .sidebar .brand-wordmark,
+  .sidebar .nav-label,
+  .sidebar .nav-count,
+  .sidebar .sidebar-footer,
+  .sidebar .sidebar-collapse-btn {
+    display: none;
+  }
+
+  .sidebar .sidebar-brand {
+    justify-content: center;
+    padding: 0 10px;
+  }
+
+  .sidebar .nav-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .dashboard-charts-grid,
+  .dashboard-secondary-grid,
+  .campaigns-layout,
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tablet Portrait (<= 960px, e.g. 768px) */
+@media (max-width: 960px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-lists-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 264px;
+    transform: translateX(-100%);
+    transition: transform var(--duration-med) var(--ease-out);
+    z-index: 65;
+  }
+
+  .sidebar.drawer-open {
+    transform: translateX(0);
+  }
+
+  .sidebar.drawer-open .brand-wordmark,
+  .sidebar.drawer-open .nav-label,
+  .sidebar.drawer-open .nav-count,
+  .sidebar.drawer-open .sidebar-footer {
+    display: block;
+  }
+
+  .sidebar.drawer-open .nav-item {
+    justify-content: space-between;
+    padding: 0 12px;
+  }
+
+  .sidebar.drawer-open .sidebar-brand {
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 18, 36, 0.5);
+    z-index: 60;
+  }
+
+  .mobile-drawer-btn {
+    display: inline-flex;
+  }
+
+  .topbar {
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .topbar-subtitle {
+    display: none;
+  }
+
+  .calendar-week-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-week-col {
+    min-height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .calendar-week-col:last-child {
+    border-bottom: none;
+  }
+}
+
+/* Mobile (<= 767px — tested at 430px, 390px, 360px) */
+@media (max-width: 767px) {
+  :root {
+    --topbar-height: 54px;
+  }
+
+  .sidebar,
+  .sidebar-backdrop {
+    display: none !important;
+  }
+
+  .mobile-drawer-btn {
+    display: none;
+  }
+
+  .topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .topbar-search {
+    display: none;
+  }
+
+  .topbar-title {
+    font-size: 17px;
+  }
+
+  #topbarAddPatientBtn .btn-label {
+    display: none;
+  }
+
+  #topbarAddPatientBtn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: var(--radius-md);
+  }
+
+  #themeToggleBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .shortcuts-help-btn {
+    display: none;
+  }
+
+  .shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-notice-bar {
+    padding: 10px 14px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .main-content {
+    padding: 14px 14px calc(82px + env(safe-area-inset-bottom));
+  }
+
+  .page-header {
+    margin-bottom: 16px;
+  }
+
+  .page-heading {
+    font-size: 20px;
+  }
+
+  .page-actions {
+    width: 100%;
+  }
+
+  .page-actions .btn {
+    min-height: 44px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .kpi-card {
+    padding: 14px;
+  }
+
+  .kpi-value {
+    font-size: 22px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .form-grid,
+  .detail-kv-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar-group {
+    width: 100%;
+  }
+
+  .toolbar-group .input,
+  .toolbar-group .select {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .btn,
+  .icon-btn {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  /* Responsive Table -> Mobile Card Rows */
+  .mobile-card-table thead {
+    display: none;
+  }
+
+  .mobile-card-table,
+  .mobile-card-table tbody,
+  .mobile-card-table tr,
+  .mobile-card-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .mobile-card-table tbody tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .mobile-card-table tbody td {
+    padding: 4px 0;
+    border-bottom: none;
+    text-align: left !important;
+  }
+
+  .mobile-card-table tbody td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .mobile-card-table .table-row-actions {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Full-Screen Mobile Modals & Drawers */
+  .modal-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modal-dialog {
+    max-width: 100%;
+    max-height: 94vh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .drawer-panel {
+    max-width: 100%;
+  }
+
+  /* Calendar Month Grid Compactness on 360px-430px */
+  .calendar-day-cell {
+    min-height: 68px;
+    padding: 4px;
+  }
+
+  .calendar-event-chip {
+    font-size: 10px;
+    padding: 2px 3px;
+  }
+
+  /* Mobile Bottom Navigation (<= 60px height, 15% sticky budget respected) */
+  .mobile-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(58px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-hairline);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    z-index: 45;
+  }
+
+  .mobile-nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 4px 2px;
+  }
+
+  .mobile-nav-btn.active {
+    color: var(--primary);
+  }
+
+  .toast-container {
+    bottom: 72px;
+    right: 14px;
+    left: 14px;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* Narrow Phone Safeguard (360px) */
+@media (max-width: 375px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mobile-nav-btn {
+    font-size: 10px;
+  }
+
+  .sheet-links {
+    grid-template-columns: 1fr;
+  }
+}
