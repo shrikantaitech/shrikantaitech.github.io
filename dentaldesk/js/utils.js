@@ -1,5 +1,13 @@
 import { iconSvg } from './icons.js';
 
+let activeDateFormat = 'MMM D, YYYY';
+let activeCurrencyCode = 'INR';
+
+export function setFormattingPreferences({ dateFormat, currency } = {}) {
+  if (dateFormat) activeDateFormat = dateFormat;
+  if (currency) activeCurrencyCode = currency;
+}
+
 /**
  * Escapes untrusted strings before inserting into HTML templates.
  * @param {unknown} value
@@ -13,6 +21,28 @@ export function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/**
+ * Formats currency (defaults to INR ₹ with Indian grouping).
+ * @param {number} amount
+ * @param {string} [currency]
+ * @returns {string}
+ */
+export function formatCurrency(amount, currency = activeCurrencyCode) {
+  const num = Number(amount);
+  const safe = Number.isFinite(num) ? num : 0;
+  const code = (currency || 'INR').toUpperCase();
+  const locale = code === 'INR' ? 'en-IN' : 'en-US';
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: code,
+      maximumFractionDigits: safe % 1 === 0 ? 0 : 2
+    }).format(safe);
+  } catch {
+    return `₹${safe.toFixed(0)}`;
+  }
 }
 
 /**
@@ -93,18 +123,55 @@ export function diffDays(targetISO, baseISO = todayISO()) {
 }
 
 /**
- * Formats YYYY-MM-DD nicely (e.g., "Nov 29, 2026").
+ * Formats YYYY-MM-DD respecting configured clinic date format.
  * @param {string} isoStr
+ * @param {string} [formatOverride]
  * @returns {string}
  */
-export function formatDate(isoStr) {
+export function formatDate(isoStr, formatOverride = activeDateFormat) {
   const dt = parseLocalDate(isoStr);
   if (!dt) return 'Not set';
+  const fmt = formatOverride || 'MMM D, YYYY';
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+
+  if (fmt === 'DD/MM/YYYY') return `${d}/${m}/${y}`;
+  if (fmt === 'MM/DD/YYYY') return `${m}/${d}/${y}`;
+  if (fmt === 'YYYY-MM-DD') return `${y}-${m}-${d}`;
   return dt.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
   });
+}
+
+/**
+ * Formats HH:MM 24h time into readable 12h clock (e.g., "10:30 AM").
+ * @param {string} time24
+ * @returns {string}
+ */
+export function formatTime12h(time24) {
+  if (!time24 || typeof time24 !== 'string' || !time24.includes(':')) return time24 || '';
+  const [hStr, mStr] = time24.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return time24;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+/**
+ * Converts HH:MM into minutes since midnight.
+ * @param {string} timeStr
+ * @returns {number}
+ */
+export function timeToMinutes(timeStr) {
+  if (!timeStr || !timeStr.includes(':')) return -1;
+  const [h, m] = timeStr.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return -1;
+  return h * 60 + m;
 }
 
 /**
@@ -176,6 +243,16 @@ export function isValidPhone(phone) {
 }
 
 /**
+ * Validates safe image data URL (PNG/JPEG/WEBP only, no SVG script payloads).
+ * @param {string} dataUrl
+ * @returns {boolean}
+ */
+export function isSafeRasterDataUrl(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return false;
+  return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(dataUrl);
+}
+
+/**
  * Copies text to clipboard with fallback.
  * @param {string} text
  * @returns {Promise<boolean>}
@@ -205,14 +282,17 @@ export async function copyToClipboard(text) {
 }
 
 /**
- * Exports an array of objects to a downloaded CSV file.
+ * Exports an array of objects to a downloaded CSV file with formula-injection neutralization.
  * @param {string} filename
  * @param {Array<{key: string, label: string}>} columns
  * @param {Array<Record<string, unknown>>} rows
  */
 export function downloadCSV(filename, columns, rows) {
   const escapeCell = (val) => {
-    const str = val === null || val === undefined ? '' : String(val);
+    let str = val === null || val === undefined ? '' : String(val);
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
     if (/[",\n\r]/.test(str)) {
       return `"${str.replace(/"/g, '""')}"`;
     }
@@ -249,6 +329,96 @@ export function downloadJSON(filename, data) {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Parses CSV text (RFC-4180 compliant: quotes, escaped quotes, embedded newlines, BOM).
+ * @param {string} text
+ * @returns {{ headers: string[], rows: string[][] }}
+ */
+export function parseCSV(text) {
+  if (!text || typeof text !== 'string') return { headers: [], rows: [] };
+  const clean = text.replace(/^\uFEFF/, '');
+  const table = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (clean[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\r') {
+      if (clean[i + 1] === '\n') i++;
+      row.push(cell.trim());
+      if (row.some((c) => c !== '')) table.push(row);
+      row = [];
+      cell = '';
+    } else if (ch === '\n') {
+      row.push(cell.trim());
+      if (row.some((c) => c !== '')) table.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    if (row.some((c) => c !== '')) table.push(row);
+  }
+
+  if (!table.length) return { headers: [], rows: [] };
+  const headers = table[0].map((h, idx) => h || `Column ${idx + 1}`);
+  const rows = table.slice(1);
+  return { headers, rows };
+}
+
+/**
+ * Normalizes YYYY-MM-DD, DD/MM/YYYY, or DD-MM-YYYY date strings to YYYY-MM-DD.
+ * @param {string} raw
+ * @returns {string} Empty string if invalid
+ */
+export function normalizeFlexibleDate(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+
+  let y = 0;
+  let m = 0;
+  let d = 0;
+
+  let match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(s);
+  if (match) {
+    y = Number(match[1]);
+    m = Number(match[2]);
+    d = Number(match[3]);
+  } else {
+    match = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(s);
+    if (!match) return '';
+    d = Number(match[1]);
+    m = Number(match[2]);
+    y = Number(match[3]);
+  }
+
+  if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return '';
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return '';
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
 /**
@@ -307,16 +477,22 @@ let activeModalBeforeClose = null;
  *   title: string,
  *   bodyHtml: string,
  *   footerHtml?: string,
+ *   wide?: boolean,
  *   onMount?: (bodyEl: HTMLElement, footerEl: HTMLElement) => void,
  *   onBeforeClose?: (bodyEl: HTMLElement) => void
  * }} opts
  */
-export function openModal({ title, bodyHtml, footerHtml = '', onMount, onBeforeClose = null }) {
+export function openModal({ title, bodyHtml, footerHtml = '', wide = false, onMount, onBeforeClose = null }) {
   const backdrop = document.getElementById('modalBackdrop');
+  const dialog = document.getElementById('modalDialog');
   const titleEl = document.getElementById('modalTitle');
   const bodyEl = document.getElementById('modalBody');
   const footerEl = document.getElementById('modalFooter');
   if (!backdrop || !titleEl || !bodyEl || !footerEl) return;
+
+  if (dialog) {
+    dialog.classList.toggle('modal-dialog-wide', Boolean(wide));
+  }
 
   activeModalBeforeClose = typeof onBeforeClose === 'function' ? onBeforeClose : null;
   titleEl.textContent = title;
@@ -340,6 +516,7 @@ export function openModal({ title, bodyHtml, footerHtml = '', onMount, onBeforeC
 
 export function closeModal() {
   const backdrop = document.getElementById('modalBackdrop');
+  const dialog = document.getElementById('modalDialog');
   const bodyEl = document.getElementById('modalBody');
   const footerEl = document.getElementById('modalFooter');
   if (!backdrop || backdrop.hidden) return;
@@ -354,6 +531,7 @@ export function closeModal() {
   activeModalBeforeClose = null;
 
   backdrop.hidden = true;
+  if (dialog) dialog.classList.remove('modal-dialog-wide');
   if (bodyEl) bodyEl.innerHTML = '';
   if (footerEl) {
     footerEl.innerHTML = '';
@@ -484,7 +662,6 @@ function scoreSingleToken(token, words, fullTarget) {
     let bestWordScore = 0;
     for (const word of words) {
       if (Math.abs(word.length - token.length) > maxEdits + 2) continue;
-      // Compare against word and prefix slice of word to forgive typos while typing
       const distFull = damerauLevenshtein(token, word);
       const prefix = word.slice(0, token.length);
       const distPrefix = prefix.length >= 3 ? damerauLevenshtein(token, prefix) : 99;
@@ -550,11 +727,9 @@ export function scoreFuzzyPatientMatch(patient, rawQuery) {
   const combinedText = `${id} ${name} ${treatment} ${dentist}`;
   const words = combinedText.split(/[\s\-_/.,]+/).filter(Boolean);
 
-  // Check digit-focused phone match whenever query contains digits
   const qDigits = q.replace(/\D/g, '');
   const phoneScore = qDigits.length >= 3 ? scorePhoneDigits(qDigits, patient.mobile) : 0;
 
-  // Multi-token text match (every word in query must match reasonably if >1 word)
   const qTokens = q.split(/\s+/).filter(Boolean);
   let textScore = 0;
   if (qTokens.length === 1) {
@@ -601,4 +776,3 @@ export function fuzzySearchPatients(patients, rawQuery, limit = 7) {
   });
   return scored.slice(0, limit);
 }
-

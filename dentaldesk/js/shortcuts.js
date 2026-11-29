@@ -6,6 +6,7 @@ const SHORTCUT_GROUPS = [
     items: [
       { keys: ['Ctrl', 'K'], altKeys: ['⌘', 'K'], label: 'Focus patient search', route: null },
       { keys: ['N'], label: 'Add new patient', route: null },
+      { keys: ['A'], label: 'Book appointment', route: null },
       { keys: ['F'], label: 'Create follow-up task', route: null },
       { keys: ['T'], label: 'Toggle light / dark theme', route: null },
       { keys: ['?'], label: 'Open or close this shortcuts guide', route: null },
@@ -13,16 +14,18 @@ const SHORTCUT_GROUPS = [
     ]
   },
   {
-    title: 'Workspace Navigation',
+    title: 'Clinic Modules (1–9, 0)',
     items: [
       { keys: ['1'], label: 'Dashboard', route: 'dashboard' },
-      { keys: ['2'], label: 'Patients Directory', route: 'patients' },
-      { keys: ['3'], label: 'Recall Queue', route: 'recall-queue' },
-      { keys: ['4'], label: 'Follow-up Tasks', route: 'followups' },
-      { keys: ['5'], label: 'Calendar', route: 'calendar' },
-      { keys: ['6'], label: 'Recall Campaigns', route: 'campaigns' },
-      { keys: ['7'], label: 'Analytics', route: 'analytics' },
-      { keys: ['8'], label: 'Settings & Backup', route: 'settings' }
+      { keys: ['2'], label: 'Patients', route: 'patients' },
+      { keys: ['3'], label: 'Appointments', route: 'appointments' },
+      { keys: ['4'], label: 'Recall Radar', route: 'recall-radar' },
+      { keys: ['5'], label: 'Treatments', route: 'treatments' },
+      { keys: ['6'], label: 'Prescriptions', route: 'prescriptions' },
+      { keys: ['7'], label: 'Billing', route: 'billing' },
+      { keys: ['8'], label: 'Follow-ups', route: 'followups' },
+      { keys: ['9'], label: 'Reports & Analytics', route: 'analytics' },
+      { keys: ['0'], label: 'Settings & Backup', route: 'settings' }
     ]
   }
 ];
@@ -30,12 +33,14 @@ const SHORTCUT_GROUPS = [
 const ROUTE_BY_DIGIT = {
   '1': 'dashboard',
   '2': 'patients',
-  '3': 'recall-queue',
-  '4': 'followups',
-  '5': 'calendar',
-  '6': 'campaigns',
-  '7': 'analytics',
-  '8': 'settings'
+  '3': 'appointments',
+  '4': 'recall-radar',
+  '5': 'treatments',
+  '6': 'prescriptions',
+  '7': 'billing',
+  '8': 'followups',
+  '9': 'analytics',
+  '0': 'settings'
 };
 
 function isShortcutsModalOpen() {
@@ -80,7 +85,7 @@ export function toggleShortcutsHelpModal(navigateTo) {
     bodyHtml: `
       <div id="shortcutsGuideRoot" class="shortcuts-guide">
         <p class="shortcuts-intro">
-          Navigate between clinic modules and trigger common recall actions without leaving the keyboard.
+          Navigate across all 10 DentalDesk modules and trigger quick actions without leaving the keyboard.
         </p>
         <div class="shortcuts-grid">
           ${SHORTCUT_GROUPS.map(
@@ -131,6 +136,7 @@ export function toggleShortcutsHelpModal(navigateTo) {
  *   navigateTo: (route: string) => void,
  *   focusSearch: () => void,
  *   openNewPatient: () => void,
+ *   openNewAppointment: () => void,
  *   openNewFollowup: () => void,
  *   toggleTheme: () => void,
  *   closeOverlays: () => void
@@ -147,7 +153,6 @@ export function registerGlobalShortcuts(handlers) {
       return;
     }
 
-    // Ctrl+K / Cmd+K focuses global search even from inputs
     if (isMod && lower === 'k') {
       e.preventDefault();
       handlers.closeOverlays();
@@ -155,19 +160,16 @@ export function registerGlobalShortcuts(handlers) {
       return;
     }
 
-    // Never hijack typing inside inputs, textareas, selects, or modified combos
     if (isMod || e.altKey || isEditableTarget(e.target)) {
       return;
     }
 
-    // '?' opens or closes the shortcuts help modal
     if (key === '?') {
       e.preventDefault();
       toggleShortcutsHelpModal(handlers.navigateTo);
       return;
     }
 
-    // Block single-key navigation/creation shortcuts while another modal/drawer is open
     if (isAnyModalOrDrawerOpen()) {
       return;
     }
@@ -181,6 +183,12 @@ export function registerGlobalShortcuts(handlers) {
     if (lower === 'n') {
       e.preventDefault();
       handlers.openNewPatient();
+      return;
+    }
+
+    if (lower === 'a' && typeof handlers.openNewAppointment === 'function') {
+      e.preventDefault();
+      handlers.openNewAppointment();
       return;
     }
 

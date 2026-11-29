@@ -244,6 +244,7 @@ function getCampaignStats(camp) {
  * @param {HTMLElement} container
  */
 export function renderCampaignsView(container) {
+  const embedded = container?.id === 'radarCampaignsHost';
   const campaigns = getCampaigns();
   const settings = getSettings();
   const templates = settings.templates || [];
@@ -272,22 +273,34 @@ export function renderCampaignsView(container) {
     : 'Select a patient from a campaign to generate a personalized recall message.';
 
   container.innerHTML = `
-    <div class="page-header">
-      <div>
-        <h2 class="page-heading">Recall Campaigns & WhatsApp Outreach</h2>
-        <p class="page-subheading">Organize targeted recall drives and manually reach out via WhatsApp or phone — messages are never sent automatically</p>
-      </div>
-      <div class="page-actions">
-        <button type="button" class="btn btn-primary" id="cmpNewBtn">${iconSvg('plus', 16)}<span>New Campaign</span></button>
-      </div>
-    </div>
+    ${
+      embedded
+        ? `<div class="toolbar">
+            <div>
+              <h3 class="card-title">Recall Campaigns & WhatsApp Message Generator</h3>
+              <p class="card-subtitle">Select a segment and prepare personalized messages in English, Hindi, or Marathi for manual WhatsApp outreach</p>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-primary" id="cmpNewBtn">${iconSvg('plus', 16)}<span>New Campaign</span></button>
+            </div>
+          </div>`
+        : `<div class="page-header">
+            <div>
+              <h2 class="page-heading">Recall Campaigns & WhatsApp Outreach</h2>
+              <p class="page-subheading">Organize targeted recall drives and manually reach out via WhatsApp or phone — messages are never sent automatically</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-primary" id="cmpNewBtn">${iconSvg('plus', 16)}<span>New Campaign</span></button>
+            </div>
+          </div>
 
-    <div class="alert-banner alert-banner-info">
-      <div style="display:flex; align-items:center; gap:10px; font-size:13px;">
-        ${iconSvg('info', 17)}
-        <span><strong>Manual Outreach Workflow:</strong> Click <em>Open WhatsApp</em> to prefill a personalized message in WhatsApp, then record whether the patient was contacted or completed their visit.</span>
-      </div>
-    </div>
+          <div class="alert-banner alert-banner-info">
+            <div style="display:flex; align-items:center; gap:10px; font-size:13px;">
+              ${iconSvg('info', 17)}
+              <span><strong>Manual Outreach Workflow:</strong> Click <em>Open WhatsApp</em> to prefill a personalized message in WhatsApp, then record whether the patient was contacted or completed their visit.</span>
+            </div>
+          </div>`
+    }
 
     ${
       campaigns.length

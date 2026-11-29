@@ -1,10 +1,34 @@
-import { drawDonutChart, drawGroupedBarChart } from './charts.js';
+import { drawDonutChart, drawGroupedBarChart, drawRecallPerformanceChart } from './charts.js';
 import { iconSvg } from './icons.js';
 import { computeClinicMetrics, evaluatePatientRecall, RECALL_STATUS, renderRecallStatusLabel } from './recall-engine.js';
-import { getFollowups, getPatientById, getPatients, toggleFollowupCompleted } from './storage.js';
-import { addDays, diffDays, escapeHtml, formatDate, parseLocalDate, showToast, todayISO } from './utils.js';
+import {
+  getAppointments,
+  getFollowups,
+  getInvoices,
+  getPatientById,
+  getPatients,
+  toggleFollowupCompleted
+} from './storage.js';
+import {
+  addDays,
+  diffDays,
+  escapeHtml,
+  formatCurrency,
+  formatDate,
+  formatTime12h,
+  parseLocalDate,
+  showToast,
+  todayISO
+} from './utils.js';
 import { computeMonthlyRecallSeries } from './analytics.js';
-import { openPatientFormModal, openPatientProfileDrawer, openWhatsAppModalForPatient, setPatientsFilterPatch } from './patients.js';
+import {
+  openPatientFormModal,
+  openPatientProfileDrawer,
+  openWhatsAppModalForPatient,
+  setPatientsFilterPatch
+} from './patients.js';
+import { openAppointmentFormModal, setAppointmentsFilterPatch } from './appointments.js';
+import { openInvoiceFormModal } from './billing.js';
 import { setRecallQueueTab } from './recall-queue.js';
 import { openFollowupFormModal, setFollowupsTab } from './followups.js';
 
@@ -16,7 +40,8 @@ const TIME_RANGES = [
 ];
 
 const dashState = {
-  timeRange: 'all' // all | 30d | 90d | ytd
+  timeRange: 'all', // all | 30d | 90d | ytd
+  selectedDate: todayISO()
 };
 
 function getTimeRangeWindow(rangeKey, today) {
@@ -39,9 +64,14 @@ function inDateWindow(iso, start, end) {
   return true;
 }
 
-function filterDashboardRecords(patients, followups, windowInfo) {
+function filterDashboardRecords(patients, followups, appointments, invoices, windowInfo) {
   if (!windowInfo.start) {
-    return { filteredPatients: patients, filteredFollowups: followups };
+    return {
+      filteredPatients: patients,
+      filteredFollowups: followups,
+      filteredAppointments: appointments,
+      filteredInvoices: invoices
+    };
   }
   const { start, end } = windowInfo;
 
@@ -50,6 +80,7 @@ function filterDashboardRecords(patients, followups, windowInfo) {
       inDateWindow(p.nextRecallDate, start, end) ||
       inDateWindow(p.lastCompletedAt, start, end) ||
       inDateWindow(p.lastContactedAt, start, end) ||
+      inDateWindow(p.registrationDate, start, end) ||
       (p.recallHistory || []).some((h) => inDateWindow(h.date, start, end))
   );
 
@@ -57,12 +88,12 @@ function filterDashboardRecords(patients, followups, windowInfo) {
     (f) => inDateWindow(f.dueDate, start, end) || inDateWindow(f.completedAt, start, end)
   );
 
-  return { filteredPatients, filteredFollowups };
+  const filteredAppointments = appointments.filter((a) => inDateWindow(a.date, start, end));
+  const filteredInvoices = invoices.filter((inv) => inDateWindow(inv.date, start, end));
+
+  return { filteredPatients, filteredFollowups, filteredAppointments, filteredInvoices };
 }
 
-/**
- * Computes Recall Activity (Contacts Logged vs Completed Visits) adapted to the selected Time Range.
- */
 function computeDashboardActivitySeries(patients, rangeKey, today) {
   if (rangeKey === '30d') {
     const buckets = [];
@@ -83,7 +114,7 @@ function computeDashboardActivitySeries(patients, rangeKey, today) {
     }
     return {
       title: 'Recall Activity (Last 30 Days)',
-      subtitle: '5-day outreach contacts logged vs completed recalls',
+      subtitle: '5-day outreach contacts logged vs completed recall visits',
       series: buckets
     };
   }
@@ -112,12 +143,11 @@ function computeDashboardActivitySeries(patients, rangeKey, today) {
     }
     return {
       title: rangeKey === '90d' ? 'Recall Activity (Last 90 Days)' : 'Recall Activity (Year to Date)',
-      subtitle: 'Monthly outreach contacts logged vs completed recalls',
+      subtitle: 'Monthly outreach contacts logged vs completed recall visits',
       series: months
     };
   }
 
-  // Default ('all'): Last 7 Days daily view
   const days = [];
   for (let offset = -6; offset <= 0; offset++) {
     const iso = addDays(today, offset);
@@ -136,14 +166,11 @@ function computeDashboardActivitySeries(patients, rangeKey, today) {
   }
   return {
     title: 'Recall Activity (Last 7 Days)',
-    subtitle: 'Daily outreach contacts logged vs completed recalls',
+    subtitle: 'Daily outreach contacts logged vs completed recall visits',
     series: days
   };
 }
 
-/**
- * Computes Recall Trend (Scheduled vs Completed) adapted to the selected Time Range.
- */
 function computeDashboardTrendSeries(patients, rangeKey, today) {
   if (rangeKey === '30d') {
     const buckets = [];
@@ -209,21 +236,164 @@ function computeDashboardTrendSeries(patients, rangeKey, today) {
 }
 
 /**
- * Renders the Real-time Clinic Dashboard.
+ * Computes chronological recall conversion rate (%) buckets adapted to the selected Time Range.
+ * Counts distinct patients with due recalls, outreach contacts, or completions in each bucket.
+ * @param {Array<Record<string, any>>} patients
+ * @param {string} rangeKey
+ * @param {string} [today]
+ */
+export function computeRecallPerformanceSeries(patients, rangeKey, today = todayISO()) {
+  const buckets = [];
+
+  if (rangeKey === '30d') {
+    for (let i = 0; i < 6; i++) {
+      const bStart = addDays(today, -29 + i * 5);
+      const bEnd = i === 5 ? today : addDays(bStart, 4);
+      const dt = parseLocalDate(bStart);
+      const label = dt ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : bStart;
+      buckets.push({ start: bStart, end: bEnd, label, actionableIds: new Set(), completedIds: new Set() });
+    }
+  } else if (rangeKey === '90d') {
+    for (let i = 0; i < 6; i++) {
+      const bStart = addDays(today, -89 + i * 15);
+      const bEnd = i === 5 ? today : addDays(bStart, 14);
+      const dt = parseLocalDate(bStart);
+      const label = dt ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : bStart;
+      buckets.push({ start: bStart, end: bEnd, label, actionableIds: new Set(), completedIds: new Set() });
+    }
+  } else if (rangeKey === 'ytd') {
+    const base = parseLocalDate(today);
+    const endMonth = base.getMonth();
+    for (let mIdx = 0; mIdx <= endMonth; mIdx++) {
+      const first = new Date(base.getFullYear(), mIdx, 1);
+      const last = new Date(base.getFullYear(), mIdx + 1, 0);
+      const bStart = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`;
+      const bEnd = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`;
+      const label = first.toLocaleDateString('en-US', { month: 'short' });
+      buckets.push({ start: bStart, end: bEnd, label, actionableIds: new Set(), completedIds: new Set() });
+    }
+  } else {
+    const base = parseLocalDate(today);
+    for (let offset = -4; offset <= 1; offset++) {
+      const first = new Date(base.getFullYear(), base.getMonth() + offset, 1);
+      const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+      const bStart = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`;
+      const bEnd = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`;
+      const label = first.toLocaleDateString('en-US', { month: 'short' });
+      buckets.push({ start: bStart, end: bEnd, label, actionableIds: new Set(), completedIds: new Set() });
+    }
+  }
+
+  for (const p of patients) {
+    const pid = p.id;
+    if (!pid) continue;
+
+    if (p.nextRecallDate) {
+      const dueBucket = buckets.find((b) => p.nextRecallDate >= b.start && p.nextRecallDate <= b.end);
+      if (dueBucket && p.nextRecallDate <= today) {
+        dueBucket.actionableIds.add(pid);
+      }
+    }
+
+    if (p.lastContactedAt) {
+      const cBucket = buckets.find((b) => p.lastContactedAt >= b.start && p.lastContactedAt <= b.end);
+      if (cBucket) cBucket.actionableIds.add(pid);
+    }
+
+    if (p.lastCompletedAt) {
+      const compBucket = buckets.find((b) => p.lastCompletedAt >= b.start && p.lastCompletedAt <= b.end);
+      if (compBucket) {
+        compBucket.actionableIds.add(pid);
+        compBucket.completedIds.add(pid);
+      }
+    }
+
+    for (const h of p.recallHistory || []) {
+      const hb = buckets.find((b) => h.date >= b.start && h.date <= b.end);
+      if (!hb) continue;
+      if (h.action === 'Contacted' || h.action === 'Completed') {
+        hb.actionableIds.add(pid);
+      }
+      if (h.action === 'Completed') {
+        hb.completedIds.add(pid);
+      }
+    }
+  }
+
+  const points = buckets.map((b) => {
+    const actionable = b.actionableIds.size;
+    const completed = b.completedIds.size;
+    const conversionRate = actionable > 0 ? Math.round((completed / actionable) * 100) : 0;
+    return { label: b.label, actionable, completed, conversionRate };
+  });
+
+  const subtitleByRange = {
+    '30d': '5-day follow-up conversion rate (%) across the last 30 days',
+    '90d': '15-day follow-up conversion rate (%) across the last 90 days',
+    ytd: 'Monthly follow-up conversion rate (%) year to date',
+    all: 'Monthly follow-up conversion rate (%) across the 6-month recall window'
+  };
+
+  return {
+    subtitle: subtitleByRange[rangeKey] || subtitleByRange.all,
+    points
+  };
+}
+
+function getApptBadgeClass(status) {
+  if (status === 'Confirmed') return 'status-due-soon';
+  if (status === 'Checked in') return 'status-contacted';
+  if (status === 'Completed') return 'status-completed';
+  if (status === 'Cancelled' || status === 'No-show') return 'status-overdue';
+  return 'status-upcoming';
+}
+
+/**
+ * Renders the DentalDesk 2.0 Clinic Operating Dashboard.
  * @param {HTMLElement} container
  * @param {(route: string) => void} navigate
  */
 export function renderDashboardView(container, navigate) {
   const today = todayISO();
+  const focusDate = dashState.selectedDate || today;
   const allPatients = getPatients();
   const allFollowups = getFollowups();
+  const allAppointments = getAppointments();
+  const allInvoices = getInvoices();
 
   const windowInfo = getTimeRangeWindow(dashState.timeRange, today);
-  const { filteredPatients, filteredFollowups } = filterDashboardRecords(allPatients, allFollowups, windowInfo);
+  const { filteredPatients, filteredFollowups, filteredAppointments, filteredInvoices } = filterDashboardRecords(
+    allPatients,
+    allFollowups,
+    allAppointments,
+    allInvoices,
+    windowInfo
+  );
   const metrics = computeClinicMetrics(filteredPatients, filteredFollowups, today);
+
+  const dayAppointments = allAppointments
+    .filter((a) => a.date === focusDate)
+    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+  const upcomingBookings = allAppointments.filter(
+    (a) => a.date >= today && a.status !== 'Cancelled' && a.status !== 'Completed' && a.status !== 'No-show'
+  ).length;
+  const completedAppts = filteredAppointments.filter((a) => a.status === 'Completed').length;
+  const cancelledOrNoShow = filteredAppointments.filter(
+    (a) => a.status === 'Cancelled' || a.status === 'No-show'
+  ).length;
+
+  const totalCollections = filteredInvoices.reduce((sum, inv) => sum + (Number(inv.paidAmount) || 0), 0);
+  const pendingPayments = allInvoices.reduce((sum, inv) => sum + Math.max(0, Number(inv.balance) || 0), 0);
+  const unpaidInvoiceCount = allInvoices.filter((inv) => (Number(inv.balance) || 0) > 0).length;
+
+  const newPatientsInWindow = windowInfo.start
+    ? allPatients.filter((p) => inDateWindow(p.registrationDate || (p.createdAt || '').slice(0, 10), windowInfo.start, windowInfo.end)).length
+    : allPatients.filter((p) => inDateWindow(p.registrationDate || (p.createdAt || '').slice(0, 10), addDays(today, -29), today)).length;
 
   const activityCfg = computeDashboardActivitySeries(filteredPatients, dashState.timeRange, today);
   const trendCfg = computeDashboardTrendSeries(filteredPatients, dashState.timeRange, today);
+  const perfCfg = computeRecallPerformanceSeries(allPatients, dashState.timeRange, today);
 
   const enrichedPatients = filteredPatients.map((p) => ({ ...p, eval: evaluatePatientRecall(p, today) }));
 
@@ -243,18 +413,29 @@ export function renderDashboardView(container, navigate) {
   const isFiltered = dashState.timeRange !== 'all';
   const rangeSummaryText = isFiltered
     ? `${formatDate(windowInfo.start)} – ${formatDate(windowInfo.end)} · ${filteredPatients.length} of ${allPatients.length} patients`
-    : `All ${allPatients.length} stored patient records`;
+    : `${allPatients.length} patients · ${allAppointments.length} bookings · ${allInvoices.length} invoices`;
 
   container.innerHTML = `
     <div class="page-header">
       <div>
-        <h2 class="page-heading">Clinic Recall Overview</h2>
-        <p class="page-subheading">Real-time recall radar · ${escapeHtml(rangeSummaryText)}</p>
+        <h2 class="page-heading">Clinic Operations Overview</h2>
+        <p class="page-subheading">One Platform. Every Dental Clinic Operation. Simplified. · ${escapeHtml(rangeSummaryText)}</p>
       </div>
       <div class="page-actions">
+        <button type="button" class="btn btn-secondary" id="dashBookApptBtn">${iconSvg('appointments', 16)}<span>Book Appointment</span></button>
+        <button type="button" class="btn btn-secondary" id="dashNewInvoiceBtn">${iconSvg('billing', 16)}<span>Create Invoice</span></button>
         <button type="button" class="btn btn-secondary" id="dashAddFollowupBtn">${iconSvg('followups', 16)}<span>New Follow-up</span></button>
-        <button type="button" class="btn btn-secondary" id="dashOpenQueueBtn">${iconSvg('radar', 16)}<span>Open Recall Queue</span></button>
         <button type="button" class="btn btn-primary" id="dashAddPatientBtn">${iconSvg('plus', 16)}<span>Add Patient</span></button>
+      </div>
+    </div>
+
+    <div class="alert-banner alert-banner-info" style="margin-bottom:14px;" role="note">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; width:100%; font-size:13px;">
+        <span>
+          <strong>Available Now:</strong> Recall Radar — Free patient recall management ·
+          <strong>Clinic Suite (Local MVP):</strong> Appointments, Treatments, Prescriptions & Billing stored locally in your browser.
+        </span>
+        <button type="button" class="btn btn-sm btn-secondary" id="dashOpenRadarBtn">${iconSvg('radar', 14)}<span>Open Recall Radar</span></button>
       </div>
     </div>
 
@@ -277,9 +458,10 @@ export function renderDashboardView(container, navigate) {
           ).join('')}
         </div>
       </div>
-      <div class="meta-inline">
-        <span>${escapeHtml(windowInfo.label)}</span>
-        ${isFiltered ? `<span class="meta-sep">·</span><span class="mono">${escapeHtml(formatDate(windowInfo.start))} – ${escapeHtml(formatDate(windowInfo.end))}</span>` : ''}
+      <div class="toolbar-group">
+        <label for="dashDatePicker" style="font-size:13px; font-weight:600; color:var(--text-secondary);">Schedule Date</label>
+        <input id="dashDatePicker" type="date" class="input" style="width:auto;" value="${escapeHtml(focusDate)}" />
+        ${focusDate !== today ? `<button type="button" class="btn btn-sm btn-ghost" id="dashTodayDateBtn">Today</button>` : ''}
       </div>
     </div>
 
@@ -288,49 +470,55 @@ export function renderDashboardView(container, navigate) {
         ? `<div class="alert-banner alert-banner-danger" role="alert">
             <div style="display:flex; align-items:center; gap:10px; font-weight:600;">
               ${iconSvg('alertCircle', 18)}
-              <span>Overdue Recall Alert: ${metrics.overdue} ${metrics.overdue === 1 ? 'patient has' : 'patients have'} passed their recall date${isFiltered ? ` in ${escapeHtml(windowInfo.label)}` : ''} and require outreach.</span>
+              <span>Overdue Recall Alert: ${metrics.overdue} ${metrics.overdue === 1 ? 'patient has' : 'patients have'} passed their recall date${isFiltered ? ` in ${escapeHtml(windowInfo.label)}` : ''} and need outreach.</span>
             </div>
-            <button type="button" class="btn btn-sm btn-secondary" id="dashAlertQueueBtn">Review Overdue</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="dashAlertQueueBtn">Open Recall Radar</button>
           </div>`
         : ''
     }
 
-    <!-- 8 Live Metrics -->
+    <!-- 8 Operational KPIs -->
     <div class="kpi-grid">
       <button type="button" class="kpi-card" data-dash-jump="patients-all">
         <div class="kpi-label"><span>${isFiltered ? 'Patients in Period' : 'Total Patients'}</span></div>
         <div class="kpi-value">${metrics.totalPatients}</div>
-        <div class="kpi-meta">${isFiltered ? `Of ${allPatients.length} registered` : 'Registered clinic roster'}</div>
+        <div class="kpi-meta">${newPatientsInWindow} new (${isFiltered ? escapeHtml(windowInfo.label) : 'last 30d'})</div>
       </button>
 
-      <button type="button" class="kpi-card kpi-tone-warning" data-dash-jump="queue-actionable">
-        <div class="kpi-label"><span>Due for Recall</span></div>
+      <button type="button" class="kpi-card kpi-tone-primary" data-dash-jump="appointments-day">
+        <div class="kpi-label"><span>${focusDate === today ? "Today's Appointments" : 'Selected Day Bookings'}</span></div>
+        <div class="kpi-value">${dayAppointments.length}</div>
+        <div class="kpi-meta">${upcomingBookings} upcoming active bookings</div>
+      </button>
+
+      <button type="button" class="kpi-card kpi-tone-warning" data-dash-jump="queue-overdue">
+        <div class="kpi-label"><span>Due & Overdue Recalls</span></div>
         <div class="kpi-value">${metrics.dueForRecall}</div>
-        <div class="kpi-meta">${metrics.dueToday} today · ${metrics.dueSoon} within 7d</div>
+        <div class="kpi-meta">${metrics.overdue} overdue · ${metrics.dueToday + metrics.dueSoon} due ≤7d</div>
       </button>
 
-      <button type="button" class="kpi-card kpi-tone-danger" data-dash-jump="queue-overdue">
-        <div class="kpi-label"><span>Overdue Patients</span></div>
-        <div class="kpi-value">${metrics.overdue}</div>
-        <div class="kpi-meta">Past scheduled recall date</div>
+      <button type="button" class="kpi-card kpi-tone-accent" data-dash-jump="analytics">
+        <div class="kpi-label"><span>Recall Conversion Rate</span></div>
+        <div class="kpi-value">${metrics.conversionRate}%</div>
+        <div class="kpi-meta">${metrics.completed} completed recall visits</div>
       </button>
 
-      <button type="button" class="kpi-card kpi-tone-primary" data-dash-jump="queue-upcoming">
-        <div class="kpi-label"><span>Upcoming Recalls</span></div>
-        <div class="kpi-value">${metrics.upcoming}</div>
-        <div class="kpi-meta">More than 7 days remaining</div>
+      <button type="button" class="kpi-card kpi-tone-accent" data-dash-jump="billing">
+        <div class="kpi-label"><span>Total Collections</span></div>
+        <div class="kpi-value">${escapeHtml(formatCurrency(totalCollections))}</div>
+        <div class="kpi-meta">${isFiltered ? escapeHtml(windowInfo.label) : 'Recorded clinic payments'}</div>
       </button>
 
-      <button type="button" class="kpi-card kpi-tone-accent" data-dash-jump="queue-contacted">
-        <div class="kpi-label"><span>Contacted Patients</span></div>
-        <div class="kpi-value">${metrics.contacted}</div>
-        <div class="kpi-meta">Awaiting clinic visit</div>
+      <button type="button" class="kpi-card ${pendingPayments > 0 ? 'kpi-tone-danger' : ''}" data-dash-jump="billing">
+        <div class="kpi-label"><span>Pending Payments</span></div>
+        <div class="kpi-value">${escapeHtml(formatCurrency(pendingPayments))}</div>
+        <div class="kpi-meta">${unpaidInvoiceCount} ${unpaidInvoiceCount === 1 ? 'invoice' : 'invoices'} with balance due</div>
       </button>
 
-      <button type="button" class="kpi-card" data-dash-jump="queue-completed">
-        <div class="kpi-label"><span>Completed Recalls</span></div>
-        <div class="kpi-value">${metrics.completed}</div>
-        <div class="kpi-meta">Cycle visits completed</div>
+      <button type="button" class="kpi-card" data-dash-jump="appointments-all">
+        <div class="kpi-label"><span>Appointment Outcomes</span></div>
+        <div class="kpi-value">${completedAppts}</div>
+        <div class="kpi-meta">${cancelledOrNoShow} cancelled or no-show${isFiltered ? ' in range' : ''}</div>
       </button>
 
       <button type="button" class="kpi-card" data-dash-jump="followups-today">
@@ -338,12 +526,26 @@ export function renderDashboardView(container, navigate) {
         <div class="kpi-value">${metrics.pendingFollowups}</div>
         <div class="kpi-meta">${metrics.overdueFollowups} overdue tasks</div>
       </button>
+    </div>
 
-      <button type="button" class="kpi-card kpi-tone-accent" data-dash-jump="analytics">
-        <div class="kpi-label"><span>Recall Conversion Rate</span></div>
-        <div class="kpi-value">${metrics.conversionRate}%</div>
-        <div class="kpi-meta">${metrics.completed} of ${metrics.dueForRecall + metrics.contacted + metrics.completed} actionable</div>
-      </button>
+    <!-- Recall Performance (Chart.js) -->
+    <div class="card" style="margin-bottom:22px;">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Recall Performance</h3>
+          <p class="card-subtitle">${escapeHtml(perfCfg.subtitle)}</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+          <div style="text-align:right;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); font-weight:600;">Period Conversion</div>
+            <div class="mono" style="font-size:18px; font-weight:700; color:var(--accent-text);">${metrics.conversionRate}% <span style="font-size:12px; font-weight:500; color:var(--text-muted);">(${metrics.completed}/${metrics.dueForRecall + metrics.contacted + metrics.completed})</span></div>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" id="dashPerfRadarBtn">${iconSvg('radar', 14)}<span>Recall Queue</span></button>
+        </div>
+      </div>
+      <div class="chart-canvas-wrap chart-canvas-wrap-tall">
+        <canvas id="dashRecallPerfChart" aria-label="Recall Performance conversion rate chart"></canvas>
+      </div>
     </div>
 
     <!-- Charts Row -->
@@ -379,7 +581,7 @@ export function renderDashboardView(container, navigate) {
           <h3 class="card-title">${escapeHtml(trendCfg.title)}</h3>
           <p class="card-subtitle">${escapeHtml(trendCfg.subtitle)}</p>
         </div>
-        <button type="button" class="btn btn-sm btn-secondary" id="dashViewAnalyticsBtn">Detailed Analytics</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="dashViewAnalyticsBtn">Reports & Analytics</button>
       </div>
       <div class="chart-canvas-wrap">
         <canvas id="dashMonthlyChart"></canvas>
@@ -388,6 +590,42 @@ export function renderDashboardView(container, navigate) {
 
     <!-- Actionable Lists -->
     <div class="dashboard-lists-grid">
+      <!-- Chair Schedule for Selected Date -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">${focusDate === today ? "Today's Chair Schedule" : `Chair Schedule · ${escapeHtml(formatDate(focusDate))}`}</h3>
+            <p class="card-subtitle">${dayAppointments.length} booked appointments</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" id="dashAllApptsBtn">Schedule</button>
+        </div>
+        ${
+          dayAppointments.length
+            ? `<div class="list-stack">
+                ${dayAppointments
+                  .slice(0, 5)
+                  .map((a) => {
+                    const p = getPatientById(a.patientId);
+                    return `
+                      <div class="list-row">
+                        <div style="min-width:0;">
+                          <button type="button" class="btn-ghost" data-dash-pat="${escapeHtml(a.patientId)}" style="border:none; padding:0; font-weight:600; font-size:14px; background:transparent; text-align:left;">
+                            ${escapeHtml(p?.fullName || a.patientId)}
+                          </button>
+                          <div class="list-row-sub truncate">
+                            <span class="mono">${escapeHtml(formatTime12h(a.time))}</span> · ${escapeHtml(a.treatmentType)} · ${escapeHtml(a.dentistName)}
+                          </div>
+                        </div>
+                        <span class="status-label ${getApptBadgeClass(a.status)}">${escapeHtml(a.status)}</span>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>`
+            : `<p style="font-size:13px; color:var(--text-muted);">No appointments booked for ${escapeHtml(formatDate(focusDate))}.</p>`
+        }
+      </div>
+
       <!-- Today's Follow-up List -->
       <div class="card">
         <div class="card-header">
@@ -428,7 +666,7 @@ export function renderDashboardView(container, navigate) {
             <h3 class="card-title">Overdue Recall Patients</h3>
             <p class="card-subtitle">${overduePatients.length} overdue</p>
           </div>
-          <button type="button" class="btn btn-sm btn-ghost" id="dashOverdueMoreBtn">Queue</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="dashOverdueMoreBtn">Recall Radar</button>
         </div>
         ${
           overduePatients.length
@@ -497,18 +735,33 @@ export function renderDashboardView(container, navigate) {
     });
   });
 
+  container.querySelector('#dashDatePicker')?.addEventListener('change', (e) => {
+    dashState.selectedDate = e.target.value || today;
+    rerender();
+  });
+  container.querySelector('#dashTodayDateBtn')?.addEventListener('click', () => {
+    dashState.selectedDate = today;
+    rerender();
+  });
+
   container.querySelector('#dashAddPatientBtn')?.addEventListener('click', () => openPatientFormModal(null, rerender));
+  container.querySelector('#dashBookApptBtn')?.addEventListener('click', () =>
+    openAppointmentFormModal({ prefillDate: focusDate }, rerender)
+  );
+  container.querySelector('#dashNewInvoiceBtn')?.addEventListener('click', () => openInvoiceFormModal({}, rerender));
   container.querySelector('#dashAddFollowupBtn')?.addEventListener('click', () => openFollowupFormModal(null, rerender));
-  container.querySelector('#dashOpenQueueBtn')?.addEventListener('click', () => navigate('recall-queue'));
+  container.querySelector('#dashOpenRadarBtn')?.addEventListener('click', () => navigate('recall-radar'));
+  container.querySelector('#dashPerfRadarBtn')?.addEventListener('click', () => navigate('recall-radar'));
   container.querySelector('#dashAlertQueueBtn')?.addEventListener('click', () => {
     setRecallQueueTab('overdue');
-    navigate('recall-queue');
+    navigate('recall-radar');
   });
   container.querySelector('#dashViewAnalyticsBtn')?.addEventListener('click', () => navigate('analytics'));
+  container.querySelector('#dashAllApptsBtn')?.addEventListener('click', () => navigate('appointments'));
   container.querySelector('#dashAllFuBtn')?.addEventListener('click', () => navigate('followups'));
   container.querySelector('#dashOverdueMoreBtn')?.addEventListener('click', () => {
     setRecallQueueTab('overdue');
-    navigate('recall-queue');
+    navigate('recall-radar');
   });
   container.querySelector('#dashAllPatientsBtn')?.addEventListener('click', () => navigate('patients'));
 
@@ -518,21 +771,17 @@ export function renderDashboardView(container, navigate) {
       if (target === 'patients-all') {
         setPatientsFilterPatch({ recallStatus: 'All', treatment: 'All', search: '' });
         navigate('patients');
-      } else if (target === 'queue-actionable') {
-        setRecallQueueTab('actionable');
-        navigate('recall-queue');
+      } else if (target === 'appointments-day') {
+        setAppointmentsFilterPatch({ view: 'day', focusDate });
+        navigate('appointments');
+      } else if (target === 'appointments-all') {
+        setAppointmentsFilterPatch({ view: 'list' });
+        navigate('appointments');
       } else if (target === 'queue-overdue') {
         setRecallQueueTab('overdue');
-        navigate('recall-queue');
-      } else if (target === 'queue-upcoming') {
-        setRecallQueueTab('upcoming');
-        navigate('recall-queue');
-      } else if (target === 'queue-contacted') {
-        setRecallQueueTab('contacted');
-        navigate('recall-queue');
-      } else if (target === 'queue-completed') {
-        setRecallQueueTab('completed');
-        navigate('recall-queue');
+        navigate('recall-radar');
+      } else if (target === 'billing') {
+        navigate('billing');
       } else if (target === 'followups-today') {
         setFollowupsTab('today');
         navigate('followups');
@@ -559,6 +808,16 @@ export function renderDashboardView(container, navigate) {
   });
 
   requestAnimationFrame(() => {
+    const perfCanvas = container.querySelector('#dashRecallPerfChart');
+    if (perfCanvas) {
+      drawRecallPerformanceChart(perfCanvas, {
+        labels: perfCfg.points.map((pt) => pt.label),
+        conversionRates: perfCfg.points.map((pt) => pt.conversionRate),
+        completedCounts: perfCfg.points.map((pt) => pt.completed),
+        actionableCounts: perfCfg.points.map((pt) => pt.actionable)
+      });
+    }
+
     const actCanvas = container.querySelector('#dashActivityChart');
     if (actCanvas) {
       drawGroupedBarChart(actCanvas, {

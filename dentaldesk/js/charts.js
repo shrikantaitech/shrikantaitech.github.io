@@ -1,14 +1,18 @@
 /**
- * Lightweight, 100% offline-capable HiDPI Canvas Charts for ShrikantAI Recall Radar
+ * Lightweight, 100% offline-capable HiDPI Canvas & Chart.js Visualizations for ShrikantAI DentalDesk
  */
+import Chart from 'chart.js/auto';
+
+const chartJsInstances = new WeakMap();
 
 function getThemeColors() {
   const isDark = document.getElementById('app')?.getAttribute('data-theme') === 'dark';
   return {
     text: isDark ? '#CBD5E1' : '#475569',
-    textStrong: isDark ? '#F8FAFC' : '#101B35',
-    grid: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(16, 27, 53, 0.08)',
-    surface: isDark ? '#101B35' : '#FFFFFF',
+    textStrong: isDark ? '#F8FAFC' : '#0F172A',
+    grid: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
+    surface: isDark ? '#0F172A' : '#FFFFFF',
+    tooltipBg: isDark ? '#1E293B' : '#0F172A',
     primary: '#2563EB',
     accent: '#14B8A6',
     warning: '#F59E0B',
@@ -291,3 +295,189 @@ export function drawHorizontalBarChart(canvas, config) {
     ctx.fillText(String(item.value), width - 6, cy);
   });
 }
+
+/**
+ * Renders the Recall Performance trend widget using Chart.js.
+ * Visualizes conversion rate (%) trend line alongside completed vs actionable recall volume.
+ * @param {HTMLCanvasElement} canvas
+ * @param {{
+ *   labels: string[],
+ *   conversionRates: number[],
+ *   completedCounts: number[],
+ *   actionableCounts: number[]
+ * }} config
+ */
+export function drawRecallPerformanceChart(canvas, config) {
+  if (!canvas) return null;
+
+  const existing = chartJsInstances.get(canvas) || Chart.getChart(canvas);
+  if (existing) {
+    existing.destroy();
+  }
+
+  const theme = getThemeColors();
+  const labels = config.labels || [];
+  const conversionRates = config.conversionRates || [];
+  const completedCounts = config.completedCounts || [];
+  const actionableCounts = config.actionableCounts || [];
+
+  const maxVol = Math.max(4, ...actionableCounts, ...completedCounts);
+
+  const instance = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'line',
+          label: 'Conversion Rate (%)',
+          data: conversionRates,
+          yAxisID: 'yRate',
+          borderColor: '#14B8A6',
+          backgroundColor: 'rgba(20, 184, 166, 0.14)',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#14B8A6',
+          pointBorderColor: theme.surface,
+          pointBorderWidth: 2,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          fill: true,
+          tension: 0.35,
+          order: 0
+        },
+        {
+          type: 'bar',
+          label: 'Completed Recalls',
+          data: completedCounts,
+          yAxisID: 'yCount',
+          backgroundColor: 'rgba(37, 99, 235, 0.78)',
+          borderRadius: 5,
+          barPercentage: 0.55,
+          categoryPercentage: 0.7,
+          order: 1
+        },
+        {
+          type: 'bar',
+          label: 'Actionable Pool',
+          data: actionableCounts,
+          yAxisID: 'yCount',
+          backgroundColor: theme.grid,
+          borderColor: 'rgba(148, 163, 184, 0.35)',
+          borderWidth: 1,
+          borderRadius: 5,
+          barPercentage: 0.55,
+          categoryPercentage: 0.7,
+          order: 2
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 280 },
+      interaction: {
+        mode: 'index',
+        intersect: false
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'start',
+          labels: {
+            color: theme.text,
+            usePointStyle: true,
+            pointStyle: 'circle',
+            boxWidth: 8,
+            boxHeight: 8,
+            padding: 16,
+            font: {
+              family: '"DM Sans", sans-serif',
+              size: 12,
+              weight: 600
+            }
+          }
+        },
+        tooltip: {
+          backgroundColor: theme.tooltipBg,
+          titleColor: '#F8FAFC',
+          bodyColor: '#E2E8F0',
+          padding: 12,
+          cornerRadius: 8,
+          callbacks: {
+            afterBody: (items) => {
+              const idx = items[0]?.dataIndex;
+              if (idx === undefined) return '';
+              const comp = completedCounts[idx] ?? 0;
+              const act = actionableCounts[idx] ?? 0;
+              return act > 0
+                ? `Success Ratio: ${comp} converted of ${act} actionable`
+                : 'No actionable recalls recorded in this interval';
+            },
+            label: (ctx) => {
+              if (ctx.dataset.yAxisID === 'yRate') {
+                return ` ${ctx.dataset.label}: ${ctx.parsed.y}%`;
+              }
+              return ` ${ctx.dataset.label}: ${ctx.parsed.y} patients`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: {
+            color: theme.text,
+            font: {
+              family: '"DM Sans", sans-serif',
+              size: 11,
+              weight: 500
+            }
+          }
+        },
+        yRate: {
+          type: 'linear',
+          position: 'left',
+          min: 0,
+          max: 100,
+          grid: {
+            color: theme.grid
+          },
+          border: { display: false },
+          ticks: {
+            stepSize: 25,
+            color: '#14B8A6',
+            font: {
+              family: '"JetBrains Mono", monospace',
+              size: 11,
+              weight: 600
+            },
+            callback: (val) => `${val}%`
+          }
+        },
+        yCount: {
+          type: 'linear',
+          position: 'right',
+          min: 0,
+          suggestedMax: Math.ceil(maxVol / 4) * 4,
+          grid: {
+            drawOnChartArea: false
+          },
+          border: { display: false },
+          ticks: {
+            precision: 0,
+            color: theme.text,
+            font: {
+              family: '"JetBrains Mono", monospace',
+              size: 11
+            }
+          }
+        }
+      }
+    }
+  });
+
+  chartJsInstances.set(canvas, instance);
+  return instance;
+}
+

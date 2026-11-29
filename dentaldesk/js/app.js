@@ -1,7 +1,9 @@
 import { iconSvg } from './icons.js';
 import {
   clearAllData,
+  getAppointments,
   getFollowups,
+  getInvoices,
   getPatients,
   getSettings,
   getState,
@@ -10,36 +12,65 @@ import {
   updateSettings
 } from './storage.js';
 import { computeClinicMetrics } from './recall-engine.js';
-import { closeDrawer, closeModal, debounce, escapeHtml, fuzzySearchPatients, showToast } from './utils.js';
+import {
+  closeDrawer,
+  closeModal,
+  debounce,
+  escapeHtml,
+  fuzzySearchPatients,
+  isSafeRasterDataUrl,
+  setFormattingPreferences,
+  showToast
+} from './utils.js';
 import { renderDashboardView } from './dashboard.js';
 import { openPatientFormModal, openPatientProfileDrawer, renderPatientsView } from './patients.js';
-import { renderRecallQueueView } from './recall-queue.js';
+import { openAppointmentFormModal, renderAppointmentsView, setAppointmentsFilterPatch } from './appointments.js';
+import { renderRecallQueueView, setRecallRadarSection } from './recall-queue.js';
+import { renderTreatmentsView } from './treatments.js';
+import { renderPrescriptionsView } from './prescriptions.js';
+import { openInvoiceFormModal, renderBillingView } from './billing.js';
 import { openFollowupFormModal, renderFollowupsView } from './followups.js';
-import { renderCalendarView } from './calendar.js';
-import { renderCampaignsView } from './campaigns.js';
 import { renderAnalyticsView } from './analytics.js';
 import { renderSettingsView } from './settings.js';
 import { registerGlobalShortcuts, toggleShortcutsHelpModal } from './shortcuts.js';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', subtitle: 'Clinic recall overview', icon: 'dashboard' },
+  { id: 'dashboard', label: 'Dashboard', subtitle: 'Clinic operations overview', icon: 'dashboard' },
   { id: 'patients', label: 'Patients', subtitle: 'Directory & clinical profiles', icon: 'patients' },
-  { id: 'recall-queue', label: 'Recall Queue', subtitle: 'Prioritized recall outreach', icon: 'radar' },
+  { id: 'appointments', label: 'Appointments', subtitle: 'Schedule & chair calendar', icon: 'appointments' },
+  { id: 'recall-radar', label: 'Recall Radar', subtitle: 'Recall queue, WhatsApp & opportunity', icon: 'radar' },
+  { id: 'treatments', label: 'Treatments', subtitle: 'Procedure catalogue & plans', icon: 'treatments' },
+  { id: 'prescriptions', label: 'Prescriptions', subtitle: 'Clinical notes & Rx records', icon: 'prescriptions' },
+  { id: 'billing', label: 'Billing', subtitle: 'Invoices, payments & balances', icon: 'billing' },
   { id: 'followups', label: 'Follow-ups', subtitle: 'Task schedule & overdue calls', icon: 'followups' },
-  { id: 'calendar', label: 'Calendar', subtitle: 'Recalls, follow-ups & reminders', icon: 'calendar' },
-  { id: 'campaigns', label: 'Recall Campaigns', subtitle: 'Segments & WhatsApp generator', icon: 'campaigns' },
-  { id: 'analytics', label: 'Analytics', subtitle: 'Trends & conversion rates', icon: 'analytics' },
+  { id: 'analytics', label: 'Reports & Analytics', subtitle: 'Trends, outcomes & CSV exports', icon: 'analytics' },
   { id: 'settings', label: 'Settings', subtitle: 'Clinic config & local backup', icon: 'settings' }
 ];
 
-const MOBILE_PRIMARY_IDS = ['dashboard', 'recall-queue', 'patients', 'followups'];
+const MOBILE_PRIMARY_IDS = ['dashboard', 'appointments', 'recall-radar', 'patients'];
 
 let currentRoute = 'dashboard';
 let demoBannerDismissed = false;
 
-function getRouteFromHash() {
-  const hash = window.location.hash.replace(/^#/, '').trim();
+function resolveRouteAlias(rawHash) {
+  const hash = (rawHash || '').replace(/^#/, '').trim();
+  if (hash === 'recall-queue') {
+    setRecallRadarSection('queue');
+    return 'recall-radar';
+  }
+  if (hash === 'campaigns') {
+    setRecallRadarSection('campaigns');
+    return 'recall-radar';
+  }
+  if (hash === 'calendar') {
+    setAppointmentsFilterPatch({ view: 'month' });
+    return 'appointments';
+  }
   return NAV_ITEMS.some((n) => n.id === hash) ? hash : 'dashboard';
+}
+
+function getRouteFromHash() {
+  return resolveRouteAlias(window.location.hash);
 }
 
 function applyTheme(theme) {
@@ -58,11 +89,20 @@ function applyTheme(theme) {
 function renderNavigation() {
   const patients = getPatients();
   const followups = getFollowups();
+  const appointments = getAppointments();
+  const invoices = getInvoices();
   const metrics = computeClinicMetrics(patients, followups);
+
+  const activeApptsCount = appointments.filter(
+    (a) => a.status !== 'Completed' && a.status !== 'Cancelled' && a.status !== 'No-show'
+  ).length;
+  const unpaidInvoicesCount = invoices.filter((inv) => (Number(inv.balance) || 0) > 0).length;
 
   const badgeCounts = {
     patients: metrics.totalPatients,
-    'recall-queue': metrics.dueForRecall + metrics.contacted,
+    appointments: activeApptsCount,
+    'recall-radar': metrics.dueForRecall + metrics.contacted,
+    billing: unpaidInvoicesCount > 0 ? unpaidInvoicesCount : undefined,
     followups: metrics.pendingFollowups
   };
 
@@ -101,10 +141,11 @@ function renderNavigation() {
     bottomNav.innerHTML = `
       ${MOBILE_PRIMARY_IDS.map((id) => {
         const item = NAV_ITEMS.find((n) => n.id === id);
+        const mobileLabel = id === 'recall-radar' ? 'Radar' : id === 'appointments' ? 'Visits' : item.label;
         return `
           <button type="button" class="mobile-nav-btn ${currentRoute === id ? 'active' : ''}" data-mroute="${id}">
             ${iconSvg(item.icon, 20)}
-            <span>${id === 'recall-queue' ? 'Queue' : escapeHtml(item.label)}</span>
+            <span>${escapeHtml(mobileLabel)}</span>
           </button>
         `;
       }).join('')}
@@ -115,12 +156,18 @@ function renderNavigation() {
     `;
 
     bottomNav.querySelectorAll('[data-mroute]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo(btn.dataset.mroute));
+      btn.addEventListener('click', () => {
+        closeMobileFabMenu();
+        navigateTo(btn.dataset.mroute);
+      });
     });
-    bottomNav.querySelector('#mobileMoreTriggerBtn')?.addEventListener('click', openMobileMoreSheet);
+    bottomNav.querySelector('#mobileMoreTriggerBtn')?.addEventListener('click', () => {
+      closeMobileFabMenu();
+      openMobileMoreSheet();
+    });
   }
 
-  // Mobile "More" Sheet Links
+  // Mobile "More" Sheet Links (remaining 6 modules)
   const moreLinks = document.getElementById('mobileMoreLinks');
   if (moreLinks) {
     const secondaryItems = NAV_ITEMS.filter((n) => !MOBILE_PRIMARY_IDS.includes(n.id));
@@ -149,21 +196,36 @@ function updateTopbarAndNotice() {
   const state = getState();
   const navItem = NAV_ITEMS.find((n) => n.id === currentRoute) || NAV_ITEMS[0];
 
+  setFormattingPreferences({
+    dateFormat: settings.dateFormat || 'MMM D, YYYY',
+    currency: settings.defaultCurrency || 'INR'
+  });
+
   const titleEl = document.getElementById('topbarTitle');
   const subEl = document.getElementById('topbarBreadcrumb');
   const clinicNameEl = document.getElementById('sidebarClinicName');
+  const logoImgEl = document.getElementById('sidebarLogoImg');
   const noticeBar = document.getElementById('workspaceNoticeBar');
 
   if (titleEl) titleEl.textContent = navItem.label;
   if (subEl) subEl.textContent = navItem.subtitle;
   if (clinicNameEl) clinicNameEl.textContent = settings.clinicName || 'ShrikantAI Dental Clinic';
+  if (logoImgEl) {
+    if (isSafeRasterDataUrl(settings.clinicLogoDataUrl)) {
+      logoImgEl.src = settings.clinicLogoDataUrl;
+      logoImgEl.classList.add('sidebar-logo-img');
+    } else {
+      logoImgEl.src = './assets/icons/radar-icon.svg';
+      logoImgEl.classList.remove('sidebar-logo-img');
+    }
+  }
 
   const hasDemoPatients = state.patients.some((p) => p.isDemo);
   if (noticeBar) {
     if (hasDemoPatients && !demoBannerDismissed) {
       noticeBar.hidden = false;
       noticeBar.innerHTML = `
-        <span><strong>Demo Dataset Active:</strong> Showing sample fictional patients alongside any records you add. All changes stay saved in your browser.</span>
+        <span><strong>Demo Clinic Dataset Active:</strong> Showing sample fictional dental clinic records alongside your entries. All data stays locally in your browser.</span>
         <div class="workspace-notice-actions">
           <button type="button" class="btn btn-sm btn-secondary" id="noticeStartCleanBtn">Start Clean (Empty)</button>
           <button type="button" class="btn btn-sm btn-ghost" id="noticeDismissBtn">Dismiss</button>
@@ -175,7 +237,7 @@ function updateTopbarAndNotice() {
       });
       noticeBar.querySelector('#noticeStartCleanBtn')?.addEventListener('click', () => {
         clearAllData();
-        showToast('Cleared demo records. Ready for real clinic patients.', 'info');
+        showToast('Cleared demo records. Ready for your clinic data.', 'info');
         refreshAll();
       });
     } else {
@@ -195,17 +257,23 @@ function renderActiveRoute() {
     case 'patients':
       renderPatientsView(main);
       break;
-    case 'recall-queue':
+    case 'appointments':
+      renderAppointmentsView(main);
+      break;
+    case 'recall-radar':
       renderRecallQueueView(main);
+      break;
+    case 'treatments':
+      renderTreatmentsView(main);
+      break;
+    case 'prescriptions':
+      renderPrescriptionsView(main);
+      break;
+    case 'billing':
+      renderBillingView(main);
       break;
     case 'followups':
       renderFollowupsView(main);
-      break;
-    case 'calendar':
-      renderCalendarView(main);
-      break;
-    case 'campaigns':
-      renderCampaignsView(main);
       break;
     case 'analytics':
       renderAnalyticsView(main);
@@ -228,10 +296,10 @@ function refreshAll() {
 }
 
 export function navigateTo(route) {
-  if (!NAV_ITEMS.some((n) => n.id === route)) route = 'dashboard';
-  currentRoute = route;
-  if (window.location.hash !== `#${route}`) {
-    history.replaceState(null, '', `#${route}`);
+  const resolved = resolveRouteAlias(route);
+  currentRoute = resolved;
+  if (window.location.hash !== `#${resolved}`) {
+    history.replaceState(null, '', `#${resolved}`);
   }
   refreshAll();
   window.scrollTo({ top: 0, behavior: 'auto' });
@@ -265,6 +333,57 @@ function closeMobileMoreSheet() {
   if (sheet) sheet.hidden = true;
 }
 
+function openMobileFabMenu() {
+  const menu = document.getElementById('mobileFabMenu');
+  const backdrop = document.getElementById('mobileFabBackdrop');
+  const btn = document.getElementById('mobileFabBtn');
+  if (menu) menu.hidden = false;
+  if (backdrop) backdrop.hidden = false;
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+}
+
+function closeMobileFabMenu() {
+  const menu = document.getElementById('mobileFabMenu');
+  const backdrop = document.getElementById('mobileFabBackdrop');
+  const btn = document.getElementById('mobileFabBtn');
+  if (menu) menu.hidden = true;
+  if (backdrop) backdrop.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function setupMobileFab() {
+  const btn = document.getElementById('mobileFabBtn');
+  const menu = document.getElementById('mobileFabMenu');
+  const backdrop = document.getElementById('mobileFabBackdrop');
+  if (!btn || !menu) return;
+
+  btn.innerHTML = iconSvg('plus', 22);
+  menu.innerHTML = `
+    <button type="button" class="mobile-fab-action" data-fab-action="patient">${iconSvg('patients', 16)}<span>Add Patient</span></button>
+    <button type="button" class="mobile-fab-action" data-fab-action="appointment">${iconSvg('appointments', 16)}<span>Book Appointment</span></button>
+    <button type="button" class="mobile-fab-action" data-fab-action="invoice">${iconSvg('billing', 16)}<span>Create Invoice</span></button>
+    <button type="button" class="mobile-fab-action" data-fab-action="followup">${iconSvg('followups', 16)}<span>New Follow-up</span></button>
+  `;
+
+  btn.addEventListener('click', () => {
+    if (menu.hidden) openMobileFabMenu();
+    else closeMobileFabMenu();
+  });
+
+  backdrop?.addEventListener('click', closeMobileFabMenu);
+
+  menu.querySelectorAll('[data-fab-action]').forEach((actionBtn) => {
+    actionBtn.addEventListener('click', () => {
+      const act = actionBtn.dataset.fabAction;
+      closeMobileFabMenu();
+      if (act === 'patient') openPatientFormModal(null, refreshAll);
+      else if (act === 'appointment') openAppointmentFormModal({}, refreshAll);
+      else if (act === 'invoice') openInvoiceFormModal({}, refreshAll);
+      else if (act === 'followup') openFollowupFormModal(null, refreshAll);
+    });
+  });
+}
+
 function setupStaticIconsAndEvents() {
   const collapseBtn = document.getElementById('sidebarCollapseBtn');
   if (collapseBtn) {
@@ -274,7 +393,6 @@ function setupStaticIconsAndEvents() {
     });
   }
 
-  // Allow clicking brand logo when collapsed to expand or go home
   document.querySelector('.brand-link')?.addEventListener('click', (e) => {
     e.preventDefault();
     const appEl = document.getElementById('app');
@@ -341,6 +459,8 @@ function setupStaticIconsAndEvents() {
   document.getElementById('mobileMoreSheet')?.addEventListener('click', (e) => {
     if (e.target === e.currentTarget) closeMobileMoreSheet();
   });
+
+  setupMobileFab();
 
   // Global Patient Quick Search (with fuzzy typo-tolerant matching)
   const globalInput = document.getElementById('globalSearchInput');
@@ -429,7 +549,6 @@ function setupStaticIconsAndEvents() {
     });
   }
 
-  // Global Keyboard Shortcuts & Help Overlay (?)
   registerGlobalShortcuts({
     navigateTo,
     focusSearch: () => {
@@ -445,6 +564,7 @@ function setupStaticIconsAndEvents() {
       }
     },
     openNewPatient: () => openPatientFormModal(null, refreshAll),
+    openNewAppointment: () => openAppointmentFormModal({}, refreshAll),
     openNewFollowup: () => openFollowupFormModal(null, refreshAll),
     toggleTheme: () => {
       const next = getSettings().theme === 'dark' ? 'light' : 'dark';
@@ -458,11 +578,11 @@ function setupStaticIconsAndEvents() {
       closeDrawer();
       closeMobileMoreSheet();
       closeMobileDrawer();
+      closeMobileFabMenu();
       if (popover) popover.hidden = true;
     }
   });
 
-  // Resize listener to keep Canvas charts crisp across viewport changes
   window.addEventListener(
     'resize',
     debounce(() => {
