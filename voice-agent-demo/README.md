@@ -68,3 +68,11 @@ Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backe
 **Tests:** `cd worker && node test.mjs` (14 checks: origin, caps, kill-switch, lead delivery, duplicates, Gemini fallback).
 
 **Privacy:** the Worker does not log conversation text. Lead details (name, phone, reason) are sent to the clinic via Telegram: add that to `privacy.html` and keep a consent line at the start of each call. Do not send real patient data to Gemini's free tier.
+
+### Real-time mode
+- **Streaming STT:** the page opens a WebSocket to the Worker (`/stt-live`), which connects to Sarvam realtime STT (`saaras:v4`, `stream_type=fast`, 700 ms end-of-turn silence). Audio goes as 16 kHz PCM only while Aditi is listening, partial text shows live, and the final transcript triggers the reply immediately. The key stays in the Worker. Metered like every other call and closed at the cap or after 3 minutes.
+- **Pipelined voice:** each reply is split into up to 3 sentences, all sent to TTS in parallel, and the first plays while the rest are still generating.
+- **Fallbacks:** if the stream fails or the account has no realtime access, the page drops to the old record-then-transcribe path, then to browser recognition. Add `?debug=1` to see STT/LLM/TTS timings.
+- **Not yet:** barge-in (mic is muted while Aditi speaks), streaming LLM tokens, Sarvam streaming TTS WebSocket. Those are the next latency steps.
+- Uses `ScriptProcessorNode` (deprecated but supported everywhere); can move to an AudioWorklet later.
+- Check Cloudflare's current Workers Free WebSocket limits and your Sarvam rate limits before onboarding several clinics.

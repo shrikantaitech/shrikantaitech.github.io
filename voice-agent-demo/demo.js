@@ -203,14 +203,14 @@
   var LLM_FIRST = 'gemini';   // 'gemini' (usually faster) or 'sarvam'. Gemini is only used if GEMINI_KEY is set.
 
   var DEBUG = qs.get('debug') === '1';   // add ?debug=1 to the page URL to see timings and the last Sarvam error
-  var sarvamNote = '', ttsMode = 'v4', cool = { tts: 0, stt: 0, llm: 0 }, timings = {};
+  var sarvamNote = '', ttsMode = 'v4', cool = { tts: 0, stt: 0, llm: 0, ws: 0 }, timings = {};
   function hasKey(k) { return !!k && String(k).indexOf('PASTE_') !== 0; }
   function sarvamReady() { return !!SARVAM_BASE && (hasKey(SARVAM_KEY) || SARVAM_BASE !== SARVAM_DEFAULT_BASE); }
   function geminiOn() { return false; }   // Gemini fallback now lives in the Worker
   function sHeaders(extra) { var h = extra || {}; h['X-Client'] = CLIENT_ID; return h; }
   function ttsOk() { return sarvamReady() && Date.now() > cool.tts; }
   function sttOk() { return sarvamReady() && Date.now() > cool.stt && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
-  function canLive() { return !!SR || (sarvamReady() && !!(navigator.mediaDevices && window.MediaRecorder)); }
+  function canLive() { return !!SR || (sarvamReady() && !!(navigator.mediaDevices && (window.MediaRecorder || window.WebSocket))); }
   function coolDown(k, e) { var st = e && e.status; cool[k] = Date.now() + ((st === 401 || st === 402 || st === 403) ? 3600000 : 30000); }
   function whyFailed(e) {
     var st = e && e.status;
@@ -279,55 +279,75 @@
     if (mode !== 'min') { o.pace = 1.0; o.output_audio_codec = 'mp3'; o.speech_sample_rate = 24000; }
     return JSON.stringify(o);
   }
-  // resolves true when handled (played or cancelled), false when Sarvam failed and the browser voice should take over
-  async function sarvamSay(text, role, lg) {
-    var L = lg || lang, tk = ttsToken, key = L + '|' + role + '|' + text;
-    try {
-      var b64 = ttsCache[key];
-      if (!b64) {
-        var hdr = sHeaders({ 'Content-Type': 'application/json' }), res;
-        for (;;) {
-          try { res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, ttsMode, L) }, 'tts', 15000); break; }
-          catch (e) {
-            if ((e.status === 400 || e.status === 422) && ttsMode !== 'min') { console.warn('TTS ' + ttsMode + ' rejected (' + e.detail + '), trying a simpler request'); ttsMode = ttsMode === 'v4' ? 'v3' : 'min'; continue; }
-            throw e;
-          }
-        }
-        var data = await res.json();
-        b64 = data.audios && data.audios[0];
-        if (!b64) throw new Error('TTS returned no audio');
-        ttsCache[key] = b64;
+  async function ttsFetch(text, role, L) {
+    var key = L + '|' + role + '|' + text, b64 = ttsCache[key];
+    if (b64) return b64;
+    var hdr = sHeaders({ 'Content-Type': 'application/json' }), res;
+    for (;;) {
+      try { res = await sfetch('/text-to-speech', { headers: hdr, body: ttsBody(text, role, ttsMode, L) }, 'tts', 15000); break; }
+      catch (e) {
+        if ((e.status === 400 || e.status === 422) && ttsMode !== 'min') { console.warn('TTS ' + ttsMode + ' rejected (' + e.detail + '), trying a simpler request'); ttsMode = ttsMode === 'v4' ? 'v3' : 'min'; continue; }
+        throw e;
       }
-      if (sarvamNote) setSarvamNote('');
-      if (tk !== ttsToken) return true;   // call ended or restarted while we were fetching
-      var mime = b64.slice(0, 5) === 'UklGR' ? 'audio/wav' : 'audio/mpeg';
-      return await new Promise(function (resolve) {
-        primePlayer();
-        var done = false;
-        function fin(ok) {
-          if (done) return; done = true;
-          if (mouthTimer) { clearInterval(mouthTimer); mouthTimer = null; }
-          playResolve = null; player.onended = null; player.onerror = null;
-          resolve(ok);
-        }
-        playResolve = function () { fin(true); };
-        player.onended = function () { fin(true); };
-        player.onerror = function () { fin(false); };
-        player.src = 'data:' + mime + ';base64,' + b64;
-        var pp = player.play();
-        mouthTimer = setInterval(function () { mouth.gap = 0.05; mouth.phase = 0; }, 240);
-        if (pp && pp.catch) pp.catch(function (e) { console.warn('Audio play blocked:', e); fin(false); });
-      });
+    }
+    var data = await res.json();
+    b64 = data.audios && data.audios[0];
+    if (!b64) throw new Error('TTS returned no audio');
+    ttsCache[key] = b64;
+    return b64;
+  }
+  function playB64(b64) {
+    var mime = b64.slice(0, 5) === 'UklGR' ? 'audio/wav' : 'audio/mpeg';
+    return new Promise(function (resolve) {
+      primePlayer();
+      var done = false;
+      function fin(ok) {
+        if (done) return; done = true;
+        if (mouthTimer) { clearInterval(mouthTimer); mouthTimer = null; }
+        playResolve = null; player.onended = null; player.onerror = null;
+        resolve(ok);
+      }
+      playResolve = function () { fin(true); };
+      player.onended = function () { fin(true); };
+      player.onerror = function () { fin(false); };
+      player.src = 'data:' + mime + ';base64,' + b64;
+      var pp = player.play();
+      mouthTimer = setInterval(function () { mouth.gap = 0.05; mouth.phase = 0; }, 240);
+      if (pp && pp.catch) pp.catch(function (e) { console.warn('Audio play blocked:', e); fin(false); });
+    });
+  }
+  // up to 3 sentences, each fetched in parallel; the first one starts playing while the others are still being generated
+  function splitSpeech(t) {
+    var p = String(t).match(/[^.!?\u0964?]+[.!?\u0964?]*["')\]]*\s*|\S+$/g) || [t], out = [];
+    p.forEach(function (x) { x = x.trim(); if (!x) return; if (out.length && (out[out.length - 1].length < 25 || x.length < 12)) out[out.length - 1] += ' ' + x; else out.push(x); });
+    while (out.length > 3) out[out.length - 2] += ' ' + out.pop();
+    return out.length ? out : [t];
+  }
+  // resolves true when handled (played or cancelled); false when the browser voice should say everything;
+  // a string when the first sentences played and the browser voice should only say the rest
+  async function sarvamSay(text, role, lg) {
+    var L = lg || lang, tk = ttsToken, parts = splitSpeech(text), i = 0;
+    var jobs = parts.map(function (p) { return ttsFetch(p, role, L).then(function (v) { return { v: v }; }, function (e) { return { e: e }; }); });
+    try {
+      for (; i < jobs.length; i++) {
+        var r = await jobs[i];
+        if (r.e) throw r.e;
+        if (sarvamNote) setSarvamNote('');
+        if (tk !== ttsToken) return true;   // call ended or restarted while we were fetching
+        if (!(await playB64(r.v))) { if (tk !== ttsToken) return true; throw new Error('audio playback failed'); }
+      }
+      return true;
     } catch (e) {
+      if (tk !== ttsToken) return true;
       console.warn('Sarvam TTS failed:', e);
       coolDown('tts', e);
       setSarvamNote(whyFailed(e) + '. ' + ((e && (e.status === 401 || e.status === 402 || e.status === 403)) ? 'The browser voice is used for now.' : 'The browser voice is used for the next 30 seconds.'));
-      return false;
+      return i === 0 ? false : parts.slice(i).join(' ');
     }
   }
   function say(text, role, lg) {
     if (soundEl.checked && ttsOk()) {
-      return sarvamSay(text, role, lg).then(function (ok) { return ok ? undefined : browserSay(text, role, lg); });
+      return sarvamSay(text, role, lg).then(function (ok) { return ok === true ? undefined : browserSay(typeof ok === 'string' ? ok : text, role, lg); });
     }
     return browserSay(text, role, lg);
   }
@@ -687,7 +707,7 @@
     if (vadSrc) { try { vadSrc.disconnect(); } catch (e) {} vadSrc = null; }
   }
   function stopMicAll() {
-    sarvamStopRec();
+    sarvamStopRec(); streamClose();
     if (micStream) { try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} micStream = null; }
   }
   var sttWav = false;   // set once the compressed recording is rejected: then every clip is sent as 16 kHz WAV
@@ -790,10 +810,107 @@
     }, 60);
     try { rc.start(); } catch (e) { sarvamStopRec(); sarvamMiss(my); }
   }
-  function listenAny(my) {
+  /* ================= Live streaming STT: browser -> Worker -> Sarvam realtime (saaras:v4) =================
+     Audio is sent as 16 kHz PCM while Aditi is listening; Sarvam's server-side VAD ends the turn (~0.7 s of silence)
+     and returns partial + final transcripts, so there is no record / upload / wait step. Any failure falls back to the
+     recording path above (or the browser's own recognition). Not yet barge-in: the mic is muted while Aditi speaks. */
+  var sws = null, sproc = null, ssrc = null, sturn = null, sping = null, sturnTimer = null, swsLang = '';
+  function streamOk() { return !!WORKER_URL && !!window.WebSocket && Date.now() > cool.ws && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!(window.AudioContext || window.webkitAudioContext) && !!(window.AudioContext && AudioContext.prototype.createScriptProcessor); }
+  function streamClose() {
+    clearTimeout(sturnTimer); clearInterval(sping); sping = null; sturn = null; swsLang = '';
+    if (sproc) { sproc.onaudioprocess = null; try { sproc.disconnect(); } catch (e) {} sproc = null; }
+    if (ssrc) { try { ssrc.disconnect(); } catch (e) {} ssrc = null; }
+    if (sws) { var w = sws; sws = null; w.onopen = w.onclose = w.onerror = w.onmessage = null; try { w.send(JSON.stringify({ event: 'end' })); } catch (e) {} try { w.close(1000); } catch (e) {} }
+  }
+  function streamFail(code) {
+    var turn = sturn; sws = null; streamClose();
+    if (code === 'cap' || code === 1008) cool.ws = Date.now() + 3600000;
+    else if (turn && turn.on) cool.ws = Date.now() + 60000;
+    if (turn && turn.on && live && turn.my === runId) { turn.on = false; setSarvamNote('Live streaming is unavailable right now. Using standard voice recognition.'); legacyListen(turn.my); }
+  }
+  function streamEnsure(tag) {
+    return new Promise(function (resolve, reject) {
+      if (sws && sws.readyState === 1) return resolve();
+      streamClose();
+      var ws;
+      try { ws = new WebSocket(WORKER_URL.replace(/^http/, 'ws') + '/stt-live?k=' + encodeURIComponent(CLIENT_ID) + '&l=' + encodeURIComponent(tag)); } catch (e) { return reject(e); }
+      sws = ws; swsLang = tag;
+      var to = setTimeout(function () { try { ws.close(); } catch (e) {} reject(new Error('stream connect timeout')); }, 5000);
+      ws.onopen = function () { clearTimeout(to); sping = setInterval(function () { try { ws.send('{"event":"ping"}'); } catch (e) {} }, 15000); resolve(); };
+      ws.onerror = function () { clearTimeout(to); if (sws === ws) streamFail(); reject(new Error('stream error')); };
+      ws.onclose = function (ev) { clearTimeout(to); if (sws === ws) streamFail(ev && ev.code); reject(new Error('stream closed')); };
+      ws.onmessage = function (ev) { streamMsg(ev.data); };
+    });
+  }
+  function streamMsg(raw) {
+    var m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (m.event === 'error') { if (m.is_fatal || m.code === 'cap') streamFail(m.code); return; }
+    if (!sturn || !sturn.on || sturn.my !== runId || !live) return;
+    if (m.event === 'vad.speech_start') { sturn.heard = true; return; }
+    if (m.event === 'transcript.partial') { sturn.heard = true; hearEl.textContent = String(m.text || ''); return; }
+    if (m.event === 'transcript.final') {
+      var t = String(m.text || '').trim(), my = sturn.my;
+      hearEl.textContent = '';
+      if (!t) return;
+      sturn.on = false; clearTimeout(sturnTimer); dbg('stt', Date.now() - sturn.t0);
+      speakerState(null); handleLive(t.slice(0, 200), my);
+    }
+  }
+  function streamAudioStart(stream) {
+    ssrc = ac.createMediaStreamSource(stream); sproc = ac.createScriptProcessor(4096, 1, 1);
+    var ratio = ac.sampleRate / 16000;
+    sproc.onaudioprocess = function (e) {
+      if (!sturn || !sturn.on || !sws || sws.readyState !== 1) return;   // muted while Aditi speaks
+      var inp = e.inputBuffer.getChannelData(0), n = Math.floor(inp.length / ratio), out = new Int16Array(n);
+      for (var i = 0; i < n; i++) {
+        var a = Math.floor(i * ratio), b = Math.max(a + 1, Math.floor((i + 1) * ratio)), sum = 0;
+        for (var j = a; j < b; j++) sum += inp[j];
+        var v = Math.max(-1, Math.min(1, sum / (b - a))); out[i] = v < 0 ? v * 32768 : v * 32767;
+      }
+      var bin = '', u8 = new Uint8Array(out.buffer);
+      for (var k = 0; k < u8.length; k++) bin += String.fromCharCode(u8[k]);
+      try { sws.send(JSON.stringify({ event: 'audio_input', audio: btoa(bin) })); } catch (x) {}
+    };
+    ssrc.connect(sproc); sproc.connect(ac.destination);   // output stays silent; the node must be connected to run
+  }
+  function streamMiss(my) {
+    if (!live || my !== runId) return;
+    miss++;
+    if (miss >= 3) { noteEl.textContent = 'I did not hear anything, so the call ended. Press the live button to try again.'; noteEl.hidden = false; finishCall(false); }
+    else setTimeout(function () { streamListen(my); }, 250);
+  }
+  async function streamListen(my) {
+    if (!live || my !== runId) return;
+    sarvamStopRec();
+    var stream;
+    try { stream = await getMic(); }
+    catch (e) { if (!live || my !== runId) return; micProblem('Microphone permission was blocked. Allow the microphone for this page, or use the play button.'); return; }
+    if (!live || my !== runId) return;
+    unlockAudio();
+    var tag = (lv && lv.step === 'lang') ? 'auto' : LANGS[lang].tag;
+    try {
+      if (!ac) throw new Error('no audio context');
+      await streamEnsure(tag);
+      if (!sproc) streamAudioStart(stream);
+    } catch (e) {
+      if (!live || my !== runId) return;
+      console.warn('Live streaming STT unavailable:', e); cool.ws = Date.now() + 60000;
+      legacyListen(my); return;
+    }
+    if (!live || my !== runId) return;
+    if (swsLang !== tag) { try { sws.send(JSON.stringify({ event: 'config.update', language_code: tag })); swsLang = tag; } catch (e) {} }
+    speakerState('caller'); setStatus('Listening… speak now'); hearEl.textContent = '';
+    sturn = { my: my, on: true, heard: false, t0: Date.now() };
+    clearTimeout(sturnTimer);
+    sturnTimer = setTimeout(function () { if (sturn && sturn.on && sturn.my === my && !sturn.heard) { sturn.on = false; streamMiss(my); } }, 8000);
+  }
+  function legacyListen(my) {
     if (sttOk()) sarvamListen(my);
     else if (SR) listen(my);
-    else micProblem('Sarvam speech recognition is busy. Please try again in a moment, or use the play button.');
+    else micProblem('Speech recognition is busy. Please try again in a moment, or use the play button.');
+  }
+  function listenAny(my) {
+    if (streamOk()) streamListen(my); else legacyListen(my);
   }
 
   /* ================= LLM (Sarvam chat, Gemini as optional fallback) ================= */
