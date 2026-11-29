@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#0F172A"/>
+  <circle cx="980" cy="315" r="240" stroke="#2563EB" stroke-width="2.5" stroke-opacity="0.28"/>
+  <circle cx="980" cy="315" r="165" stroke="#14B8A6" stroke-width="2.5" stroke-opacity="0.45"/>
+  <circle cx="980" cy="315" r="90" stroke="#14B8A6" stroke-width="2.5" stroke-opacity="0.7"/>
+  <path d="M980 315L1105 190" stroke="#14B8A6" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="980" cy="315" r="10" fill="#2563EB"/>
+  <circle cx="1105" cy="190" r="8" fill="#14B8A6"/>
+
+  <rect x="84" y="88" width="56" height="56" rx="14" fill="#1E293B" stroke="#2563EB" stroke-width="2"/>
+  <circle cx="112" cy="116" r="15" stroke="#14B8A6" stroke-width="2.5"/>
+  <circle cx="112" cy="116" r="4.5" fill="#2563EB"/>
+
+  <text x="158" y="125" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="2">SHRIKANTAI DENTALDESK</text>
+  <text x="84" y="235" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="58" font-weight="800">Modern Dental Clinic</text>
+  <text x="84" y="305" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="58" font-weight="800">Operating System</text>
+  <text x="84" y="370" fill="#CBD5E1" font-family="system-ui, -apple-system, sans-serif" font-size="27" font-weight="500">One Platform. Every Dental Clinic Operation. Simplified.</text>
+
+  <rect x="84" y="438" width="590" height="84" rx="14" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="120" cy="480" r="7" fill="#14B8A6"/>
+  <text x="142" y="474" fill="#14B8A6" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">Available Now: Recall Radar — Free Patient Recall Management</text>
+  <text x="142" y="502" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="17">Patients · Appointments · Treatments · Prescriptions · Billing · Analytics</text>
+</svg>
