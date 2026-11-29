@@ -1,0 +1,20 @@
+name = "aditi-llm"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+# One entry per clinic. origins = sites allowed to call the Worker. capPaise = monthly AI budget (22200 = Rs 222 = ~100 calls).
+# chat = Telegram chat id that receives leads (the clinic owner). Set the demo entry's chat to your own for testing.
+CLIENTS = '{"demo":{"name":"ShrikantAI demo","origins":["https://shrikantaitech.github.io"],"capPaise":4000,"chat":"","leadsPerDay":20}}'
+GLOBAL_DAILY_PAISE = "5000"     # kill-switch: total estimated spend per day across all clients
+SARVAM_MODEL = "sarvam-105b-conversations"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+KILL = "0"                      # set "1" and redeploy to stop all AI instantly
+
+[[durable_objects.bindings]]
+name = "METER"
+class_name = "Meter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Meter"]
