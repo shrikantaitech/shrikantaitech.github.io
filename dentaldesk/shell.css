@@ -1,0 +1,57 @@
+
+/* DentalDesk 2.0 application shell */
+:root{--dd-bg:#f4f6fb;--dd-panel:#fff;--dd-ink:#172033;--dd-muted:#718096;--dd-line:#e5eaf2;--dd-blue:#365cf5;--dd-navy:#111a31}
+body{background:var(--dd-bg)!important;color:var(--dd-ink)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+body>header.nav,body>footer,.dd-head,.dd-fit,.dd-why,.dd-demo{display:none!important}
+#main{padding:0!important;max-width:none!important}
+.dd-app{max-width:none!important;width:100%;padding:24px 28px 100px 292px!important;margin:0!important;min-height:100vh}
+.dd-shell-side{position:fixed;z-index:100;inset:0 auto 0 0;width:264px;background:#111a31;color:#e9eefb;padding:24px 16px;display:flex;flex-direction:column;box-shadow:8px 0 28px rgba(22,34,65,.08)}
+.dd-brand{display:flex;align-items:center;gap:11px;padding:4px 10px 28px;font-size:19px;font-weight:800;letter-spacing:-.5px;color:white}
+.dd-brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#5278ff,#8b5cf6);display:grid;place-items:center;font-weight:900;color:white}
+.dd-side-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#7887a6;padding:12px 12px 8px;font-weight:800}
+.dd-side-nav{display:grid;gap:5px}
+.dd-side-nav button{border:0;background:transparent;color:#aebbd4;text-align:left;padding:12px 13px;border-radius:10px;font:600 13px inherit;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:44px}
+.dd-side-nav button:hover{background:#1c2947;color:white}
+.dd-side-nav button[aria-current=true]{background:linear-gradient(100deg,#345cf4,#526cf2);color:#fff;box-shadow:0 6px 18px #2747bd55}
+.dd-side-nav .nav-ico{width:20px;text-align:center;font-size:16px}
+.dd-side-bottom{margin-top:auto;border-top:1px solid #2a3650;padding:16px 8px 0;color:#93a1bd;font-size:12px;line-height:1.5}
+.dd-topbar{margin-left:264px;height:70px;background:#fff;border-bottom:1px solid var(--dd-line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:80}
+.dd-top-title{font-weight:750;font-size:16px}.dd-top-sub{font-size:12px;color:var(--dd-muted);margin-top:3px}
+.dd-top-right{display:flex;align-items:center;gap:12px}.dd-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e9edff;color:#365cf5;font-weight:800}
+.dd-mobile-nav{display:none}
+.dd-liverow{display:flex;align-items:center;gap:9px;color:#64748b;font-size:12px;margin:0 0 18px}
+.dd-stats{background:transparent;border:0;gap:14px;margin:0 0 22px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dd-stat{border:1px solid var(--dd-line);border-radius:15px;padding:18px 20px;box-shadow:0 3px 12px #1d35570a;min-height:112px}
+.dd-stat b{font:750 27px/1.2 inherit;color:#18233a!important;letter-spacing:-1px}
+.dd-stat span{font-size:12px;color:#7a879b}
+.dd-bar{background:white;border:1px solid var(--dd-line);border-radius:15px;padding:16px;margin:0 0 18px;align-items:center}
+.dd-clinic{max-width:360px}.dd-app input,.dd-app select{border-radius:9px!important;border-color:#dce3ee!important;background:#fff!important}
+.dd-actions .btn,.btn{border-radius:9px!important;font-weight:650!important}
+.btn.accent{background:var(--dd-blue)!important;border-color:var(--dd-blue)!important;color:#fff!important}
+.dd-search{max-width:460px;margin-bottom:16px}
+.dd-tabs{border:0;gap:7px;margin-bottom:17px}
+.dd-tab{border:1px solid var(--dd-line)!important;border-radius:9px!important;background:#fff!important;padding:9px 14px!important;font-size:12px!important}
+.dd-tab[aria-selected=true]{background:#edf1ff!important;color:#3155e8!important;border-color:#ccd6ff!important}
+.dd-card,.dd-plan,.dd-tools,.dd-empty{border:1px solid var(--dd-line)!important;border-radius:14px!important;box-shadow:0 3px 14px #1d35570a}
+.dd-card{padding:18px!important}.dd-card h3{font-size:16px!important}
+.dd-plan{background:white!important;border-left:4px solid var(--dd-blue)!important;border-radius:12px!important}
+.dd-feed ul{border-radius:12px;overflow:hidden}
+.dd-tools{background:white;padding:22px;margin-top:28px}
+.dd-app h2{font-size:20px;font-weight:750;letter-spacing:-.4px}
+.dd-app section[id]:not(.dd-stats){scroll-margin-top:90px}
+.dd-app .dd-gone{display:none!important}
+#pdlg{border-radius:18px}
+@media(max-width:900px){
+ .dd-shell-side{width:220px}.dd-app{padding-left:244px!important;padding-right:20px!important}.dd-topbar{margin-left:220px}
+ .dd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .dd-shell-side{display:none}.dd-topbar{margin:0;height:62px;padding:0 16px}.dd-top-sub{display:none}
+ .dd-app{padding:18px 14px 100px!important}
+ .dd-mobile-nav{display:flex;position:fixed;z-index:150;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--dd-line);padding:7px 5px calc(7px + env(safe-area-inset-bottom));justify-content:space-around;box-shadow:0 -5px 24px #15284b12}
+ .dd-mobile-nav button{border:0;background:transparent;color:#7b879b;display:grid;gap:3px;justify-items:center;font-size:10px;font-weight:650;padding:5px 8px;min-width:52px}
+ .dd-mobile-nav button[aria-current=true]{color:#365cf5}.dd-mobile-nav span{font-size:18px;line-height:1.2}
+ .dd-stats{gap:9px}.dd-stat{padding:14px;min-height:92px}.dd-stat b{font-size:23px}
+ .dd-bar{display:grid}.dd-clinic{max-width:none}.dd-actions{display:grid;grid-template-columns:1fr 1fr}.dd-actions .btn{width:100%}
+ .dd-list{grid-template-columns:1fr}
+}
