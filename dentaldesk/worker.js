@@ -123,19 +123,27 @@ async function inboxRoute(req, env, sub) {
 /* ---- Stage 1 nudge: an Aditi request still waiting after NUDGE_MIN minutes -> one Telegram ping to the owner (free) ----
    Secrets: TG_TOKEN (from @BotFather), TG_CHAT (owner's chat id). One short message per run, no patient name or phone in it. Each lead nudges once. */
 async function tg(env, text) {
-  try { const r = await fetch('https://api.telegram.org/bot' + env.TG_TOKEN + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: env.TG_CHAT, text, disable_web_page_preview: true }) }); return r.ok; } catch (e) { return false; }
+  const clean = x => String(x || '').split(env.TG_TOKEN).join('***').slice(0, 120);
+  try {
+    const r = await fetch('https://api.telegram.org/bot' + env.TG_TOKEN + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: env.TG_CHAT, text, disable_web_page_preview: true }) });
+    if (r.ok) return 'ok';
+    const j = await r.json().catch(() => ({}));
+    return 'HTTP ' + r.status + (j.description ? ': ' + clean(j.description) : '');
+  } catch (e) { return 'fetch failed: ' + clean(e && e.message); }
 }
 async function nudge(env) {
-  if (!env.TG_TOKEN || !env.TG_CHAT) return 0;
-  const now = Date.now(), wait = (Number(env.NUDGE_MIN) || 15) * 60000;
-  const due = (await inboxLoad(env)).filter(i => !i.nudged && now - i.t >= wait);
-  if (!due.length) return 0;
+  const r = { secrets: !!(env.TG_TOKEN && env.TG_CHAT), pending: 0, due: 0, sent: 0, telegram: '' };
+  if (!r.secrets) { r.telegram = 'TG_TOKEN or TG_CHAT is missing'; return r; }
+  const now = Date.now(), wait = (Number(env.NUDGE_MIN) || 15) * 60000, all = await inboxLoad(env);
+  const due = all.filter(i => !i.nudged && now - i.t >= wait); r.pending = all.length; r.due = due.length;
+  if (!due.length) return r;
   const urgent = due.filter(i => i.urgent).length, oldest = Math.round((now - Math.min(...due.map(i => i.t))) / 60000);
   const text = (urgent ? '🚨 ' : '⏰ ') + due.length + ' Aditi request' + (due.length > 1 ? 's' : '') + ' waiting in DentalDesk' + (urgent ? ' (' + urgent + ' urgent)' : '') + '. Oldest: ' + oldest + ' min. Open Dashboard > Aditi phone requests.';
-  if (!(await tg(env, text))) return 0;
+  r.telegram = await tg(env, text);
+  if (r.telegram !== 'ok') { console.log('nudge: Telegram failed: ' + r.telegram); return r; }
   const ids = due.map(i => i.id), l = await inboxLoad(env);   // re-read so a Done/Create tapped meanwhile is not brought back
   l.forEach(i => { if (ids.includes(i.id)) i.nudged = now; });
-  await env.DD_KV.put(INBOX, JSON.stringify(l)); return due.length;
+  await env.DD_KV.put(INBOX, JSON.stringify(l)); r.sent = due.length; console.log('nudge: sent for ' + r.sent + ' request(s)'); return r;
 }
 
 export default {
@@ -160,6 +168,7 @@ export default {
       }
     }
     if (env.API_KEY && env.API_KEY.length >= 16 && (u.pathname === '/dd/' + env.API_KEY + '/inbox' || u.pathname.indexOf('/dd/' + env.API_KEY + '/inbox/') === 0)) return inboxRoute(req, env, u.pathname.slice(('/dd/' + env.API_KEY + '/inbox').length));
+    if (env.API_KEY && env.API_KEY.length >= 16 && u.pathname === '/dd/' + env.API_KEY + '/nudge' && req.method === 'GET') return J(await nudge(env));   // manual run of the same check the cron does
     if (u.pathname === '/meta') {
       if (req.method === 'GET') { const q = u.searchParams; return q.get('hub.mode') === 'subscribe' && env.VERIFY_TOKEN && q.get('hub.verify_token') === env.VERIFY_TOKEN ? new Response(q.get('hub.challenge') || '') : new Response('forbidden', { status: 403 }); }
       if (req.method === 'POST') {
@@ -171,5 +180,5 @@ export default {
     }
     return new Response('Not found', { status: 404 });
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([remind(env).catch(() => 0), nudge(env).catch(() => 0)])); }
+  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([remind(env).catch(() => 0), nudge(env).catch(e => console.log('nudge error: ' + String((e && e.message) || e).slice(0, 120)))])); }
 };
