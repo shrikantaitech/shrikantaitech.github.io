@@ -134,7 +134,7 @@ async function deliver(env, cl, clientId, L) {
   }
   const hook = cl.webhook || (cl.webhookEnv && env[cl.webhookEnv]);   // webhookEnv = name of a Worker secret holding the URL (keeps the clinic key out of the repo)
   if (hook && /^https:\/\//.test(hook)) {
-    try { const r = await timed(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ client: clientId, urgent, text: msg }, L)) }, 6000); ok = ok || r.ok; } catch (e) { console.log('aditi webhook net'); }
+    try { const r = await timed(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ client: clientId, urgent, text: msg }, L)) }, 6000); ok = ok || r.ok; if (!r.ok) console.log('aditi webhook', r.status); } catch (e) { console.log('aditi webhook net'); }
   }
   return ok;
 }
