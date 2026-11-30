@@ -166,19 +166,21 @@ async function nudge(env) {   // cron + manual /nudge: reminder for requests sti
 
 async function tgUpdate(env, b) {   // owner pressed Confirm / Decline
   const q = b && b.callback_query, msg = q && q.message;
-  if (!msg || !msg.chat || String(msg.chat.id) !== String(env.TG_CHAT)) return;
-  const m = /^([cd]):([0-9a-f-]{36})$/.exec(String(q.data || '')); if (!m) return;
+  if (!msg || !msg.chat) { console.log('tg: update ignored (not a button press)'); return; }
+  if (String(msg.chat.id) !== String(env.TG_CHAT)) { console.log('tg: ignored, chat id does not match TG_CHAT (lengths ' + String(msg.chat.id).length + ' vs ' + String(env.TG_CHAT).length + ')'); return; }
+  const m = /^([cd]):([0-9a-f-]{36})$/.exec(String(q.data || '')); if (!m) { console.log('tg: ignored, unexpected button data'); return; }
   const l = await inboxLoad(env), it = l.find(i => i.id === m[2]);
   let toast, tail;
-  if (!it) { toast = tail = 'ℹ️ Already handled in DentalDesk'; }
+  if (!it) { console.log('tg: lead not found in inbox (already handled, or KV not caught up yet)'); toast = tail = 'ℹ️ Already handled in DentalDesk'; }
   else {
     const fresh = !it.decision;
-    if (fresh) { it.decision = m[1] === 'c' ? 'confirmed' : 'declined'; it.decidedAt = Date.now(); await env.DD_KV.put(INBOX, JSON.stringify(l)); }
+    if (fresh) { it.decision = m[1] === 'c' ? 'confirmed' : 'declined'; it.decidedAt = Date.now(); await env.DD_KV.put(INBOX, JSON.stringify(l)); console.log('tg: ' + it.decision + ' recorded'); }
     tail = it.decision === 'confirmed' ? '✅ Confirmed. The receptionist will create the appointment.' : '❌ Declined. The receptionist will inform the patient.';
     toast = fresh ? tail : 'Already ' + it.decision;
   }
-  await tgCall(env, 'answerCallbackQuery', { callback_query_id: q.id, text: toast.slice(0, 190) });
-  await tgCall(env, 'editMessageText', { chat_id: msg.chat.id, message_id: msg.message_id, text: String(msg.text || '') + '\n\n' + tail, reply_markup: { inline_keyboard: [] } });
+  const ans = await tgCall(env, 'answerCallbackQuery', { callback_query_id: q.id, text: toast.slice(0, 190) });
+  const ed = await tgCall(env, 'editMessageText', { chat_id: msg.chat.id, message_id: msg.message_id, text: String(msg.text || '') + '\n\n' + tail, reply_markup: { inline_keyboard: [] } });
+  if (ans !== 'ok' || ed !== 'ok') console.log('tg: reply to Telegram failed (answer: ' + ans + ', edit: ' + ed + ')');
 }
 
 export default {
@@ -205,7 +207,10 @@ export default {
     if (env.API_KEY && env.API_KEY.length >= 16 && (u.pathname === '/dd/' + env.API_KEY + '/inbox' || u.pathname.indexOf('/dd/' + env.API_KEY + '/inbox/') === 0)) return inboxRoute(req, env, u.pathname.slice(('/dd/' + env.API_KEY + '/inbox').length), ctx);
     if (env.API_KEY && env.API_KEY.length >= 16 && u.pathname === '/dd/' + env.API_KEY + '/nudge' && req.method === 'GET') return J(await nudge(env));   // manual run of the same check the cron does
     if (u.pathname === '/tg' && req.method === 'POST') {   // Telegram button presses (webhook, protected by TG_SECRET)
-      if (!env.TG_SECRET || env.TG_SECRET.length < 16 || !tgReady(env) || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TG_SECRET) return new Response('forbidden', { status: 403 });
+      if (!env.TG_SECRET || env.TG_SECRET.length < 16 || !tgReady(env) || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TG_SECRET) {
+        console.log('tg: refused (' + (!env.TG_SECRET ? 'TG_SECRET not set' : env.TG_SECRET.length < 16 ? 'TG_SECRET shorter than 16' : !tgReady(env) ? 'TG_TOKEN/TG_CHAT missing' : 'secret header does not match TG_SECRET') + ')');
+        return new Response('forbidden', { status: 403 });
+      }
       let b; try { b = await req.json(); } catch (e) { return new Response('ok'); }
       ctx.waitUntil(tgUpdate(env, b).catch(e => console.log('tg update error: ' + String((e && e.message) || e).slice(0, 120)))); return new Response('ok');
     }
