@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   function $(id) { return document.getElementById(id); }
-  var f = { c: $('g-clinic'), cd: $('g-clinic-dev'), d: $('g-doctor'), city: $('g-city'), l: $('g-lang'), s: $('g-sender'), p: $('g-phone') };
+  var f = { c: $('g-clinic'), cd: $('g-clinic-dev'), d: $('g-doctor'), city: $('g-city'), l: $('g-lang'), k: $('g-clinicid'), s: $('g-sender'), p: $('g-phone') };
   var linkEl = $('g-link'), msgEl = $('g-msg'), statusEl = $('g-status'), waEl = $('g-wa'), prevEl = $('g-preview');
   var base = new URL('./', location.href).href;
 
@@ -46,6 +46,7 @@
     }
     var u = new URLSearchParams();
     u.set('c', c);
+    if (v(f.k)) u.set('k', v(f.k));
     if (v(f.cd)) u.set('cd', v(f.cd));
     if (v(f.d)) u.set('d', v(f.d));
     if (v(f.city)) u.set('city', v(f.city));
