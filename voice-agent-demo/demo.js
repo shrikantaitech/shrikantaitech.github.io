@@ -190,7 +190,7 @@
   /* ================= Sarvam AI voice (called straight from the browser) ================= */
   // No API keys in the browser. All AI calls go through the Cloudflare Worker (worker/worker.js), which holds the keys,
   // enforces per-client budgets and falls back to Gemini for chat. Empty WORKER_URL = free browser voice only.
-  var WORKER_URL = '';   // e.g. 'https://aditi-llm.<subdomain>.workers.dev'  (no trailing slash)
+  var WORKER_URL = 'https://aditi-llm.shrikantai-dd.workers.dev';   // e.g. 'https://aditi-llm.<subdomain>.workers.dev'  (no trailing slash)
   var CLIENT_ID = clean(qs.get('k'), 30) || 'demo';   // clinic id, must exist in CLIENTS in worker/wrangler.toml
   var SARVAM_DEFAULT_BASE = 'https://api.sarvam.ai';
   var SARVAM_KEY = '';
