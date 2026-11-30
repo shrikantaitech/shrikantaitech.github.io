@@ -193,7 +193,7 @@
   var WORKER_URL = 'https://aditi-llm.shrikantai-dd.workers.dev';   // e.g. 'https://aditi-llm.<subdomain>.workers.dev'  (no trailing slash)
   var CLIENT_ID = clean(qs.get('k'), 30) || 'demo';   // clinic id, must exist in CLIENTS in worker/wrangler.toml
   var SARVAM_DEFAULT_BASE = 'https://api.sarvam.ai';
-  var SARVAM_KEY = '';
+  var SARVAM_KEY = 'sk_b7fz2apa_OZYRsBhVcFOEF8zZZiNz2cUh';
   var SARVAM_BASE = WORKER_URL ? WORKER_URL + '/sarvam' : SARVAM_DEFAULT_BASE;
   var SARVAM_CHAT_MODEL = 'sarvam-105b-conversations';
   var SARVAM_STT_MODEL = 'saaras:v4';
