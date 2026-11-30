@@ -40,6 +40,7 @@ async function sync(env, b) {
 }
 
 async function remind(env) {
+  if (!env.WA_TOKEN || !env.PHONE_ID || /^PASTE_/.test(env.PHONE_ID)) return 0;   // WhatsApp (Stage 2) not set up yet: skip quietly
   const d = await load(env), set = d.settings, t = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })), h = t.getHours();
   if (h < set.sendHour || h >= set.sendHour + 3) return 0;
   const today = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()), jobs = [];
@@ -119,6 +120,24 @@ async function inboxRoute(req, env, sub) {
   await env.DD_KV.put(INBOX, JSON.stringify(l.slice(-INBOX_MAX))); return J({ ok: true });
 }
 
+/* ---- Stage 1 nudge: an Aditi request still waiting after NUDGE_MIN minutes -> one Telegram ping to the owner (free) ----
+   Secrets: TG_TOKEN (from @BotFather), TG_CHAT (owner's chat id). One short message per run, no patient name or phone in it. Each lead nudges once. */
+async function tg(env, text) {
+  try { const r = await fetch('https://api.telegram.org/bot' + env.TG_TOKEN + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: env.TG_CHAT, text, disable_web_page_preview: true }) }); return r.ok; } catch (e) { return false; }
+}
+async function nudge(env) {
+  if (!env.TG_TOKEN || !env.TG_CHAT) return 0;
+  const now = Date.now(), wait = (Number(env.NUDGE_MIN) || 15) * 60000;
+  const due = (await inboxLoad(env)).filter(i => !i.nudged && now - i.t >= wait);
+  if (!due.length) return 0;
+  const urgent = due.filter(i => i.urgent).length, oldest = Math.round((now - Math.min(...due.map(i => i.t))) / 60000);
+  const text = (urgent ? '🚨 ' : '⏰ ') + due.length + ' Aditi request' + (due.length > 1 ? 's' : '') + ' waiting in DentalDesk' + (urgent ? ' (' + urgent + ' urgent)' : '') + '. Oldest: ' + oldest + ' min. Open Dashboard > Aditi phone requests.';
+  if (!(await tg(env, text))) return 0;
+  const ids = due.map(i => i.id), l = await inboxLoad(env);   // re-read so a Done/Create tapped meanwhile is not brought back
+  l.forEach(i => { if (ids.includes(i.id)) i.nudged = now; });
+  await env.DD_KV.put(INBOX, JSON.stringify(l)); return due.length;
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
@@ -152,5 +171,5 @@ export default {
     }
     return new Response('Not found', { status: 404 });
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil(remind(env)); }
+  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([remind(env).catch(() => 0), nudge(env).catch(() => 0)])); }
 };
