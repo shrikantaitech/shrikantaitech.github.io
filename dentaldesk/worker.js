@@ -101,7 +101,7 @@ async function events(env, b) {
 const INBOX = 'inbox', INBOX_MAX = 100, INBOX_TTL = 14 * 864e5;
 const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 async function inboxLoad(env) { const now = Date.now(), l = (await env.DD_KV.get(INBOX, 'json')) || []; return l.filter(i => now - i.t < INBOX_TTL); }
-async function inboxRoute(req, env, sub) {
+async function inboxRoute(req, env, sub, ctx) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method === 'GET' && sub === '') return J({ ok: true, items: await inboxLoad(env) });
   if (req.method !== 'POST') return J({ ok: false }, 405);
@@ -116,34 +116,69 @@ async function inboxRoute(req, env, sub) {
   if (!/^[6-9]\d{9}$/.test(phone)) return J({ ok: false, error: 'invalid phone' }, 400);
   const l = await inboxLoad(env), slot = b.slot === 'am' || b.slot === 'pm' ? b.slot : '', outcome = clip(b.outcome, 20) || 'callback';
   if (l.some(i => i.phone === phone && i.slot === slot && i.outcome === outcome && Date.now() - i.t < 600000)) return J({ ok: true, duplicate: true });   // same call delivered twice
-  l.push({ id: crypto.randomUUID(), t: Date.now(), name: clip(b.name, 40) || 'Not given', phone, reason: clip(b.reason, 90) || 'Not given', slot, outcome, lang: ['en', 'mr', 'hi'].includes(b.lang) ? b.lang : 'en', urgent: b.urgent === true || b.safety === true || outcome === 'emergency' });
-  await env.DD_KV.put(INBOX, JSON.stringify(l.slice(-INBOX_MAX))); return J({ ok: true });
+  const it = { id: crypto.randomUUID(), t: Date.now(), name: clip(b.name, 40) || 'Not given', phone, reason: clip(b.reason, 90) || 'Not given', slot, outcome, lang: ['en', 'mr', 'hi'].includes(b.lang) ? b.lang : 'en', urgent: b.urgent === true || b.safety === true || outcome === 'emergency' }; l.push(it);
+  await env.DD_KV.put(INBOX, JSON.stringify(l.slice(-INBOX_MAX)));
+  if (ctx && tgReady(env)) ctx.waitUntil(leadSend(env, it, leadHead(it)).then(res => { if (res !== 'ok') console.log('alert: Telegram failed: ' + res); }));
+  return J({ ok: true });
 }
 
-/* ---- Stage 1 nudge: an Aditi request still waiting after NUDGE_MIN minutes -> one Telegram ping to the owner (free) ----
-   Secrets: TG_TOKEN (from @BotFather), TG_CHAT (owner's chat id). One short message per run, no patient name or phone in it. Each lead nudges once. */
-async function tg(env, text) {
+/* ---- Telegram (Stage 1, free) ----
+   Secrets: TG_TOKEN (from @BotFather), TG_CHAT (owner's chat id), TG_SECRET (20+ letters/digits you invent; checked on every button press).
+   A new Aditi request goes to the owner at once with Confirm / Decline buttons. If it is still undecided after NUDGE_MIN minutes it is sent once more as a reminder.
+   Confirm / Decline only record the decision on the request; the receptionist still taps Create appointment on the Dashboard (appointments live in her browser). */
+const SLOT_LBL = { am: '11:00 AM', pm: '4:00 PM' };
+const tgReady = env => !!(env.TG_TOKEN && env.TG_CHAT);
+async function tgCall(env, method, body) {
   const clean = x => String(x || '').split(env.TG_TOKEN).join('***').slice(0, 120);
   try {
-    const r = await fetch('https://api.telegram.org/bot' + env.TG_TOKEN + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: env.TG_CHAT, text, disable_web_page_preview: true }) });
+    const r = await fetch('https://api.telegram.org/bot' + env.TG_TOKEN + '/' + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r.ok) return 'ok';
     const j = await r.json().catch(() => ({}));
     return 'HTTP ' + r.status + (j.description ? ': ' + clean(j.description) : '');
   } catch (e) { return 'fetch failed: ' + clean(e && e.message); }
 }
-async function nudge(env) {
-  const r = { secrets: !!(env.TG_TOKEN && env.TG_CHAT), pending: 0, due: 0, sent: 0, telegram: '' };
+function leadText(i, head) {   // plain text only (no parse_mode), so nothing a caller says can inject markup
+  const day = new Date(i.t + 864e5).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short' });
+  return head + '\n\n👤 ' + i.name + '\n🦷 ' + i.reason + '\n' + (SLOT_LBL[i.slot] ? '📅 ' + day + '\n🕒 ' + SLOT_LBL[i.slot] : '📞 No time chosen (' + i.outcome + '). Please call the patient.');
+}
+const leadSend = (env, i, head) => tgCall(env, 'sendMessage', Object.assign({ chat_id: env.TG_CHAT, text: leadText(i, head), disable_web_page_preview: true },
+  SLOT_LBL[i.slot] ? { reply_markup: { inline_keyboard: [[{ text: '✅ Confirm', callback_data: 'c:' + i.id }, { text: '❌ Decline', callback_data: 'd:' + i.id }]] } } : {}));
+const leadHead = i => i.urgent ? '🚨 URGENT Aditi request' : '🆕 New Aditi request';
+
+async function nudge(env) {   // cron + manual /nudge: reminder for requests still undecided after NUDGE_MIN minutes
+  const r = { secrets: tgReady(env), pending: 0, due: 0, sent: 0, telegram: '' };
   if (!r.secrets) { r.telegram = 'TG_TOKEN or TG_CHAT is missing'; return r; }
   const now = Date.now(), wait = (Number(env.NUDGE_MIN) || 15) * 60000, all = await inboxLoad(env);
-  const due = all.filter(i => !i.nudged && now - i.t >= wait); r.pending = all.length; r.due = due.length;
-  if (!due.length) return r;
-  const urgent = due.filter(i => i.urgent).length, oldest = Math.round((now - Math.min(...due.map(i => i.t))) / 60000);
-  const text = (urgent ? '🚨 ' : '⏰ ') + due.length + ' Aditi request' + (due.length > 1 ? 's' : '') + ' waiting in DentalDesk' + (urgent ? ' (' + urgent + ' urgent)' : '') + '. Oldest: ' + oldest + ' min. Open Dashboard > Aditi phone requests.';
-  r.telegram = await tg(env, text);
-  if (r.telegram !== 'ok') { console.log('nudge: Telegram failed: ' + r.telegram); return r; }
-  const ids = due.map(i => i.id), l = await inboxLoad(env);   // re-read so a Done/Create tapped meanwhile is not brought back
-  l.forEach(i => { if (ids.includes(i.id)) i.nudged = now; });
-  await env.DD_KV.put(INBOX, JSON.stringify(l)); r.sent = due.length; console.log('nudge: sent for ' + r.sent + ' request(s)'); return r;
+  const due = all.filter(i => !i.nudged && !i.decision && now - i.t >= wait); r.pending = all.length; r.due = due.length;
+  const done = [];
+  for (const i of due.slice(0, 5)) {
+    const res = await leadSend(env, i, (i.urgent ? '🚨 ' : '') + '⏰ Still waiting (' + Math.round((now - i.t) / 60000) + ' min)');
+    if (res === 'ok') done.push(i.id); else { r.telegram = res; console.log('nudge: Telegram failed: ' + res); }
+  }
+  if (done.length) {
+    const l = await inboxLoad(env);   // re-read so a Done/Create tapped meanwhile is not brought back
+    l.forEach(i => { if (done.includes(i.id)) i.nudged = now; });
+    await env.DD_KV.put(INBOX, JSON.stringify(l)); r.sent = done.length; if (!r.telegram) r.telegram = 'ok';
+    console.log('nudge: reminder sent for ' + r.sent + ' request(s)');
+  }
+  return r;
+}
+
+async function tgUpdate(env, b) {   // owner pressed Confirm / Decline
+  const q = b && b.callback_query, msg = q && q.message;
+  if (!msg || !msg.chat || String(msg.chat.id) !== String(env.TG_CHAT)) return;
+  const m = /^([cd]):([0-9a-f-]{36})$/.exec(String(q.data || '')); if (!m) return;
+  const l = await inboxLoad(env), it = l.find(i => i.id === m[2]);
+  let toast, tail;
+  if (!it) { toast = tail = 'ℹ️ Already handled in DentalDesk'; }
+  else {
+    const fresh = !it.decision;
+    if (fresh) { it.decision = m[1] === 'c' ? 'confirmed' : 'declined'; it.decidedAt = Date.now(); await env.DD_KV.put(INBOX, JSON.stringify(l)); }
+    tail = it.decision === 'confirmed' ? '✅ Confirmed. The receptionist will create the appointment.' : '❌ Declined. The receptionist will inform the patient.';
+    toast = fresh ? tail : 'Already ' + it.decision;
+  }
+  await tgCall(env, 'answerCallbackQuery', { callback_query_id: q.id, text: toast.slice(0, 190) });
+  await tgCall(env, 'editMessageText', { chat_id: msg.chat.id, message_id: msg.message_id, text: String(msg.text || '') + '\n\n' + tail, reply_markup: { inline_keyboard: [] } });
 }
 
 export default {
@@ -167,8 +202,13 @@ export default {
         return appPut(env, b);
       }
     }
-    if (env.API_KEY && env.API_KEY.length >= 16 && (u.pathname === '/dd/' + env.API_KEY + '/inbox' || u.pathname.indexOf('/dd/' + env.API_KEY + '/inbox/') === 0)) return inboxRoute(req, env, u.pathname.slice(('/dd/' + env.API_KEY + '/inbox').length));
+    if (env.API_KEY && env.API_KEY.length >= 16 && (u.pathname === '/dd/' + env.API_KEY + '/inbox' || u.pathname.indexOf('/dd/' + env.API_KEY + '/inbox/') === 0)) return inboxRoute(req, env, u.pathname.slice(('/dd/' + env.API_KEY + '/inbox').length), ctx);
     if (env.API_KEY && env.API_KEY.length >= 16 && u.pathname === '/dd/' + env.API_KEY + '/nudge' && req.method === 'GET') return J(await nudge(env));   // manual run of the same check the cron does
+    if (u.pathname === '/tg' && req.method === 'POST') {   // Telegram button presses (webhook, protected by TG_SECRET)
+      if (!env.TG_SECRET || env.TG_SECRET.length < 16 || !tgReady(env) || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.TG_SECRET) return new Response('forbidden', { status: 403 });
+      let b; try { b = await req.json(); } catch (e) { return new Response('ok'); }
+      ctx.waitUntil(tgUpdate(env, b).catch(e => console.log('tg update error: ' + String((e && e.message) || e).slice(0, 120)))); return new Response('ok');
+    }
     if (u.pathname === '/meta') {
       if (req.method === 'GET') { const q = u.searchParams; return q.get('hub.mode') === 'subscribe' && env.VERIFY_TOKEN && q.get('hub.verify_token') === env.VERIFY_TOKEN ? new Response(q.get('hub.challenge') || '') : new Response('forbidden', { status: 403 }); }
       if (req.method === 'POST') {
