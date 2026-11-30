@@ -193,7 +193,7 @@
   var WORKER_URL = 'https://aditi-llm.shrikantai-dd.workers.dev';   // e.g. 'https://aditi-llm.<subdomain>.workers.dev'  (no trailing slash)
   var CLIENT_ID = clean(qs.get('k'), 30) || 'demo';   // clinic id, must exist in CLIENTS in worker/wrangler.toml
   var SARVAM_DEFAULT_BASE = 'https://api.sarvam.ai';
-  var SARVAM_KEY = 'sk_b7fz2apa_OZYRsBhVcFOEF8zZZiNz2cUh';
+  var SARVAM_KEY = '';
   var SARVAM_BASE = WORKER_URL ? WORKER_URL + '/sarvam' : SARVAM_DEFAULT_BASE;
   var SARVAM_CHAT_MODEL = 'sarvam-105b-conversations';
   var SARVAM_STT_MODEL = 'saaras:v4';
@@ -214,8 +214,10 @@
   function coolDown(k, e) { var st = e && e.status; cool[k] = Date.now() + ((st === 401 || st === 402 || st === 403) ? 3600000 : 30000); }
   function whyFailed(e) {
     var st = e && e.status;
+    if (st === 503 && /not configured/i.test(String(e.detail || ''))) return 'The Worker has no SARVAM_API_KEY secret (HTTP 503)';
     if (st === 429 || st === 503) return 'Sarvam is rate-limited or busy (HTTP ' + st + ')';
     if (st === 402) return 'Sarvam credits are used up (HTTP 402)';
+    if (st === 403 && /origin not allowed/i.test(String(e.detail || ''))) return 'The Worker does not allow this site or clinic id "' + CLIENT_ID + '". Check CLIENTS in wrangler.toml (HTTP 403)';
     if (st === 401 || st === 403) return 'Sarvam rejected the key (HTTP ' + st + ')';
     if (e && e.label === 'gemini') return 'Gemini returned an error (HTTP ' + st + ')';
     if (st === 400 || st === 422) {
