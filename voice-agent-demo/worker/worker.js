@@ -118,7 +118,7 @@ function validLead(b) {
   const phone = String(b.phone || '').replace(/\D/g, '').slice(-10);
   if (!/^[6-9]\d{9}$/.test(phone)) return null;               // a lead without a reachable number is useless
   const outcome = OUTCOMES.includes(b.outcome) ? b.outcome : 'callback';
-  return { phone, outcome, name: clean(b.name, 40) || 'Not given', reason: clean(b.reason, 90) || 'Not given', slot: SLOT[b.slot] || '', lang: ['en', 'hi', 'mr'].includes(b.lang) ? b.lang : 'en', safety: b.safety === true };
+  return { phone, outcome, name: clean(b.name, 40) || 'Not given', reason: clean(b.reason, 90) || 'Not given', slot: SLOT[b.slot] || '', slotKey: SLOT[b.slot] ? b.slot : '', lang: ['en', 'hi', 'mr'].includes(b.lang) ? b.lang : 'en', safety: b.safety === true };
 }
 async function deliver(env, cl, clientId, L) {
   const urgent = L.outcome === 'emergency' || L.safety;
@@ -134,7 +134,7 @@ async function deliver(env, cl, clientId, L) {
   }
   const hook = cl.webhook || (cl.webhookEnv && env[cl.webhookEnv]);   // webhookEnv = name of a Worker secret holding the URL (keeps the clinic key out of the repo)
   if (hook && /^https:\/\//.test(hook)) {
-    try { const r = await timed(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ client: clientId, urgent, text: msg }, L)) }, 6000); ok = ok || r.ok; if (!r.ok) console.log('aditi webhook', r.status); } catch (e) { console.log('aditi webhook net'); }
+    try { const r = await timed(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ client: clientId, urgent, text: msg }, L, { slot: L.slotKey })) }, 6000); ok = ok || r.ok; if (!r.ok) console.log('aditi webhook', r.status); } catch (e) { console.log('aditi webhook net'); }
   }
   return ok;
 }
