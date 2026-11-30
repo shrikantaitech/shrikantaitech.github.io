@@ -11,3 +11,7 @@ id = "dfd06dd82efd4c5aac7cb38d2d01beb2"
 
 [vars]
 PHONE_ID = "PASTE_PHONE_NUMBER_ID"
+# Stage 1 (free): minutes an Aditi request may wait before the Telegram nudge
+NUDGE_MIN = "15"
+# Stage 1 secrets (never put these here): wrangler secret put TG_TOKEN ; wrangler secret put TG_CHAT
+# Stage 2 (WhatsApp, later): PHONE_ID above + secrets WA_TOKEN, VERIFY_TOKEN, APP_SECRET
