@@ -1,0 +1,26 @@
+; Sample dialplan: routes inbound DIDs into the bridge over AudioSocket, and
+; gives outbound-originated calls (AMI Originate from the bridge) a matching
+; context to land in. Replace YOUR_DID with the clinic's phone number as the
+; carrier presents it in the INVITE (check a real call log - formats vary:
+; with/without +91, with/without leading 0).
+
+[from-trunk]
+; Inbound calls arrive here from pjsip.conf's [trunk] endpoint (context=from-trunk).
+exten => YOUR_DID,1,NoOp(Inbound call for Aditi: ${CALLERID(all)})
+ same => n,Answer()
+ ; A real UUID (not just the Asterisk channel id) so audiosocket.js's 16-byte
+ ; UUID frame round-trips cleanly. uuidgen is in the util-linux / uuid-runtime
+ ; package on Debian/Ubuntu; installed alongside Asterisk in most images.
+ same => n,Set(UUID=${SHELL(uuidgen -t | tr -d '\n')})
+ same => n,AudioSocket(${UUID},127.0.0.1:40122)
+ same => n,Hangup()
+
+[aditi-outbound]
+; Landing context for calls the bridge originates via AMI (see
+; AMI_OUTBOUND_CONTEXT in .env). The bridge sets AUDIOSOCKET_UUID as a
+; channel variable on the Originate action, so the dialplan does not need to
+; generate its own UUID here.
+exten => s,1,NoOp(Outbound Aditi call, uuid ${AUDIOSOCKET_UUID})
+ same => n,Answer()
+ same => n,AudioSocket(${AUDIOSOCKET_UUID},127.0.0.1:40123)
+ same => n,Hangup()

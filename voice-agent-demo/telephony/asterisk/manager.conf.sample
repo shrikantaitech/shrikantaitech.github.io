@@ -1,0 +1,16 @@
+; Asterisk Manager Interface user for the bridge's outbound-call Originate
+; action. Keep this bound to localhost unless the bridge runs on a different
+; host, in which case restrict permit/deny to that host's IP only - AMI
+; credentials are as sensitive as a root shell on the PBX.
+
+[general]
+enabled = yes
+port = 5038
+bindaddr = 127.0.0.1
+
+[aditi-bridge]
+secret = CHANGE_ME_TO_A_LONG_RANDOM_SECRET
+deny = 0.0.0.0/0.0.0.0
+permit = 127.0.0.1/255.255.255.255
+read = call,system
+write = call,originate

@@ -1,1 +1,51 @@
+; Sample PJSIP configuration: registers Asterisk to a wholesale SIP trunk.
+; Replace the ALL-CAPS placeholders with what your carrier/ITSP gives you
+; (Airtel/Jio/Tata business SIP, or a reseller - see
+; ../ARCHITECTURE_AND_ROADMAP.md section 5). The exact field names your
+; carrier wants (auth type, transport, from-domain) vary - this is a
+; representative starting point, not a universal template.
 
+[transport-udp]
+type=transport
+protocol=udp
+bind=0.0.0.0
+
+[trunk]
+type=registration
+outbound_auth=trunk-auth
+client_uri=sip:YOUR_TRUNK_USERNAME@YOUR_CARRIER_SIP_DOMAIN
+server_uri=sip:YOUR_CARRIER_SIP_DOMAIN
+retry_interval=20
+
+[trunk-auth]
+type=auth
+auth_type=userpass
+username=YOUR_TRUNK_USERNAME
+password=YOUR_TRUNK_PASSWORD
+
+[trunk]
+type=aor
+contact=sip:YOUR_CARRIER_SIP_DOMAIN
+
+[trunk]
+type=endpoint
+transport=transport-udp
+context=from-trunk
+disallow=all
+; Narrowband first: matches AUDIO_SAMPLE_RATE=8000 in the bridge's .env. Add
+; g722/slin16 later for wideband once the bridge is switched to 16kHz.
+allow=ulaw,alaw
+outbound_auth=trunk-auth
+aors=trunk
+from_user=YOUR_TRUNK_USERNAME
+from_domain=YOUR_CARRIER_SIP_DOMAIN
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+
+[trunk]
+type=identify
+endpoint=trunk
+; Match on the carrier's SIP signaling IP(s), so Asterisk accepts inbound
+; INVITEs from them. Your carrier's onboarding docs will give you this.
+match=YOUR_CARRIER_SIGNALING_IP
