@@ -67,6 +67,9 @@ Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backe
 
 **Tests:** `cd worker && node test.mjs` (14 checks: origin, caps, kill-switch, lead delivery, duplicates, Gemini fallback).
 
+### Real phone calls (not just the browser demo)
+`telephony/` adds an actual Voice AI calling product on top of the same Aditi brain: Asterisk (self-hosted, open source) + a Node.js bridge, talking to Sarvam/Gemini directly, over any wholesale SIP trunk you buy. No Vapi/Bland/Retell/Exotel/Twilio "Voice AI platform" involved — see `telephony/ARCHITECTURE_AND_ROADMAP.md` for why a carrier underneath is unavoidable and what stays 100% yours, and `telephony/README.md` for setup. `cd telephony/bridge && npm test` runs the pure-logic test suite (flow engine, AudioSocket protocol, budget guard — 40+ checks) with no carrier or Asterisk needed.
+
 **Privacy:** the Worker does not log conversation text. Lead details (name, phone, reason) are sent to the clinic via Telegram: add that to `privacy.html` and keep a consent line at the start of each call. Do not send real patient data to Gemini's free tier.
 
 ### Real-time mode
