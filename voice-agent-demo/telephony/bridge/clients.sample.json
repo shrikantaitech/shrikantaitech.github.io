@@ -1,0 +1,12 @@
+{
+  "demo": {
+    "name": "ShrikantAI demo clinic",
+    "nameDevanagari": "श्रीकांत एआय डेमो क्लिनिक",
+    "city": "Kothrud, Pune",
+    "capPaise": 22200,
+    "did": "+91XXXXXXXXXX",
+    "chat": "",
+    "webhookEnv": "",
+    "leadsPerDay": 100
+  }
+}
