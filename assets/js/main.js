@@ -154,6 +154,7 @@
     email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Enter a valid email address, for example name@company.com.'; },
     phone: function (v) { return /^\+?[\d\s\-()]{10,15}$/.test(v) ? '' : 'Enter a phone number with 10 to 15 digits.'; },
     service: function (v) { return v ? '' : 'Choose the service you need.'; },
+    industry: function (v) { return v ? '' : 'Choose your industry.'; },
     message: function (v) { return v.length >= 20 ? '' : 'Describe your project in at least 20 characters.'; }
   };
   function check(name) {
@@ -186,19 +187,22 @@
       'Email: ' + v('email'),
       'Phone: ' + v('phone'),
       'Service required: ' + v('service'),
+      'Industry: ' + v('industry'),
+      'Timeline: ' + v('timeline'),
+      'Budget: ' + v('budget'),
       '',
       'Project description:',
       v('message')
     ].concat(sourceText() ? ['', 'Source: ' + sourceText()] : []).join('\n');
     var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
-    var w = window.open(url, '_blank', 'noopener');
+    var w = null; // Explicit link avoids popup restrictions.
     status.className = 'ok';
     status.innerHTML = '';
     if (w) {
       status.textContent = 'WhatsApp has opened with your enquiry. Press send in WhatsApp to deliver it. Nothing is stored on this website.';
     } else {
-      status.appendChild(document.createTextNode('Your browser blocked the WhatsApp window. '));
-      var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open WhatsApp with your enquiry';
+      status.appendChild(document.createTextNode('Your enquiry is ready. '));
+      var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open WhatsApp and send your enquiry';
       status.appendChild(a);
     }
   });
