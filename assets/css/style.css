@@ -242,3 +242,39 @@ footer p{color:#cfcdc5}
 /* logo mark beside the wordmark */
 .logo{display:inline-flex;align-items:center}
 .logo img{width:40px;height:40px;border-radius:9px;flex:none;margin-right:.65rem}
+
+/* Shared navigation and typography */
+:root{--display:var(--sans);--ink:#0a1020;--paper:#f6f8fc;--line:#dbe1ed;--muted:#535f74;--mint:#78f6db}
+h1,h2,h3{letter-spacing:-.045em;font-weight:650}
+.nav,.nav.scrolled{background:#060913fa;color:white;border-color:#ffffff1a}
+.nav .logo span,.nav .menu a[aria-current]{color:var(--mint)}
+.nav .menu a::after{background:var(--mint)}
+.nav .toggle{color:white}
+.btn{border-radius:32px;font-weight:600}
+.nav .btn.accent,.hero .btn.accent{color:#071322;background:var(--mint);border-color:transparent}
+.nav .btn.accent:hover,.hero .btn.accent:hover{background:#baffee}
+.nav .menu .btn{padding:.58rem 1.35rem}
+.hero{background:radial-gradient(ellipse at 75% 48%,#131938,transparent 55%),#060913;color:white;min-height:0;padding:clamp(4rem,7vw,7rem) 0;overflow:hidden}
+.hero-grid{grid-template-columns:1fr 1fr;gap:0}
+.pitch{position:relative;z-index:1}
+.pitch .label{display:flex;align-items:center;gap:12px;color:var(--mint);font:600 .82rem monospace;letter-spacing:.14em;text-transform:uppercase}
+.pitch .label:before{content:"";width:8px;height:8px;background:currentColor;box-shadow:0 0 14px currentColor;border-radius:50%}
+.hero h1{font-size:clamp(3rem,5.95vw,5rem);letter-spacing:-.065em;line-height:1.02}
+.hero h1 span{color:var(--mint);background:linear-gradient(110deg,#7ffbdf,#8fbafa 66%,#c4a6ff);background-clip:text;-webkit-text-fill-color:transparent}
+.hero p.lead{color:#bdc7da;font-size:1.12rem;max-width:44ch}
+.hero .btn-row{margin-top:2rem}
+.hero .ghost{color:white;border-color:#525c72}
+.hero .ghost:hover{background:#263148}
+.hero-art{display:block;margin:-10%;padding:0;border:none;mix-blend-mode:screen}
+.hero-art img{width:100%;height:auto}
+#audit .label{color:var(--accent-dark);font-weight:600}
+@media(max-width:860px){
+ .nav .menu{background:#090f20}
+ .nav .menu li{border-color:#273148}
+ .hero-grid{grid-template-columns:1fr}
+ .hero{padding:3rem 0 0}
+ .hero h1{font-size:clamp(2rem,11vw,4.5rem)}
+ .hero-art{width:min(105%,490px);margin:-1rem auto -4%}
+ .hero .btn-row{gap:.6rem}
+ .hero .btn{padding:.8rem 1rem;font-size:.9rem}
+}
