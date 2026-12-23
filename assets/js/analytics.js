@@ -12,11 +12,14 @@
     '/contact.html': 'Contact',
     '/card/': 'Business card'
   };
-  if (!marketing.includes(path) && !Object.hasOwn(actions, path)) return;
+  const resource = /^\/(blog|tools)\/([a-z0-9-]+\/)?$/.test(path) &&
+    document.querySelector('link[rel="canonical"]')?.href === location.origin + path;
+  if (!resource && !marketing.includes(path) && !Object.hasOwn(actions, path)) return;
 
   const footer = document.querySelector('.sai-foot nav[aria-label="Footer Company"]');
   if (!footer || document.querySelector('[aria-label="Analytics preferences"]')) return;
-  const pageView = marketing.includes(path) && !document.querySelector('form:not(#demo-form)');
+  const pageView = resource || (marketing.includes(path) && !document.querySelector('form:not(#demo-form)'));
+  const tool = resource && document.getElementById('business-tool');
   const browserOptOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
   let target, frame, enabled = false;
   const pending = [];
@@ -44,7 +47,7 @@
   function enable() {
     if (target || frame) return;
     // Campaign visits count once, using only the clean path in the separate document.
-    if (pageView && !location.search) {
+    if (pageView && !location.search && !tool) {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
       initialise(window);
@@ -129,6 +132,10 @@
     }
   }, true);
 
+  if (tool) {
+    // No calculator inputs, checklist answers or results leave the tool.
+    document.addEventListener('sai:tool-complete', () => track('tool_complete', {tool_name: tool.dataset.tool}));
+  }
   if (path === '/voice-agent-demo/') {
     for (const mode of ['sample', 'interactive']) {
       for (const phase of ['start', 'complete']) {

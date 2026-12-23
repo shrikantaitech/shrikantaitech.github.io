@@ -1,0 +1,19 @@
+{"title":"How to automate laundry pickups and delivery updates","topic":"Laundry","description":"Map a laundry order from pickup to delivery, choose safe WhatsApp triggers and handle late orders without promising a time the driver cannot meet.","tool":"roi","date":"2026-12-23","art":"laundry"}
+
+<p>When a customer asks “Is my order ready?”, the answer depends on the last thing that actually happened in the shop. A pickup booking, a bag arriving at the counter and an order passing final inspection each need a different reply.</p>
+<h2>Use one order number throughout</h2>
+<p>Give each order a short reference that the counter, driver and cleaning team can read. Agree who can change each status. Keep personal information in the order system and use a fictional order such as P104 to rehearse the process.</p>
+<table><caption>Four useful customer updates</caption><thead><tr><th>Trigger</th><th>Message or action</th></tr></thead><tbody>
+<tr><td>Pickup accepted by driver</td><td>Confirm the collection window and give a way to change it.</td></tr>
+<tr><td>Bag checked at the counter</td><td>Share the item count. Ask a staff member to resolve discrepancies.</td></tr>
+<tr><td>Final inspection passed</td><td>Offer pickup or ask for a delivery preference.</td></tr>
+<tr><td>Driver confirms dispatch</td><td>Share the estimated arrival window. Stop reminders after delivery.</td></tr>
+</tbody></table>
+<h2>Handle delays before sending updates</h2>
+<p>Imagine a kurta needs another cleaning cycle. Mark the order on hold and assign it to the shift lead. Pause the ready message even if the original promise time has passed. Send a revised time only when the team confirms it.</p>
+<blockquote>Order P104 needs extra finishing time. We’ll update you by 5 pm today. Reply CALL if you would like to speak to the shop.</blockquote>
+<p>If the same order is scanned twice, send one message for that stage. Use the order reference and status together to detect duplicates. Keep a manual queue for failed messages and customers who prefer a call.</p>
+<h2>Estimate the time saved</h2>
+<p>Take 18 daily order-status conversations at three staff minutes each. If updates prevent 10 of those conversations, 30 minutes a day are freed. Over 26 days that is 13 hours. Deduct the time staff spend checking exceptions and correcting mistakes.</p>
+<h2>Start with one delivery route</h2>
+<p>Pilot the change on one route for a week. Collect permission for updates, honour opt-outs and compare status calls per 100 orders with the previous week. Check late deliveries and incorrect messages alongside time saved. See the <a href="/laundry-ai-automation-pune.html">laundry automation workflow for Pune</a> for more detail.</p>

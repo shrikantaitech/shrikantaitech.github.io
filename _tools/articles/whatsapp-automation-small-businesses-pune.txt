@@ -1,0 +1,15 @@
+{"title":"WhatsApp automation for small businesses in Pune","topic":"WhatsApp","description":"Turn a delayed reply into a clear next step. Try a Marathi pickup script, set a handover rule and estimate how much staff time a pilot could save.","tool":"roi","date":"2026-12-23","art":"chat"}
+
+<p>A customer in Baner messages a laundry at 8.45 pm. “Can you collect my curtains tomorrow?” The shop closes at eight. The useful reply tells the customer what to share and when a person will confirm the pickup.</p>
+<h2>Give the first reply one job</h2>
+<p>Pick the most common question from a week of chats. Write down the smallest amount of information a person needs to handle it. For a pickup enquiry, that might be the area, item type and preferred time. Save the exact address for the booking step.</p>
+<blockquote lang="mr">नमस्कार! पिकअपसाठी तुमचा परिसर, कपड्यांचा प्रकार आणि सोयीची वेळ कळवा. आमची टीम उद्या सकाळी १० नंतर वेळ निश्चित करून तुम्हाला कळवेल.</blockquote>
+<p>In English, this asks for the area, item and preferred time, and promises a reply after 10 am. Use a time your staff can meet. A request stays pending until the shop checks route capacity.</p>
+<h2>Choose which parts need automation</h2>
+<p>If one person handles a few enquiries, start with a saved reply and labels in WhatsApp Business. Try <strong>New request</strong>, <strong>Waiting for customer</strong> and <strong>Ready to confirm</strong>. A shared queue becomes useful when two people regularly answer the same enquiry or each assumes the other has responded.</p>
+<ol><li>Route price disputes, complaints, fragile garments and requests for a person to a named member of staff.</li><li>Show that person the latest request and which details are missing. Ask them to acknowledge the handover.</li><li>Close the request after the customer confirms or declines. If a customer asks to stop receiving messages, honour the request.</li></ol>
+<h2>Budget for messages and staff time</h2>
+<p>Suppose staff handle 30 routine conversations a day for 26 days. If automation handles half of them and saves two minutes each, the team gets back 13 hours. At an example staff cost of ₹200 an hour, that time is worth ₹2,600. A ₹3,000 monthly tool would cost ₹400 more than the time saved alone.</p>
+<p>Include provider charges, setup, message fees and human review. Check <a href="https://developers.facebook.com/docs/whatsapp/pricing/">Meta’s current pricing</a> and <a href="https://business.whatsapp.com/policy">WhatsApp messaging policy</a> before sending follow-ups. Get permission for the messages you plan to send.</p>
+<h2>Run a seven-day pilot</h2>
+<p>Compare similar weekdays before and after the change. Count confirmed pickups, unresolved chats at closing and replies that needed a correction. If unresolved chats rise, fix the handover before adding a second workflow. See how the same approach applies to <a href="/whatsapp-automation-for-clinics-pune.html">clinic appointments in Pune</a>.</p>

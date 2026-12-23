@@ -19,6 +19,9 @@ Contact: hello.shrikantai@gmail.com | +91 7066100748 | WhatsApp https://wa.me/91
 - [Contact](https://shrikantaitech.github.io/contact.html): Project enquiries by WhatsApp, phone or email
 - [Founder card](https://shrikantaitech.github.io/card/): Shrikant Maid, contact card
 
+- [Blog](https://shrikantaitech.github.io/blog/) Practical guides on pricing, dental appointments, WhatsApp and laundry workflows
+- [Free tools](https://shrikantaitech.github.io/tools/) Missed call and WhatsApp calculators, business assessment and dental front desk audit
+
 ## Facts
 - Location: Pune, Maharashtra, India
 - Services: AI agents and business automation; voice AI calling agents; WhatsApp AI automation; CRM and workflow automation; healthcare and clinic management software; custom web application development; API integration and business consulting

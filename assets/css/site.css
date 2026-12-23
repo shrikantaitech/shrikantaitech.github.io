@@ -48,6 +48,13 @@ footer.sai-foot {position:relative;padding:52px 0 26px;border-top:1px solid #fff
 .sai-foot .sai-row a:not(.sai-logo):hover {color:var(--sai-mint);text-decoration:underline}
 .sai-foot h2 {font:650 16px/1.5 var(--sai-type);letter-spacing:normal;color:white;margin:5px 0 14px}
 .sai-copy {grid-column:1/-1;border-top:1px solid #ffffff26;padding-top:20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:#a3b5ce;font-size:13px}
+@media(min-width:861px) and (max-width:1050px) {
+  .sai-bar .sai-row {padding-inline:18px}
+  #sai-links {gap:14px}
+  #sai-links a {font-size:14px}
+  #sai-links .sai-audit {padding-inline:11px;gap:6px}
+  .sai-bar .sai-logo {font-size:21px}
+}
 @media(max-width:860px) {
   :root {--sai-height:62px}
   .sai-toggle {display:grid;place-items:center}

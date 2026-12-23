@@ -4,11 +4,13 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [('/', 'Home'), ('/services.html', 'Services'), ('/products.html', 'Products'),
-         ('/about.html', 'About'), ('/contact.html', 'Contact')]
+         ('/blog/', 'Blog'), ('/tools/', 'Free tools'), ('/about.html', 'About'), ('/contact.html', 'Contact')]
 MARK = '<a class="sai-logo" href="/" aria-label="ShrikantAI Innovation home"><img src="/assets/logo-mark.png" width="38" height="38" alt="">Shrikant<span>AI</span></a>'
 
 def header(path):
     active = '/' if path == 'index.html' else '/' + path
+    if path.startswith(('blog/', 'tools/')):
+        active = '/' + path.split('/')[0] + '/'
     links = []
     for href, label in PAGES:
         current = ' aria-current="page"' if active == href else ''
@@ -48,25 +50,29 @@ def footer(path):
   </div>
 </footer>'''
 
-for page in sorted(ROOT.rglob('*.html')):
-    path = page.relative_to(ROOT).as_posix()
-    text = page.read_text()
-    if '<body' not in text or path.startswith(('_', 'assets/')):
-        continue
-    for tag, name, html in [('header', 'sai-bar', header(path)), ('footer', 'sai-foot', footer(path))]:
-        if not html:
+def sync():
+    for page in sorted(ROOT.rglob('*.html')):
+        path = page.relative_to(ROOT).as_posix()
+        text = page.read_text()
+        if '<body' not in text or path.startswith(('_', 'assets/')):
             continue
-        pattern = f'<{tag} class="{name}">.*?</{tag}>'
-        if re.search(pattern, text, re.S):
-            text = re.sub(pattern, html, text, flags=re.S)
-        elif tag == 'header':
-            text = re.sub(r'<body[^>]*>', lambda m: m[0]+'\n'+html, text, count=1)
-        else:
-            text = text.replace('</body>', html+'\n</body>')
-    if 'href="/assets/css/site.css"' not in text:
-        text = text.replace('</head>', '<link rel="stylesheet" href="/assets/css/site.css">\n<script defer src="/assets/js/site.js"></script>\n</head>')
-    skip = '<a class="skip" href="#main">Skip to content</a>'
-    if skip in text and text.index(skip)>text.index('<header class="sai-bar">'):
-        text = text.replace(skip+'\n','').replace('<header class="sai-bar">',skip+'\n<header class="sai-bar">')
-    if text != page.read_text():
-        page.write_text(text)
+        for tag, name, html in [('header', 'sai-bar', header(path)), ('footer', 'sai-foot', footer(path))]:
+            if not html:
+                continue
+            pattern = f'<{tag} class="{name}">.*?</{tag}>'
+            if re.search(pattern, text, re.S):
+                text = re.sub(pattern, html, text, flags=re.S)
+            elif tag == 'header':
+                text = re.sub(r'<body[^>]*>', lambda m: m[0]+'\n'+html, text, count=1)
+            else:
+                text = text.replace('</body>', html+'\n</body>')
+        if 'href="/assets/css/site.css"' not in text:
+            text = text.replace('</head>', '<link rel="stylesheet" href="/assets/css/site.css">\n<script defer src="/assets/js/site.js"></script>\n</head>')
+        skip = '<a class="skip" href="#main">Skip to content</a>'
+        if skip in text and text.index(skip)>text.index('<header class="sai-bar">'):
+            text = text.replace(skip+'\n','').replace('<header class="sai-bar">',skip+'\n<header class="sai-bar">')
+        if text != page.read_text():
+            page.write_text(text)
+
+if __name__ == '__main__':
+    sync()

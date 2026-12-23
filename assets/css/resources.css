@@ -1,0 +1,86 @@
+.resources main {overflow-wrap:anywhere}
+.resources main h1,.resources main h2 {font-weight:700;letter-spacing:-.046em;text-wrap:balance}
+.resources main h2 {font-size:clamp(1.45rem,2.25vw,2rem);line-height:1.17}
+.resource-hero {background:var(--sai-sky);padding:clamp(30px,4.2vw,62px) 0;color:var(--sai-muted);font-size:.96rem}
+.resource-hero h1 {font-size:clamp(2.25rem,4.5vw,4.15rem);max-width:27ch;margin:.8rem 0 1rem;color:#fff}
+.resource-hero h1 span {background:var(--sai-gradient);background-clip:text;color:transparent}
+.resource-hero p {font-size:clamp(1rem,1.4vw,1.18rem);margin:0;max-width:69ch}
+.resource-label,.back {display:inline-block;font-size:.76rem;text-transform:uppercase;font-weight:720;letter-spacing:.13em;color:var(--sai-mint);text-underline-offset:4px}
+.listing,.reading,.workbench {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-block:clamp(24px,4vw,55px)}
+.resource-card,.work-card {border:1px solid #dce4ee;box-shadow:0 12px 25px #10244e08;border-radius:22px;background:white;overflow:hidden}
+.resource-card {color:var(--ink);display:flex;flex-direction:column;text-decoration:none;transition:box-shadow .2s,transform .2s}
+.resource-card:hover {box-shadow:0 15px 36px #1534791c;transform:translateY(-3px)}
+.resource-card>div {display:flex;flex:1;align-items:start;flex-direction:column;padding:clamp(20px,2.6vw,34px)}
+.resource-card .resource-label {color:#346094}
+.resource-card h2,.resource-side h2 {margin:.65rem 0 .8rem}
+.resource-card p,.work-card p,.notes p {color:#445774}
+.resource-card strong {font-size:.96rem;margin-top:auto;color:#214fa9}
+.art {width:100%;height:185px;color:#71ffe0;background:radial-gradient(ellipse at 50% 30%,#175d6f,transparent 78%),#071a34}
+.art.chat {color:#bbadff;background:radial-gradient(ellipse,#423a86,#101332)}
+.art.compare {color:#93dfff;background:radial-gradient(ellipse,#185d9a,#0f173b)}
+.art.calendar {color:#ffcf86;background:radial-gradient(ellipse,#875033,#2b1932)}
+.art.laundry {color:#8df2ff;background:radial-gradient(ellipse,#265189,#10193f)}
+.art ellipse {transition:stroke-width .3s}
+.resource-card:hover ellipse {stroke-width:2}
+@media (prefers-reduced-motion:no-preference) {
+  .resource-card:hover .art path {animation:trace .9s ease-out}
+  @keyframes trace {from {stroke-dasharray:550;stroke-dashoffset:550} to {stroke-dasharray:550;stroke-dashoffset:0}}
+}
+.reading,.workbench {grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);align-items:start;gap:clamp(20px,4vw,54px)}
+.reading article {font-size:clamp(1.03rem,1.4vw,1.14rem);line-height:1.75;color:#293c54;min-width:0}
+.reading article h2 {margin:2rem 0 1rem;color:var(--ink)}
+.reading article p,.notes p {max-width:70ch}
+.reading article a:not(.action),.notes a {color:#1e51a9;text-underline-offset:3px}
+.reading ul,.reading ol,.result ol {padding-left:1.3rem;margin-block:1rem}
+.reading li,.result li {margin-bottom:.65rem}
+.reading article blockquote {background:#e5f5f4;border-left:4px solid #078773;margin:1.4rem 0;padding:18px;color:#0b4351;border-radius:0 12px 12px 0}
+.reading .byline,caption {font-size:.88rem;color:#495e78;font-weight:600}
+.reading table {width:100%;border-collapse:collapse;margin:1.4rem 0;font-size:clamp(.87rem,1.3vw,1rem);line-height:1.45;background:white}
+.reading td,.reading th {padding:clamp(8px,1.2vw,15px);text-align:left;border:1px solid #d8e0ec;vertical-align:top}
+.reading th {color:white;background:#122844}
+.reading td:first-child {width:36%;font-weight:600}
+.reading caption {text-align:left;margin-bottom:8px}
+.resource-side {padding:clamp(22px,2.5vw,32px);border-radius:20px;background:var(--sai-sky);color:#fff;overflow:hidden}
+.resource-side .art {border-radius:12px;margin-bottom:22px;height:auto}
+.resource-side p,.result small,.result ol {font-size:1rem;color:#c8d6eb}
+.resources .action {display:inline-flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;border:none;border-radius:11px;padding:14px 19px;font:700 .97rem/1.35 var(--sans);text-decoration:none;background:#214fa9;color:#fff}
+.resources .action:hover {background:#163f8d}
+.resources .resource-side .action {background:var(--sai-mint);color:var(--sai-night)}
+.resources .resource-side .action:hover {background:#bcfff3}
+.work-card {padding:clamp(18px,2.8vw,35px)}
+#business-tool {display:block}
+.numbers {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.numbers label {display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.numbers input {min-width:0;padding:10px 12px;font-size:1.06rem;border-radius:9px;border-color:#b8c7dc;background:#f6f9fd}
+.checks fieldset {min-width:0;border:0;padding:0 0 17px;margin:0}
+.checks legend {font-size:1rem;font-weight:600;padding:0 0 6px}
+.checks label {display:inline-flex;align-items:center;gap:9px;cursor:pointer;border:1px solid #bdcadd;border-radius:10px;margin-right:6px;padding:8px 16px}
+.checks input {accent-color:#214fa9;width:18px;height:18px;margin:0}
+.checks label:has(:checked) {background:#e8f1ff;border-color:#2354af;color:#183d89}
+.commands {margin-top:20px;display:flex;gap:16px;align-items:center}
+.reset {color:#214fa9;background:none;border:0;cursor:pointer;font-weight:600;font-size:.96rem;padding:10px}
+.result strong {display:block;line-height:1.16;letter-spacing:-.04em;font-size:clamp(1.9rem,3.35vw,3rem);margin:12px 0;font-variant-numeric:tabular-nums}
+.result dl {margin:14px 0 18px}
+.result dl div {border-top:1px solid #ffffff36;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:10px 0;font-size:.97rem}
+.result dd {font-weight:650;color:var(--sai-mint);margin:0}
+.result small {display:block;margin-top:12px;font-size:.84rem}
+.result h3 {font-size:1.15rem;font-weight:650;margin:20px 0 5px}
+.notes {padding-bottom:50px}
+.notes a {display:block;padding:6px 0}
+.notes p {margin-bottom:2rem}
+@media(min-width:861px) {
+  .posts .resource-card:first-child {grid-column:span 2;flex-direction:row;align-items:stretch}
+  .posts .resource-card:first-child .art {width:45%;height:auto;min-height:270px}
+  .reading .resource-side {position:sticky;top:calc(var(--sai-height) + 22px)}
+}
+@media(max-width:860px) {
+  .reading,.workbench {grid-template-columns:minmax(0,1fr)}
+  .resource-side .art {max-width:320px}
+}
+@media(max-width:660px) {
+  .listing {grid-template-columns:minmax(0,1fr)}
+  .art {height:155px}
+  .numbers {gap:12px}
+  .numbers label {font-size:.87rem;line-height:1.35}
+}
+@media(max-width:360px) {.numbers {grid-template-columns:1fr}}

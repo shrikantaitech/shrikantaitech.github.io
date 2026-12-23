@@ -1,0 +1,15 @@
+{"title":"How dental clinics can reduce missed appointments","topic":"Dental clinics","description":"Build a reminder and cancellation routine your front desk can run. Includes a Marathi template and a worked example for measuring the no-show rate.","tool":"dental","date":"2026-12-23","art":"calendar"}
+
+<p>A cancellation at 9 am can leave time to offer a 4 pm appointment to another patient. An empty chair at 4 pm gives reception fewer options. Make it easy for patients to tell you early that their plans have changed.</p>
+<h2>Separate missed visits from cancellations</h2>
+<p>Start with one week of completed appointment slots. Use one outcome for each original slot. Record the rescheduled visit separately on its new date. Exclude clinic closures, duplicates and appointments cancelled in advance from the no-show calculation.</p>
+<table><caption>Illustrative week at one dental practice</caption><thead><tr><th>Outcome</th><th>Slots</th></tr></thead><tbody><tr><td>Attended</td><td>72</td></tr><tr><td>Cancelled or moved in advance</td><td>10</td></tr><tr><td>Absent without notice</td><td>8</td></tr></tbody></table>
+<p>Here, 8 of the 80 visits still expected at appointment time were missed. That is a 10% no-show rate. Keep late cancellations in a separate count if they are too late to refill. Use the same cutoff every week.</p>
+<h2>Offer three simple replies</h2>
+<p>At booking, confirm the preferred language and whether reminders are welcome on that number. For a shared phone, ask what the patient is comfortable receiving. Keep clinical information out of the reminder.</p>
+<blockquote lang="mr">नमस्कार! उद्या दुपारी ४ वाजता तुमची भेट ठरली आहे. कृपया उत्तर द्या. १ — येणार आहे, २ — वेळ बदलायची आहे, ३ — भेट रद्द करायची आहे.</blockquote>
+<p>Send a reminder while someone is available to act on replies. The example offers confirmation, a change of time or cancellation. Treat silence as unconfirmed. Leave the booking in place unless the patient or an authorised staff member changes it.</p>
+<h2>Give reception a repeatable routine</h2>
+<ol><li>Review tomorrow’s list before closing. Skip anyone who has opted out or already cancelled.</li><li>Assign incoming changes to one person. Confirm the replacement time before closing the request.</li><li>Offer freed slots to people who have agreed to short-notice calls. Record whether each slot was filled.</li><li>At closing, reconcile the appointment book with the replies. Flag unresolved requests for the next shift.</li></ol>
+<h2>Review the result after four weeks</h2>
+<p>Track the no-show rate, early cancellations, refilled slots and minutes spent on calls. A lower no-show rate paired with more empty slots may mean people are cancelling earlier but the waiting list needs work. Explore the <a href="/dental-clinic-software-pune.html">dental clinic workflow</a> before deciding what to automate.</p>

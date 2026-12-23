@@ -1,0 +1,13 @@
+{"title":"AI voice agent vs human receptionist","topic":"Voice AI","description":"Compare the costs of extra call coverage, decide which calls need a person and test an AI receptionist against the same scenarios as your team.","tool":"ready","date":"2026-12-23","art":"compare"}
+
+<p>Reception answers calls, checks patients in, resolves billing problems and keeps the appointment book up to date. A voice agent handles only some of those tasks. A fair comparison starts with the specific calls that need extra coverage.</p>
+<h2>Sort a week of calls by decision</h2>
+<table><caption>Example routing plan for a clinic</caption><thead><tr><th>Caller needs</th><th>First response</th></tr></thead><tbody><tr><td>Opening hours or directions</td><td>Use the approved answer. Offer a person if the caller is unsure.</td></tr><tr><td>A new appointment</td><td>Collect a preferred time. Reception checks availability and confirms.</td></tr><tr><td>A disputed bill</td><td>Transfer to an authorised staff member without disclosing account details.</td></tr><tr><td>Urgent symptoms</td><td>Follow the clinic’s approved emergency instructions. Never ask a bot to diagnose or decide urgency.</td></tr></tbody></table>
+<h2>Price the extra hours you need</h2>
+<p>Imagine a business needs 40 hours of additional evening phone cover each month. At a hypothetical ₹250 an hour, a staffed shift costs ₹10,000. An example voice plan at ₹4,000 plus 600 minutes at ₹5 costs ₹7,000. If handovers take eight staff hours at ₹250, the combined cost reaches ₹9,000.</p>
+<p>The apparent saving is ₹1,000 before setup, training and supervision. A ₹12,000 setup fee would take 12 months to recover at that rate. At 12 hours of handover time, the monthly costs are equal even before setup. If your current staff already have capacity, the extra staffing cost may be zero.</p>
+<h2>Test difficult calls before you buy</h2>
+<p>Give both options the same fictional requests. Try a caller who switches from Marathi to English, corrects a date halfway through, refuses to give a phone number or asks to speak to the owner. Add a case where the calendar is unavailable.</p>
+<ul><li>Did the caller get the correct information?</li><li>Did the assistant avoid promising a slot it could not verify?</li><li>Did someone accept the transfer, or did a callback get an owner and deadline?</li></ul>
+<h2>Decide what to keep with people</h2>
+<p>Where demand peaks for a short period, start with overflow calls. Review incorrect replies and unresolved callbacks each day. Pause any route that gives unsafe answers. Try the <a href="/voice-agent-demo/">Aditi sample call</a> to see the appointment request that reception would review.</p>

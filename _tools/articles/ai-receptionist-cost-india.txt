@@ -1,0 +1,21 @@
+{"title":"How much does an AI receptionist cost in India?","topic":"Voice AI","description":"Compare voice AI quotes in rupees. Work through setup fees, billable minutes, call transfers and the number of extra bookings needed to cover the cost.","tool":"calls","date":"2026-12-23","art":"voice","featured":true}
+
+<p>Ask two suppliers to price the same week of calls. One might quote ₹6 per minute and another ₹4. The ₹4 plan can still cost more if it charges a higher monthly fee, rounds up each call or bills both sides of a transfer.</p>
+<h2>Start with your own call log</h2>
+<p>Take seven representative days. Count calls you would actually route to the assistant, such as calls after closing or while reception is busy. Separate enquiries, existing bookings, supplier calls and repeat attempts. A dental clinic routing only after-hours calls needs a different estimate from one routing every incoming call.</p>
+<p>Use a summary of call counts and lengths. A provider can estimate usage without names, phone numbers, recordings or details about patients.</p>
+<h2>Put both quotes on one sheet</h2>
+<p>Here is a fictional comparison in Indian rupees, before tax. These figures illustrate the calculation and are not a price list or market average. Assume 400 calls a month, exactly two billable minutes each, with phone and speech costs included.</p>
+<table><caption>Example monthly bill for 800 minutes</caption><thead><tr><th>Cost</th><th>Plan A</th><th>Plan B</th></tr></thead><tbody>
+<tr><td>Monthly platform fee</td><td>₹2,000</td><td>₹4,500</td></tr>
+<tr><td>Usage</td><td>800 × ₹6</td><td>800 × ₹4</td></tr>
+<tr><td>Recurring total</td><td>₹6,800</td><td>₹7,700</td></tr>
+<tr><td>One-time setup</td><td>₹12,000</td><td>₹6,000</td></tr>
+<tr><td>Six months in total</td><td>₹52,800</td><td>₹52,200</td></tr>
+</tbody></table>
+<p>Plan B saves ₹600 over six months. Plan A saves ₹900 each month after setup, so it pulls ahead in month seven at this volume. If the number of calls changes, repeat the comparison. At 1,250 minutes both recurring bills reach ₹9,500.</p>
+<h2>Ask what a minute includes</h2>
+<ul><li>Does a 65-second call count as 65 seconds, 90 seconds or two minutes?</li><li>Do the charges continue when the caller waits for a person to pick up?</li><li>Which languages, phone number rental, call recording, calendar changes and follow-up messages are included?</li><li>Who pays for retries, failed transfers, support and changes to the script?</li></ul>
+<h2>Check whether the pilot can pay for itself</h2>
+<p>For Plan A, spread setup over six months. That brings the effective monthly cost to ₹8,800. If an extra completed visit contributes ₹800 after variable costs, you need 11 additional visits each month to cover it. Count visits your team would otherwise have lost. Exclude callers who would have booked anyway.</p>
+<p>Before committing, <a href="/voice-agent-demo/">try an appointment request with Aditi</a> using fictional details. Then test the same request with each supplier. Check whether the caller can change their mind, ask for a person and get an accurate next step in their preferred language.</p>

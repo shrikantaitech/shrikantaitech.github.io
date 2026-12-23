@@ -32,3 +32,10 @@ Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backe
 - [ ] Sample patients load; overdue list is sorted by priority
 - [ ] WhatsApp opens with the message in English, Marathi and Hindi
 - [ ] Backup downloads and restores
+
+## Publishing a guide
+
+1. Copy an article in `_tools/articles/` to a new lowercase, hyphenated `.txt` filename. The filename becomes its public slug under `/blog/`.
+2. Edit the first-line JSON metadata. Use an ISO publication date, a tool key from `build_resources.py` and one of its illustration names. Keep a single featured article. Put reviewed HTML paragraphs and sections below the metadata and use root-relative internal links.
+3. Run `python3 _tools/build_resources.py` with Python 3.12 or later. Commit the source together with the generated static pages, blog index, RSS feed and sitemap. Review the diff before publishing. When retiring a slug, remove the previous generated directory or replace it with a redirect.
+4. Check the new URL, social metadata, related tool, main navigation and mobile layout. New tool definitions also need browser logic in `assets/js/tools.js`. Keep all numerical inputs, answers and results out of GA4 and WhatsApp drafts.
