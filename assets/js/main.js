@@ -22,9 +22,9 @@
     }
     var box = document.createElement('div');
     box.setAttribute('role','region'); box.setAttribute('aria-label','Analytics preferences');
-    box.style.cssText='position:fixed;bottom:16px;left:16px;max-width:calc(100vw - 32px);z-index:10000;background:#fff;color:#172337;border:1px solid #ccd3dd;border-radius:12px;padding:12px;box-shadow:0 4px 20px #0002;font:14px system-ui';
+    box.style.cssText='position:static;max-width:100%;font:inherit;margin-top:8px';
     function button(label, fn) {
-      var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='margin:4px;padding:8px;color:#172337;background:#f4f6f8;border:1px solid #ccd3dd;border-radius:6px';b.onclick=fn;box.appendChild(b);
+      var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='margin:4px;padding:6px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;cursor:pointer';b.onclick=fn;box.appendChild(b);
     }
     function setChoice(value) {
       choice=value;try{localStorage.setItem(key,value);}catch(_){}
@@ -34,12 +34,14 @@
     }
     function render(expanded) {
       box.textContent='';
-      if((choice==='allow' || choice==='decline') && !expanded){button('Analytics preferences',function(){render(true);});return;}
+      if(!expanded){button('Analytics preferences',function(){render(true);});return;}
       box.appendChild(document.createTextNode('Allow optional website analytics? '));
       button('Allow',function(){setChoice('allow');});
       button('Decline',function(){setChoice('decline');});
     }
-    document.body.appendChild(box);render(false);if(choice==='allow')load();
+    var footer = document.querySelector('.sai-foot nav[aria-label="Footer Company"]') || document.querySelector('footer');
+    if (footer) footer.appendChild(box);
+    render(false);if(choice==='allow')load();
   })();
 
   var WA_NUMBER = '917066100748';
