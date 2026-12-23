@@ -1,6 +1,7 @@
 import { iconSvg } from './icons.js';
 import {
   APPOINTMENT_STATUSES,
+  checkAppointmentConflict,
   deleteAppointment,
   getAppointments,
   getPatientById,
@@ -53,6 +54,42 @@ function getAppointmentStatusBadge(status) {
       return `<span class="status-label status-upcoming">${iconSvg('calendar', 12)}<span>Scheduled</span></span>`;
   }
 }
+
+// Suggestions use recorded appointments only. Manual entry remains available outside the search window.
+function attachSlotSuggestions(form, editingId) {
+  const { dentistName, date, durationMins, time } = form.elements;
+  const area = form.querySelector('#ddSlots');
+  function suggest() {
+    const now = new Date();
+    const day = todayISO();
+    area.hidden = !dentistName.value || !date.value || date.value < day;
+    if (area.hidden) return;
+    const duration = Number(durationMins.value);
+    const earliest = date.value === day ? now.getHours() * 60 + now.getMinutes() + 1 : 0;
+    const choices = [];
+    for (let i = 9 * 60; i + duration <= 18 * 60; i += 15) {
+      if (i < earliest) continue;
+      const start = `${String(Math.floor(i / 60)).padStart(2,'0')}:${String(i % 60).padStart(2,'0')}`;
+      const candidate = { dentistName: dentistName.value, date: date.value, durationMins: duration, time: start };
+      if (!checkAppointmentConflict(candidate, editingId)) choices.push(start);
+    }
+    area.innerHTML = `<summary>${choices.length ? 'Find an open time' : 'No openings'} · 9 AM – 6 PM</summary>
+      <small>Based on visits recorded here. Check clinic hours before booking.</small>
+      <div>${choices.map(t => `<button type="button" data-slot="${t}" aria-pressed="${t === time.value}">${formatTime12h(t)}</button>`).join('')}</div>`;
+  }
+  for (const el of [date, dentistName, durationMins, time]) el.addEventListener('change', suggest);
+  area.addEventListener('click', event => {
+    const choice = event.target.closest('[data-slot]');
+    if (!choice) return;
+    time.value = choice.dataset.slot;
+    form.querySelector('#aptFormError').hidden = true;
+    area.open = false;
+    suggest();
+    time.focus();
+  });
+  suggest();
+}
+
 
 export function openAppointmentFormModal({ editingId = null, prefillPatientId = '', prefillDate = '' } = {}, onSaved = null) {
   const patients = getPatients();
@@ -119,6 +156,7 @@ export function openAppointmentFormModal({ editingId = null, prefillPatientId = 
           </select>
         </div>
 
+        <details id="ddSlots" class="form-field-full"></details>
         <div class="form-field form-field-full">
           <label class="form-label" for="aptNotesInput">Booking Notes</label>
           <textarea id="aptNotesInput" name="notes" class="textarea" placeholder="Preparation instructions, chief complaint, chair preference...">${escapeHtml(existing?.notes || '')}</textarea>
@@ -135,6 +173,7 @@ export function openAppointmentFormModal({ editingId = null, prefillPatientId = 
     onMount: (bodyEl, footerEl) => {
       const form = bodyEl.querySelector('#appointmentForm');
       const errEl = bodyEl.querySelector('#aptFormError');
+      attachSlotSuggestions(form, editingId);
 
       footerEl.querySelector('#aptCancelBtn')?.addEventListener('click', closeModal);
       footerEl.querySelector('#aptDeleteBtn')?.addEventListener('click', () => {

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 436 200" fill="none">
+ <defs>
+  <linearGradient id="edge" x1=".1" y1=".3" x2=".9" y2=".7">
+   <stop stop-color="#75ddc8"/><stop offset=".5" stop-color="#24aa9e"/><stop offset="1" stop-color="#00766e"/>
+  </linearGradient>
+  <linearGradient id="page" x1=".2" y1="0" x2=".7" y2="1">
+   <stop stop-color="white"/><stop offset="1" stop-color="#c5f6f2"/>
+  </linearGradient>
+  <radialGradient id="enamel" cx=".35" cy=".24" r=".74">
+   <stop stop-color="#fff"/><stop offset=".45" stop-color="#faffff"/><stop offset=".68" stop-color="#e0f3fb"/><stop offset=".9" stop-color="#b4d6e7"/><stop offset="1" stop-color="#79b5c2"/>
+  </radialGradient>
+  <linearGradient id="shade" x1=".1" x2=".95" y1=".2" y2=".5">
+   <stop stop-color="#6392ae"/><stop offset=".32" stop-color="#cfe4f3"/><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#b3d9ea"/>
+  </linearGradient>
+  <linearGradient id="gloss" x1=".1" x2=".9" y1="0" y2="1">
+   <stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+  </linearGradient>
+  <filter id="soft" x="-.4" y="-.6" width="1.8" height="2.2"><feGaussianBlur stdDeviation="3.3"/></filter>
+  <filter id="drop" x="-.5" y="-.5" width="2" height="2"><feDropShadow dx="4" dy="9" stdDeviation="7" flood-color="#075053" flood-opacity=".21"/></filter>
+  <path id="star" d="M0-16Q1-1 14 0 1 1 0 16-1 1-14 0-1-1 0-16" fill="white"/>
+  <path id="molar" d="M0-64C15-64 34-84 56-65 80-44 62-11 55 7 48 26 47 72 31 72 14 72 17 13 0 13S-14 72-31 72C-47 72-48 26-55 7-62-11-80-44-56-65-34-84-15-64 0-64Z"/>
+ </defs>
+ <g stroke="#f4fffa" opacity=".57">
+  <circle cx="236" cy="103" r="117"/><circle cx="236" cy="103" r="147"/><circle cx="236" cy="103" r="179"/>
+  <ellipse cx="219" cy="99" rx="213" ry="61" transform="rotate(-17 219 99)"/>
+ </g>
+ <g filter="url(#drop)">
+  <g transform="translate(99 55) rotate(-10 65 65)">
+   <rect x="4" y="4" width="135" height="117" rx="20" fill="#209d93"/>
+   <rect width="135" height="117" rx="20" fill="url(#page)"/>
+   <path d="M0 32V20Q0 0 20 0h95q20 0 20 20v12Z" fill="url(#edge)"/>
+   <path d="M25 -7v21m41-21v21m41-21v21" stroke="#055953" stroke-opacity=".5" stroke-width="10" stroke-linecap="round"/>
+   <path d="M25 -10v21m41-21v21m41-21v21" stroke="#f1fffb" stroke-width="8" stroke-linecap="round"/>
+   <path d="M22 52h89M22 75h89M22 98h89" stroke="#a1d5d4" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 22"/>
+   <rect x="33" y="64" width="23" height="23" rx="7" fill="#18ad99"/>
+   <path d="m39 75 4 4 8-9" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+  </g>
+  <g transform="translate(244 96) rotate(12)">
+   <use href="#molar" fill="url(#enamel)"/>
+   <path d="M-40 8C-16 16-40 70-30 70-15 70-15 10 0 10S15 69 30 70C13 65 26-11-4-7Z" filter="url(#soft)" fill="url(#shade)" opacity=".7"/>
+   <path d="M-55-30Q-55-71-17-58Q-43-56-55-30M-25-64Q-2-51 19-56Q-1-45-25-64" fill="white"/>
+   <path d="M-17-64Q-1-55 19-58Q4-45-17-64" fill="#9bc2d7" filter="url(#soft)"/>
+   <path d="M-54-14Q-53-60 0-48T60-46Q39-12-54-14" fill="url(#gloss)" opacity=".53"/>
+   <path d="M-48-42Q-43-55-32-54" stroke="white" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(319 135) rotate(9)">
+   <circle r="32" cx="3" cy="3" fill="#0a8276"/>
+   <circle r="32" fill="url(#edge)" stroke="#bffbef" stroke-width="2"/>
+   <path d="M-13 0-4 10 14-11" stroke="white" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+ </g>
+ <use href="#star" transform="translate(75 94)"/><use href="#star" transform="translate(350 47) scale(1.35)"/><use href="#star" transform="translate(174 25) scale(.65)"/><use href="#star" transform="translate(383 87) scale(.55)"/>
+ <g fill="#fff"><circle cx="84" cy="146" r="5"/><circle cx="127" cy="32" r="3"/><circle cx="369" cy="169" r="5"/></g>
+</svg>

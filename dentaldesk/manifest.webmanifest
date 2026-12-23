@@ -5,10 +5,10 @@
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F5F7FB",
-  "theme_color": "#2563EB",
+  "theme_color": "#00796d",
   "icons": [
     {
-      "src": "./assets/icons/radar-icon.svg",
+      "src": "./assets/icons/desk.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

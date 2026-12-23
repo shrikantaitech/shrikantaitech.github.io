@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shrikantai-dentaldesk-v3';
+const CACHE_NAME = 'shrikantai-dentaldesk-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,11 @@ const CORE_ASSETS = [
   './sitemap.xml',
   './robots.txt',
   './css/style.css',
+  './css/desk.css',
+  './assets/icons/desk.svg',
+  './assets/clinic.svg',
+  './js/aditi-inbox.js',
+  './js/clinic-day.js',
   './css/responsive.css',
   './js/app.js',
   './js/utils.js',
@@ -45,7 +50,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith('shrikantai-dentaldesk-') && key !== CACHE_NAME).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();

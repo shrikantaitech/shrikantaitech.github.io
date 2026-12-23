@@ -31,9 +31,9 @@
       content="One Platform. Every Dental Clinic Operation. Simplified. Run Recall Radar, patient management, appointments, treatments, prescriptions, and billing directly in your browser."
     />
     <meta name="twitter:image" content="https://shrikantaitech.github.io/dentaldesk/assets/og-card.svg" />
-    <meta name="theme-color" content="#2563EB" />
+    <meta name="theme-color" content="#007d70" />
 
-    <link rel="icon" type="image/svg+xml" href="./assets/icons/radar-icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/desk.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
 
     <script type="application/ld+json">
@@ -68,6 +68,7 @@
 
     <link rel="stylesheet" href="./css/style.css" />
     <link rel="stylesheet" href="./css/responsive.css" />
+    <link rel="stylesheet" href="./css/desk.css" />
   </head>
   <body>
     <noscript>
@@ -81,10 +82,10 @@
       <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
         <div class="sidebar-brand">
           <a href="#dashboard" class="brand-link" data-nav="dashboard" aria-label="ShrikantAI DentalDesk Home">
-            <img id="sidebarLogoImg" src="./assets/icons/radar-icon.svg" alt="ShrikantAI DentalDesk Logo" class="brand-logo" width="34" height="34" />
+            <img id="sidebarLogoImg" src="./assets/icons/desk.svg" alt="ShrikantAI DentalDesk Logo" class="brand-logo" width="34" height="34" />
             <span class="brand-wordmark-group">
-              <span class="brand-wordmark">ShrikantAI</span>
-              <span class="brand-submark">DentalDesk 2.0</span>
+              <span class="brand-wordmark">DentalDesk</span>
+              <span class="brand-submark">by ShrikantAI</span>
             </span>
           </a>
           <button
@@ -101,7 +102,7 @@
         <div class="sidebar-footer">
           <div class="clinic-chip" id="sidebarClinicChip">
             <div class="clinic-chip-name" id="sidebarClinicName">ShrikantAI Dental Clinic</div>
-            <div class="clinic-chip-meta" id="sidebarStorageMeta">Local browser storage · Press ? for shortcuts</div>
+            <div class="clinic-chip-meta" id="sidebarStorageMeta">Saved in this browser</div>
           </div>
         </div>
       </aside>
@@ -124,6 +125,7 @@
             ></button>
             <div class="topbar-title-group">
               <h1 id="topbarTitle" class="topbar-title">Dashboard</h1>
+              <button type="button" id="workspaceNoticeBar" hidden>Demo data</button>
               <span id="topbarBreadcrumb" class="topbar-subtitle">Clinic operations overview</span>
             </div>
           </div>
@@ -164,9 +166,6 @@
             </button>
           </div>
         </header>
-
-        <!-- Demo Mode / Offline Notice Banner (rendered conditionally) -->
-        <div id="workspaceNoticeBar" class="workspace-notice-bar" hidden></div>
 
         <!-- Main View Viewport -->
         <main id="mainContent" class="main-content" tabindex="-1">

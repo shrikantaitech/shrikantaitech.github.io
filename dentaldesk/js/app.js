@@ -1,6 +1,5 @@
 import { iconSvg } from './icons.js';
 import {
-  clearAllData,
   getAppointments,
   getFollowups,
   getInvoices,
@@ -50,7 +49,6 @@ const NAV_ITEMS = [
 const MOBILE_PRIMARY_IDS = ['dashboard', 'appointments', 'recall-radar', 'patients'];
 
 let currentRoute = 'dashboard';
-let demoBannerDismissed = false;
 
 function resolveRouteAlias(rawHash) {
   const hash = (rawHash || '').replace(/^#/, '').trim();
@@ -110,9 +108,12 @@ function renderNavigation() {
   if (sidebarNav) {
     sidebarNav.innerHTML = NAV_ITEMS.map((item) => {
       const count = badgeCounts[item.id];
+      const group = { dashboard: 'Workspace', treatments: 'Clinic', analytics: 'Management' }[item.id];
       return `
+        ${group ? `<div class="desk-group">${group}</div>` : ''}
         <button
           type="button"
+          aria-current="${currentRoute === item.id ? 'page' : 'false'}"
           class="nav-item ${currentRoute === item.id ? 'active' : ''}"
           data-route="${item.id}"
           title="${escapeHtml(item.label)}"
@@ -215,34 +216,16 @@ function updateTopbarAndNotice() {
       logoImgEl.src = settings.clinicLogoDataUrl;
       logoImgEl.classList.add('sidebar-logo-img');
     } else {
-      logoImgEl.src = './assets/icons/radar-icon.svg';
+      logoImgEl.src = './assets/icons/desk.svg';
       logoImgEl.classList.remove('sidebar-logo-img');
     }
   }
 
   const hasDemoPatients = state.patients.some((p) => p.isDemo);
   if (noticeBar) {
-    if (hasDemoPatients && !demoBannerDismissed) {
-      noticeBar.hidden = false;
-      noticeBar.innerHTML = `
-        <span><strong>Demo Clinic Dataset Active:</strong> Showing sample fictional dental clinic records alongside your entries. All data stays locally in your browser.</span>
-        <div class="workspace-notice-actions">
-          <button type="button" class="btn btn-sm btn-secondary" id="noticeStartCleanBtn">Start Clean (Empty)</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="noticeDismissBtn">Dismiss</button>
-        </div>
-      `;
-      noticeBar.querySelector('#noticeDismissBtn')?.addEventListener('click', () => {
-        demoBannerDismissed = true;
-        noticeBar.hidden = true;
-      });
-      noticeBar.querySelector('#noticeStartCleanBtn')?.addEventListener('click', () => {
-        clearAllData();
-        showToast('Cleared demo records. Ready for your clinic data.', 'info');
-        refreshAll();
-      });
-    } else {
-      noticeBar.hidden = true;
-    }
+    noticeBar.hidden = !hasDemoPatients;
+    noticeBar.title = 'Sample patients are included. Manage local data and backups in Settings.';
+    noticeBar.onclick = () => navigateTo('settings');
   }
 }
 
