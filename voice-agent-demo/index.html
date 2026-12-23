@@ -240,6 +240,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 <meta name="twitter:title" content="Meet Aditi, your AI clinic receptionist | ShrikantAI Innovation">
 <meta name="twitter:description" content="Talk to Aditi in English, Hindi or Marathi. Watch the front desk ticket build itself, see what missed calls cost your clinic, and try the demo with your own clinic’s name.">
 <meta name="twitter:image" content="https://shrikantaitech.github.io/assets/og-image.png">
+<script defer src="/assets/js/analytics.js"></script>
 </head>
 <body class="sai-voice">
 <header class="sai-bar">
@@ -964,6 +965,7 @@ function finishCall() {
   msg.hidden = false;
   var call = $('btnCall');
   if (d.urgent && CONFIG.leadWebhookUrl) { call.hidden = false; call.href = 'tel:' + CONFIG.clinicPhone.replace(/[^\d+]/g, ''); call.textContent = 'Call ' + CONFIG.clinicPhone; btns.hidden = false; }
+  if (S.active && S.step === 'done') document.dispatchEvent(new Event('aditi:interactive:complete'));
   endCall(true);
 }
 
@@ -987,6 +989,7 @@ function showTicket(sample) {
   if (window.scrollY > 100) $('stage').scrollIntoView({block:'start'});
 }
 function stopSample(complete) {
+  if (complete && sampleActive) document.dispatchEvent(new Event('aditi:sample:complete'));
   sampleActive = false;
   sampleGeneration++;
   clearTimeout(sampleTimer);
@@ -1007,6 +1010,7 @@ function stopSample(complete) {
 function playSample() {
   if (sampleActive || S.active) return;
   sampleActive = true;
+  document.dispatchEvent(new Event('aditi:sample:start'));
   var generation = ++sampleGeneration;
   showTicket(true);
   setPill('Sample','demo');
@@ -1071,6 +1075,7 @@ soundOn.addEventListener('change',function(){
 function startCall() {
   if (sampleActive || S.active) return;
   showTicket(false);
+  document.dispatchEvent(new Event('aditi:interactive:start'));
   S.active = true; S.data = {}; S.misses = 0; S.micBlocked = false; S.sent = null;
   setStep('reason');
   figStart.hidden = true; figEnd.hidden = false; figMic.hidden = !SR; sayRow.hidden = false;

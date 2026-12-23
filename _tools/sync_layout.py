@@ -51,7 +51,7 @@ def footer(path):
 for page in sorted(ROOT.rglob('*.html')):
     path = page.relative_to(ROOT).as_posix()
     text = page.read_text()
-    if '<body' not in text or path.startswith('_'):
+    if '<body' not in text or path.startswith(('_', 'assets/')):
         continue
     for tag, name, html in [('header', 'sai-bar', header(path)), ('footer', 'sai-foot', footer(path))]:
         if not html:
