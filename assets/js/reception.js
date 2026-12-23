@@ -82,6 +82,7 @@
     return has(vocabulary[sector]) ? 'sample' : 'review';
   }
 
+  let replayFrame = 0;
   function play() {
     const lang = language.value;
     const ui = copy[lang];
@@ -92,10 +93,14 @@
     const [reply, task] = intent === 'sample' ? example.slice(1) : ui[intent];
     byId('response').textContent = reply;
     byId('task').textContent = task;
+    cancelAnimationFrame(replayFrame);
     stage.classList.remove('playing');
     if (!reduced.matches) {
-      void stage.offsetWidth;
-      stage.classList.add('playing');
+      replayFrame = requestAnimationFrame(() => {
+        replayFrame = requestAnimationFrame(() => {
+          if (!reduced.matches) stage.classList.add('playing');
+        });
+      });
     }
     animateSignal();
   }
@@ -273,9 +278,18 @@
     visibility.observe(canvas);
   }
   choose();
-  if ('IntersectionObserver' in window && stage.getBoundingClientRect().top > window.innerHeight * .6) {
+  if ('IntersectionObserver' in window) {
+    let initial = true;
     const entrance = new IntersectionObserver(entries => {
-      if (entries[0].intersectionRatio < .45) return;
+      const entry = entries[0];
+      if (initial) {
+        initial = false;
+        if (entry.boundingClientRect.top <= window.innerHeight * .6) {
+          entrance.disconnect();
+          return;
+        }
+      }
+      if (entry.intersectionRatio < .45) return;
       entrance.disconnect();
       if (!custom && !changedSector && field.value === lastMessage && document.activeElement !== field) play();
     }, {threshold: .45});
