@@ -16,16 +16,34 @@
 
   const footer = document.querySelector('.sai-foot nav[aria-label="Footer Company"]');
   if (!footer || document.querySelector('[aria-label="Analytics preferences"]')) return;
-  const pageView = marketing.includes(path) && !location.search && !document.querySelector('form:not(#demo-form)');
+  const pageView = marketing.includes(path) && !document.querySelector('form:not(#demo-form)');
   let target, frame;
   const pending = [];
   function readChoice() {
-    try { return localStorage.getItem(key); } catch { return null; }
+    for (const store of ['sessionStorage', 'localStorage']) {
+      try {
+        const value = window[store].getItem(key);
+        if (value === 'allow' || value === 'decline') return value;
+      } catch { /* Storage may be disabled by the browser. */ }
+    }
+    return null;
+  }
+
+  function saveChoice(value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // If persistent storage is unavailable, remember the decision for this tab.
+      try { sessionStorage.setItem(key, value); } catch { /* Current page only. */ }
+      return;
+    }
+    try { sessionStorage.removeItem(key); } catch { /* Not available. */ }
   }
 
   function enable() {
     if (target || frame) return;
-    if (pageView) {
+    // Campaign visits count once, using only the clean path in the separate document.
+    if (pageView && !location.search) {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
       initialise(window);
@@ -105,35 +123,63 @@
     }
   }
 
-  const box = document.createElement('div');
-  box.setAttribute('role', 'region');
-  box.setAttribute('aria-label', 'Analytics preferences');
-  box.style.cssText = 'position:static;max-width:100%;font:inherit;margin-top:8px';
-  function button(label, fn) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.style.cssText = 'margin:4px;padding:6px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;cursor:pointer';
-    b.onclick = fn;
-    box.append(b);
+  const notice = document.createElement('div');
+  notice.className = 'sai-consent';
+  notice.setAttribute('role', 'region');
+  notice.setAttribute('aria-label', 'Optional analytics');
+  notice.innerHTML = '<span>Allow Google Analytics cookies to measure visits and clicks? <a href="/privacy.html#analytics">Privacy</a></span>';
+  const controls = document.createElement('div');
+  controls.className = 'sai-consent-buttons';
+  notice.append(controls);
+
+  const settings = document.createElement('div');
+  settings.className = 'sai-preferences';
+  settings.setAttribute('aria-label', 'Analytics preferences');
+  settings.setAttribute('role', 'region');
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-controls', 'sai-preference-options');
+  const options = document.createElement('div');
+  options.className = 'sai-consent-buttons';
+  options.id = 'sai-preference-options';
+  settings.append(toggle, options);
+  footer.append(settings);
+
+  function expand(open) {
+    toggle.setAttribute('aria-expanded', String(open));
+    options.hidden = !open;
   }
-  function choose(value) {
-    try { localStorage.setItem(key, value); } catch { /* Current page only. */ }
-    apply(value);
-    render(false);
+  toggle.onclick = () => expand(options.hidden);
+
+  function update(choice) {
+    const status = choice === 'allow' ? 'On' : choice === 'decline' ? 'Off' : 'Choose';
+    toggle.textContent = 'Analytics · ' + status;
+    toggle.setAttribute('aria-label', 'Analytics preferences, ' + status);
+    expand(false);
+    if (choice) notice.remove();
+    else if (!notice.isConnected) document.querySelector('.sai-bar').after(notice);
+    apply(choice);
   }
-  function render(expanded) {
-    box.textContent = '';
-    if (!expanded) return button('Analytics preferences', () => render(true));
-    box.append('Allow optional website analytics? ');
-    button('Allow', () => choose('allow'));
-    button('Decline', () => choose('decline'));
+
+  for (const group of [controls, options]) {
+    for (const value of ['decline', 'allow']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = value === 'allow' ? 'Allow' : 'Decline';
+      button.onclick = () => {
+        saveChoice(value);
+        update(value);
+        if (group === options) toggle.focus({preventScroll: true});
+      };
+      group.append(button);
+    }
   }
-  footer.append(box);
-  render(false);
-  apply(readChoice());
+  update(readChoice());
   window.addEventListener('storage', e => {
-    if (e.key === key || e.key === null) apply(readChoice());
+    if (e.key !== key && e.key !== null) return;
+    // A decision in another tab replaces any temporary tab-only choice.
+    try { if (e.storageArea === localStorage) sessionStorage.removeItem(key); } catch {}
+    update(readChoice());
   });
-  window.addEventListener('pageshow', e => { if (e.persisted) apply(readChoice()); });
+  window.addEventListener('pageshow', e => { if (e.persisted) update(readChoice()); });
 })();
