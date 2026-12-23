@@ -1,7 +1,10 @@
-const CACHE_NAME = 'shrikantai-dentaldesk-v5';
+const CACHE_NAME = 'shrikantai-dentaldesk-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
+  '/assets/css/site.css',
+  '/assets/js/site.js',
+  '/assets/logo-mark.png',
   './manifest.webmanifest',
   './sitemap.xml',
   './robots.txt',

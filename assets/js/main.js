@@ -2,10 +2,6 @@
   'use strict';
   document.documentElement.classList.add('js');
   var WA_NUMBER = '917066100748';
-  var nav = document.querySelector('.nav');
-  var toggle = document.querySelector('.toggle');
-  var menu = document.getElementById('menu');
-
   // Campaign tracking: keep UTM tags (or external referrer) for this browser session
   // and add them to WhatsApp enquiries. Nothing is sent to any server by this site.
   var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
@@ -30,28 +26,6 @@
     return t ? t + (UTM.landing ? ' (landing: ' + UTM.landing + ')' : '') : '';
   }
 
-  // Dynamic year
-  document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
-
-  // Scroll-aware nav
-  function onScroll() { if (nav) nav.classList.toggle('scrolled', window.scrollY > 8); }
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
-
-  // Mobile menu
-  function setMenu(open) {
-    menu.classList.toggle('open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-  }
-  if (toggle && menu) {
-    toggle.innerHTML = '<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>';
-    toggle.setAttribute('aria-label', 'Open menu');
-    toggle.addEventListener('click', function () { setMenu(!menu.classList.contains('open')); });
-    menu.addEventListener('click', function (e) { if (e.target.tagName === 'A') setMenu(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
-  }
-
   // Reveal on scroll (lightweight, below-the-fold only)
   var items = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {
@@ -73,20 +47,20 @@
     var WA = 'https://wa.me/' + WA_NUMBER;
     var WA_HREF = sourceText() ? WA + '?text=' + encodeURIComponent('Hello ShrikantAI Innovation.\n\nSource: ' + sourceText()) : WA;
     var TOPICS = [
-      { k: ['audit'], a: 'We offer a free 30-minute enquiry audit for dermatology practices, multispeciality hospitals and NGOs in Pune. You describe how enquiries reach you today, and within 24 hours we send a one-page note with the three biggest places enquiries are lost. <a href="contact.html?service=Free%20enquiry%20audit">Request the free audit</a>.' },
-      { k: ['ngo', 'non-profit', 'nonprofit', 'charity', 'donor', 'volunteer'], a: 'We help NGOs handle donor, volunteer and beneficiary enquiries on WhatsApp and calls, with follow-ups so nobody is forgotten. A free enquiry audit is a good place to start: <a href="contact.html?service=Free%20enquiry%20audit">request it</a>.' },
-      { k: ['ai agent', 'agent', 'automation', 'automate'], a: 'We build AI agents and automations around your own process, with clear rules for when a person takes over. See <a href="services.html#s1">AI Agents & Business Automation</a>.' },
-      { k: ['voice', 'call', 'calling', 'missed'], a: 'Our voice and calling workflows answer, collect the caller\'s details and pass them to your team. See <a href="services.html#s2">Voice AI Calling Agents</a>.' },
-      { k: ['whatsapp', 'message', 'chat'], a: 'We set up WhatsApp flows for enquiries, reminders and follow-ups, connected to your existing systems. See <a href="services.html#s3">WhatsApp AI Automation</a>.' },
-      { k: ['crm', 'lead', 'workflow', 'pipeline'], a: 'We organise leads, stages and follow-ups in one workflow and automate the hand-offs. See <a href="services.html#s4">CRM & Workflow Automation</a>.' },
-      { k: ['clinic', 'dental', 'dermatolog', 'skin', 'doctor', 'health', 'hospital', 'patient'], a: 'We build software around how a clinic works. ShrikantAI DentalDesk is a dental practice workflow solution currently in development. See <a href="products.html">our products</a>.' },
-      { k: ['web', 'website', 'app', 'application', 'custom'], a: 'We design and build custom web applications for your workflow. See <a href="services.html#s6">Custom Web Application Development</a>.' },
-      { k: ['api', 'integration', 'integrate', 'consult'], a: 'We connect your tools through APIs and advise on which technology fits the problem. See <a href="services.html#s7">API Integration & Business Consulting</a>.' },
-      { k: ['process', 'how we work', 'how do you work', 'work', 'steps', 'start'], a: 'We work in six steps: Discover, Strategize, Design, Develop, Deploy and Improve. See <a href="index.html#process">How we work</a>.' },
-      { k: ['price', 'pricing', 'cost', 'quote', 'budget', 'charge', 'fee', 'time', 'long', 'deadline'], a: 'Cost and timeline depend on the project, so we do not list fixed prices. Share your requirement on WhatsApp or the <a href="contact.html">contact form</a> and we will reply with an approach.' },
+      { k: ['audit'], a: 'We offer a free 30-minute enquiry audit for dermatology practices, multispeciality hospitals and NGOs in Pune. You describe how enquiries reach you today, and within 24 hours we send a one-page note with the three biggest places enquiries are lost. <a href="/contact.html?service=Free%20enquiry%20audit">Request the free audit</a>.' },
+      { k: ['ngo', 'non-profit', 'nonprofit', 'charity', 'donor', 'volunteer'], a: 'We help NGOs handle donor, volunteer and beneficiary enquiries on WhatsApp and calls, with follow-ups so nobody is forgotten. A free enquiry audit is a good place to start: <a href="/contact.html?service=Free%20enquiry%20audit">request it</a>.' },
+      { k: ['ai agent', 'agent', 'automation', 'automate'], a: 'We build AI agents and automations around your own process, with clear rules for when a person takes over. See <a href="/services.html#s1">AI Agents & Business Automation</a>.' },
+      { k: ['voice', 'call', 'calling', 'missed'], a: 'Our voice and calling workflows answer, collect the caller\'s details and pass them to your team. See <a href="/services.html#s2">Voice AI Calling Agents</a>.' },
+      { k: ['whatsapp', 'message', 'chat'], a: 'We set up WhatsApp flows for enquiries, reminders and follow-ups, connected to your existing systems. See <a href="/services.html#s3">WhatsApp AI Automation</a>.' },
+      { k: ['crm', 'lead', 'workflow', 'pipeline'], a: 'We organise leads, stages and follow-ups in one workflow and automate the hand-offs. See <a href="/services.html#s4">CRM & Workflow Automation</a>.' },
+      { k: ['clinic', 'dental', 'dermatolog', 'skin', 'doctor', 'health', 'hospital', 'patient'], a: 'We build software around how a clinic works. ShrikantAI DentalDesk is a dental practice workflow solution currently in development. See <a href="/products.html">our products</a>.' },
+      { k: ['web', 'website', 'app', 'application', 'custom'], a: 'We design and build custom web applications for your workflow. See <a href="/services.html#s6">Custom Web Application Development</a>.' },
+      { k: ['api', 'integration', 'integrate', 'consult'], a: 'We connect your tools through APIs and advise on which technology fits the problem. See <a href="/services.html#s7">API Integration & Business Consulting</a>.' },
+      { k: ['process', 'how we work', 'how do you work', 'work', 'steps', 'start'], a: 'We work in six steps: Discover, Strategize, Design, Develop, Deploy and Improve. See <a href="/index.html#process">How we work</a>.' },
+      { k: ['price', 'pricing', 'cost', 'quote', 'budget', 'charge', 'fee', 'time', 'long', 'deadline'], a: 'Cost and timeline depend on the project, so we do not list fixed prices. Share your requirement on WhatsApp or the <a href="/contact.html">contact form</a> and we will reply with an approach.' },
       { k: ['where', 'location', 'address', 'pune', 'office'], a: 'We are based in Pune, Maharashtra, India.' },
       { k: ['phone', 'email', 'contact', 'reach', 'number'], a: 'Phone: <a href="tel:+917066100748">+91 7066100748</a>. Email: <a href="mailto:hello.shrikantai@gmail.com">hello.shrikantai@gmail.com</a>.' },
-      { k: ['service', 'offer', 'do you', 'what'], a: 'We offer AI agents, voice AI, WhatsApp automation, CRM workflows, clinic software, custom web apps and API integration. See <a href="services.html">all services</a>.' }
+      { k: ['service', 'offer', 'do you', 'what'], a: 'We offer AI agents, voice AI, WhatsApp automation, CRM workflows, clinic software, custom web apps and API integration. See <a href="/services.html">all services</a>.' }
     ];
     var CHIPS = ['Services', 'Clinic software', 'Free audit', 'Pricing', 'How we work', 'Contact'];
 
@@ -103,7 +77,7 @@
       '<div class="bot-head"><div><b>Ask about ShrikantAI</b><small>Automated answers. Not a live person.</small></div><button class="bot-close" type="button" aria-label="Close assistant">&times;</button></div>' +
       '<div class="bot-log" role="log" aria-live="polite"></div><div class="chips"></div>' +
       '<form class="bot-form"><label class="skip" for="bot-in">Your question</label><input id="bot-in" autocomplete="off" placeholder="Type your question"><button type="submit">Send</button></form>';
-    document.body.appendChild(panel); document.body.appendChild(fab);
+    document.body.appendChild(panel); document.querySelector('.sai-foot').before(fab);
 
     var openBtn = fab.querySelector('.bot'), log = panel.querySelector('.bot-log'),
         chips = panel.querySelector('.chips'), input = panel.querySelector('input'), started = false;

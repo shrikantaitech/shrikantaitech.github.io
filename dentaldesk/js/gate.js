@@ -21,10 +21,10 @@ function showGate(mode, legacy = false, reason = '') {
   gate.innerHTML = `<div class="v-shell">
     <section class="v-story">${brand}
       <div><span class="v-tag">${iconSvg('lock',15)} Private clinic workspace</span>
-        <h1>One clinic.<br>Access by role.</h1>
+        <h1>One clinic.<br><span>Access by role.</span></h1>
         <p>Reception manages appointments. Dentists can also open clinical charts. The clinic owner controls billing and staff access.</p></div>
       <img class="v-art" src="./assets/clinic.svg" alt="">
-      <div class="v-caption">Encrypted on this device <span>·</span> Auto-lock after 5 minutes</div>
+      <div class="v-caption"><span>Encrypted here · 5 min auto-lock</span><a href="/privacy.html#dentaldesk" target="_blank" rel="noopener">Privacy</a></div>
     </section>
     <section class="v-entry">
       <span class="v-label">${login?'Staff sign-in':restoring?'Local backup':'Owner setup'}</span>

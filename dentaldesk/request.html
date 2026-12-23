@@ -3,8 +3,17 @@
 <meta name="robots" content="noindex"><title>Request an appointment</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#f6f8fc;color:#0b1b3a}main{max-width:460px;margin:0 auto;padding:1.2rem}
 h1{font-size:1.4rem;margin:.2rem 0}label{display:block;margin:.8rem 0 .2rem;font-weight:600}input,select,textarea{font:inherit;width:100%;box-sizing:border-box;padding:.7rem;border:1px solid #9fb0d0;border-radius:6px;min-height:44px}
-button{margin-top:1rem;width:100%;min-height:48px;font:inherit;font-weight:600;background:#1d4ed8;color:#fff;border:0;border-radius:6px}.err{color:#b91c1c;min-height:1.2em}.note{font-size:.85rem;color:#475569}</style></head>
-<body><main><h1 id="t">Request an appointment</h1><p id="c"></p>
+button{margin-top:1rem;width:100%;min-height:48px;font:inherit;font-weight:600;background:#1d4ed8;color:#fff;border:0;border-radius:6px}.err{color:#b91c1c;min-height:1.2em}.note{font-size:.85rem;color:#475569}</style><link rel="stylesheet" href="/assets/css/site.css">
+<script defer src="/assets/js/site.js"></script>
+</head>
+<body class="sai-request">
+<header class="sai-bar">
+  <div class="sai-row">
+    <a class="sai-logo" href="/" aria-label="ShrikantAI Innovation home"><img src="/assets/logo-mark.png" width="38" height="38" alt="">Shrikant<span>AI</span></a>
+    <button class="sai-toggle" type="button" aria-controls="sai-links" aria-expanded="false" aria-label="Open navigation"><span></span></button>
+    <nav id="sai-links" aria-label="Main navigation"><a href="/">Home</a><a href="/services.html">Services</a><a href="/products.html">Products</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a class="sai-audit" href="/#audit">Free audit <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a></nav>
+  </div>
+</header><main><div class="sai-kicker">DentalDesk</div><h1 id="t">Request an appointment</h1><p id="c"></p>
 <form id="f" novalidate><label for="n">Your name</label><input id="n" maxlength="60" autocomplete="name" required>
 <label for="m">Your mobile number</label><input id="m" type="tel" maxlength="15" autocomplete="tel" required>
 <label for="d">Preferred date</label><input id="d" type="date" required>
@@ -23,4 +32,15 @@ if(n.length<2){$('e').textContent='Please enter your name.';return}if(m.length<1
 if(!d||d<$('d').min){$('e').textContent='Please choose today or a future date.';return}$('e').textContent='';
 var t='Hello'+(clinic?' '+clinic:'')+', I would like to request an appointment.\nName: '+n+'\nMobile: '+m+'\nPreferred date: '+d+' ('+$('tm').value+')\nReason: '+$('r').value+'\nPlease confirm a time.';
 location.href='https://wa.me/'+ph+'?text='+encodeURIComponent(t);});})();
-</script></body></html>
+</script><footer class="sai-foot">
+  <div class="sai-row">
+    <div><a class="sai-logo" href="/" aria-label="ShrikantAI Innovation home"><img src="/assets/logo-mark.png" width="38" height="38" alt="">Shrikant<span>AI</span></a><p>AI assistants, automation and custom software for clinics and businesses.</p>
+      <a href="tel:+917066100748">+91 70661 00748</a><a href="mailto:hello.shrikantai@gmail.com">hello.shrikantai@gmail.com</a>
+      <a href="https://www.linkedin.com/company/shrikantaiinnovationpune/" target="_blank" rel="noopener">LinkedIn</a></div>
+    <nav aria-label="Footer Services"><h2>Services</h2><a href="/services.html#s1">AI agents</a><a href="/services.html#s2">Voice AI</a><a href="/services.html#s3">WhatsApp automation</a><a href="/services.html#s4">CRM and workflows</a><a href="/services.html#s5">Clinic software</a><a href="/services.html#s6">Web applications</a><a href="/services.html#s7">API integration</a></nav>
+    <nav aria-label="Footer Solutions"><h2>Solutions</h2><a href="/dentaldesk/">DentalDesk</a><a href="/voice-agent-demo/">Try voice AI</a><a href="/dental-clinic-software-pune.html">Dental clinics</a><a href="/whatsapp-automation-for-clinics-pune.html">WhatsApp for clinics</a><a href="/voice-ai-receptionist-for-clinics.html">Voice AI for clinics</a><a href="/laundry-ai-automation-pune.html">Laundry and dry cleaning</a></nav>
+    <nav aria-label="Footer Company"><h2>Company</h2><a href="/">Home</a><a href="/services.html">Services</a><a href="/products.html">Products</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></nav>
+    <div class="sai-copy"><span>© <span data-year>2026</span> ShrikantAI Innovation</span><span>Pune, Maharashtra, India</span></div>
+  </div>
+</footer>
+</body></html>

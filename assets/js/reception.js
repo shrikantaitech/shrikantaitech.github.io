@@ -11,9 +11,6 @@
   let lastMessage = '';
   let changedSector = false;
 
-  const shortcuts = document.querySelector('.fab');
-  if (shortcuts) document.querySelector('footer').before(shortcuts);
-
   // Sample messages, suggested responses and the next human action.
   const scenarios = {
     clinic: {

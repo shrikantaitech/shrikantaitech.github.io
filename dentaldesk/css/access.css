@@ -154,3 +154,73 @@ body[data-role=dentist] :is([data-fab-action=invoice],#dashNewInvoiceBtn,[data-d
   .v-entry input:not([type=checkbox]) {height:36px}
   .v-entry .v-link {margin-top:6px}
 }
+
+/* Only the public vault gate shows the website navigation. */
+.sai-vault[data-role] .sai-bar {display:none}
+.sai-vault:not([data-role]) #access {
+  min-height:calc(100vh - var(--sai-height));min-height:calc(100dvh - var(--sai-height));
+  background:var(--sai-sky);padding:12px var(--sai-gutter)
+}
+.sai-vault .v-shell {max-width:1160px;background:none;border:none;box-shadow:none;overflow:visible;border-radius:0;gap:5%;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.sai-vault .v-story {padding:0;background:none;color:white;align-self:center;gap:clamp(10px,3dvh,32px)}
+.sai-vault .v-story .v-brand small,.sai-vault .v-story p,.sai-vault .v-caption {color:var(--sai-muted)}
+.sai-vault .v-story h1 {color:white}
+.sai-vault .v-story h1 span {background:var(--sai-gradient);background-clip:text;color:transparent}
+.sai-vault .v-tag,.sai-vault .v-caption a {color:var(--sai-mint)}
+.sai-vault .v-art {max-height:22dvh;object-fit:contain}
+.sai-vault .v-caption {justify-content:flex-start;flex-wrap:wrap}
+.sai-vault .v-entry {background:white;border-radius:22px;min-width:0;padding:clamp(16px,4dvh,36px) clamp(22px,3vw,40px)}
+.sai-vault .v-entry button.v-primary {background:var(--sai-mint);color:var(--sai-night);box-shadow:none}
+.sai-vault .v-entry button.v-primary:hover {background:#adffee}
+@media(min-width:761px) and (max-height:870px) {
+  .sai-vault .v-entry form {gap:9px 12px;margin-top:10px}
+  .sai-vault .v-entry p {margin-block:4px 8px;font-size:13px}
+  .sai-vault .v-story h1 {font-size:clamp(32px,7dvh,54px);margin:10px 0}
+  .sai-vault .v-story p {font-size:14px;max-width:44ch}
+  .sai-vault .v-demo {margin-top:10px;padding-top:8px}
+}
+@media(min-width:761px) and (max-height:620px) {
+  .sai-vault:not([data-role]) #access {padding-block:6px}
+  .sai-vault .v-entry {padding-block:12px}
+  .sai-vault .v-entry label {gap:2px}
+  .sai-vault .v-entry form {gap:6px 10px;margin-top:6px}
+  .sai-vault .v-entry button.v-primary {min-height:40px;margin:0}
+  .sai-vault .v-entry .v-label {display:none}
+  .sai-vault .v-story {gap:10px}
+  .sai-vault .v-art {max-height:18dvh}
+  .sai-vault .v-demo {padding-top:5px;margin-top:6px}
+}
+@media(max-width:760px) {
+  .sai-vault:not([data-role]) #access {padding:8px 12px}
+  .sai-vault .v-shell {grid-template-columns:100%;max-width:500px;gap:12px}
+  .sai-vault .v-story {padding:0 8px;gap:5px}
+  .sai-vault .v-art {top:0;max-height:46px}
+  .sai-vault .v-entry {padding:16px;border-radius:18px}
+  .sai-vault .v-entry .v-label {display:none}
+  .sai-vault .v-story>div:has(.v-tag) {display:none}
+}
+@media(max-width:760px) and (max-height:735px) {
+  .sai-vault .v-entry {padding:10px 14px}
+  .sai-vault .v-entry p {font-size:12px;line-height:1.35}
+  .sai-vault .v-entry h2 {margin-top:0}
+  .sai-vault .v-shell {gap:8px}
+  .sai-vault .v-story .v-brand img {width:28px;height:28px}
+  .sai-vault .v-story small,.sai-vault .v-art {display:none}
+}
+@media(max-width:760px) and (max-height:660px) {
+  .sai-vault .v-story {flex-direction:row;align-items:center}
+  .sai-vault .v-caption {display:flex}
+  .sai-vault .v-caption>span {display:none}
+  .sai-vault .v-entry form {gap:4px}
+  .sai-vault .v-entry label {gap:1px}
+  .sai-vault .v-entry input:not([type=checkbox]) {height:34px}
+  .sai-vault .v-demo small {font-size:11px}
+}
+
+@media (max-height:520px), (max-width:760px) and (max-height:639px) {
+  .sai-vault:not([data-role]) {--sai-height:48px}
+  .sai-vault:not([data-role]) #access {padding-block:4px}
+  .sai-vault .sai-logo img {width:30px;height:30px}
+  .sai-vault #sai-links .sai-audit {padding-block:6px}
+  .sai-vault .v-entry {padding-block:8px}
+}

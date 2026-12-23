@@ -3,7 +3,7 @@
   function $(id) { return document.getElementById(id); }
   var f = { c: $('g-clinic'), cd: $('g-clinic-dev'), d: $('g-doctor'), city: $('g-city'), l: $('g-lang'), k: $('g-clinicid'), s: $('g-sender'), p: $('g-phone') };
   var linkEl = $('g-link'), msgEl = $('g-msg'), statusEl = $('g-status'), waEl = $('g-wa'), prevEl = $('g-preview');
-  var base = new URL('./', location.href).href;
+  var base = new URL('/voice-agent-demo/', location.href).href;
 
   function v(el) { return String(el.value || '').replace(/\s+/g, ' ').trim(); }
   function disable(a, off) { a.setAttribute('aria-disabled', off ? 'true' : 'false'); if (off) a.setAttribute('href', '#'); }
