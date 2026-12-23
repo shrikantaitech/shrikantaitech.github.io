@@ -172,7 +172,7 @@
   const motion = byId('motion');
   let frame = 0;
   let paused = false;
-  let visible = true;
+  let visible = !('IntersectionObserver' in window);
   let phase = 0;
   function draw(t) {
     const {width, height} = canvas;
@@ -247,12 +247,12 @@
     cancelAnimationFrame(frame);
     if (restart && !paused) phase = 0;
     draw(phase);
-    if (reduced.matches || paused || !visible) return;
+    if (reduced.matches || paused || !visible || document.hidden) return;
     let previous = performance.now();
     function update(now) {
       if (reduced.matches || paused || !visible) return;
       const burst = phase < 3;
-      if (now - previous >= (burst ? 33 : 50)) {
+      if (now - previous >= (burst ? 50 : 80)) {
         phase += Math.min(now - previous, 100) * (burst ? .001 : .00035);
         draw(phase);
         previous = now;
@@ -261,6 +261,7 @@
     }
     frame = requestAnimationFrame(update);
   }
+  document.addEventListener('visibilitychange', () => animateSignal(false));
   motion.hidden = !ctx;
   motion.addEventListener('click', () => {
     paused = !paused;
