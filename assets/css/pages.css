@@ -143,8 +143,6 @@
 .sai-page .prose>*:first-child {margin-top:0}
 .sai-page .mk-form,.sai-page .mk-grid>div {padding:clamp(1rem,3vw,2rem);border-radius:20px;background:white;border:1px solid var(--line)}
 .sai-page .mk-grid :is(input,textarea,select) {border-radius:10px}
-.sai-page .fab:not(.hide) {position:static;flex-direction:row;justify-content:center;gap:1.2rem;padding:1rem 0 3rem}
-.sai-page .fab-btn:after {right:50%;top:auto;bottom:115%;transform:translateX(50%)}
 @media(max-width:860px){
   .page-head .wrap {grid-template-columns:1fr;gap:0}
   .sai-art {display:none}
@@ -155,7 +153,6 @@
 @media(max-width:440px){
   .sai-page .page-head h1 br {display:none}
   .sai-page .page-head h1 span {display:block}
-  .sai-page .fab-btn:after {display:none}
 }
 
 @media(max-width:560px) {

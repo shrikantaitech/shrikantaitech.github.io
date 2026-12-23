@@ -115,14 +115,54 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:2px s
 
 
 /* floating contact + assistant */
-.fab{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:.7rem}
+.fab {
+  position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));
+  z-index:60;display:flex;flex-direction:column;gap:12px;
+}
+.fab-btn:focus-visible {outline:3px solid #ffbf50;outline-offset:3px}
+@media (min-width:861px) {
+  /* Keep the right edge of forms and demo controls clear of the buttons. */
+  .sai-page:has(.fab) :is(main .wrap, .sai-foot .sai-row) {
+    padding-right:max(var(--sai-gutter),calc(82px - max(0px,(100vw - var(--sai-width)) / 2)));
+  }
+}
+@media screen and (max-width:860px) {
+  /* Reserve a narrow strip so fixed actions never obscure the workflow or form. */
+  html:has(.fab) {overflow:hidden;background:var(--sai-night)}
+  body.sai-page:has(.fab) {
+    height:calc(100vh - 70px);
+    height:calc(100dvh - 70px - env(safe-area-inset-bottom));
+    overflow-y:auto;scroll-padding-block:calc(var(--sai-height) + 12px) 12px;
+    box-shadow:0 1px #ffffff24;
+  }
+  body.sai-page:has(main input:focus,main textarea:focus,main select:focus) {
+    height:100vh;height:100dvh
+  }
+  .fab {
+    flex-direction:row;gap:8px;right:max(12px,env(safe-area-inset-right));
+    bottom:calc(7px + env(safe-area-inset-bottom));
+    padding:5px;border-radius:40px;background:#fffffff2;
+    box-shadow:0 4px 20px #081a3840;
+  }
+  .fab .fab-btn {width:46px;height:46px;box-shadow:none}
+  .fab .fab-btn svg {width:23px;height:23px}
+  .fab-btn::after {display:none}
+  .fab::before {
+    content:"Get in touch";position:fixed;left:var(--sai-gutter);
+    bottom:calc(24px + env(safe-area-inset-bottom));
+    font:600 14px/22px var(--sai-type);color:var(--sai-muted);pointer-events:none
+  }
+  main:has(input:focus,textarea:focus,select:focus) ~ .fab {display:none}
+}
+@media screen and (max-width:310px) {.fab::before {display:none}}
+@media print {.fab,.sai-page .bot-panel.open {display:none}}
 .fab-btn{width:52px;height:52px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.22);transition:transform .2s,box-shadow .2s;position:relative}
 .fab-btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.28)}
 .fab-btn svg{width:26px;height:26px;fill:currentColor}
 .fab-btn.wa{background:#1fa855}.fab-btn.call{background:var(--ink)}.fab-btn.bot{background:var(--accent)}
 .fab-btn::after{content:attr(data-tip);position:absolute;right:62px;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--paper);font:500 .85rem var(--sans);padding:.35rem .65rem;border-radius:2px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
 .fab-btn:hover::after,.fab-btn:focus-visible::after{opacity:1}
-.bot-panel{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));width:min(380px,calc(100vw - 2rem));height:min(560px,calc(100vh - 2rem));height:min(560px,calc(100dvh - 2rem));display:none;flex-direction:column;background:var(--white);border:1px solid var(--ink);box-shadow:0 12px 36px rgba(0,0,0,.25);z-index:61}
+.bot-panel{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));width:min(380px,calc(100vw - 2rem));height:min(560px,calc(100vh - 2rem));height:min(560px,calc(100dvh - 2rem));display:none;flex-direction:column;background:var(--white);border:1px solid var(--ink);box-shadow:0 12px 36px rgba(0,0,0,.25);z-index:90;border-radius:16px;overflow:hidden}
 .bot-panel.open{display:flex}
 .bot-head{flex:none;padding:.9rem 1rem;background:var(--ink);color:var(--paper);display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
 .bot-head b{font-family:var(--display);font-size:1.15rem;font-weight:500;display:block}
@@ -141,7 +181,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:2px s
 .bot-form input:focus{outline:2px solid var(--accent);outline-offset:-2px}
 .bot-form button{border:0;background:var(--ink);color:var(--paper);padding:0 1.1rem;font:inherit;cursor:pointer}
 .bot-form button:hover{background:var(--accent)}
-@media (max-width:560px){.fab-btn{width:48px;height:48px}.fab-btn::after{display:none}.bot-panel{width:calc(100vw - 2rem)}}
+@media (max-height:460px){.bot-panel .chips{max-height:22dvh;overflow:auto}}
 
 @media (max-width:1024px){
   .sol{grid-template-columns:1fr}.sol article{border-right:0;border-bottom:1px solid var(--line)}.sol article:last-child{border-bottom:0}
