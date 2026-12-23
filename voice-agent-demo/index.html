@@ -4,119 +4,171 @@
 <link rel="canonical" href="https://shrikantaitech.github.io/voice-agent-demo/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meet Aditi, the AI receptionist that never misses a patient | ShrikantAI Innovation</title>
+<title>Meet Aditi, your AI clinic receptionist | ShrikantAI Innovation</title>
 <meta name="description" content="Talk to Aditi in English, Hindi or Marathi. Watch the front desk ticket build itself, see what missed calls cost your clinic, and try the demo with your own clinic’s name.">
-<meta name="theme-color" content="#0E1B2C">
+<meta name="theme-color" content="#070918">
+<link rel="icon" href="../assets/favicon-48.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --night:#0B1626; --night2:#13243A; --deep:#08111D;
-  --sea:#22A699; --sea2:#3CC9B8; --gold:#F5B83D; --coral:#E5566B; --go:#2EBE7A;
-  --ice:#EAF0F6; --muted:#9FB1C4; --line:rgba(255,255,255,.1);
-  --paper:#F7F9FB; --ink:#0E1B2C; --ink2:#5B6B7C; --paperline:#D6DFE8;
+  color-scheme:dark;--ice:#f7f8ff;--muted:#b3b8d3;--line:#d2dcff26;
+  --sea2:#91efdf;--gold:#b6a1ff;--ink:#101429;--ink2:#434861;--paper:#e6e9ff;
+  --sans:system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",sans-serif;
+  --display:Sora,var(--sans)
 }
 *{box-sizing:border-box}
-html{color-scheme:dark;scroll-behavior:smooth}
-body{margin:0;background:var(--night);color:var(--ice);position:relative;overflow-x:hidden;
-  font:17px/1.6 Hind,"Noto Sans Devanagari","Nirmala UI",system-ui,-apple-system,"Segoe UI",sans-serif;
-  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
-.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:
-   radial-gradient(60% 50% at 12% 6%,rgba(34,166,153,.28),transparent 70%),
-   radial-gradient(45% 40% at 92% 2%,rgba(245,184,61,.16),transparent 70%),
-   radial-gradient(60% 45% at 55% 100%,rgba(60,90,200,.2),transparent 70%)}
-a{color:var(--sea2)}
-.wrap{max-width:1140px;margin:0 auto;padding:18px 18px 120px;position:relative;z-index:1}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
-.top a{color:var(--ice);text-decoration:none;font-weight:600}
-.top .brand{font-family:Sora,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
-.top .wa{border:1px solid var(--line);padding:8px 14px;border-radius:999px}
+[hidden],:empty:is(.chips,.sub){display:none!important}
+body{margin:0;color:var(--ice);font:16px/1.55 var(--sans);background:
+  radial-gradient(ellipse 58% 500px at 50% 415px,#191742 0%,transparent 85%),
+  radial-gradient(ellipse 45% 620px at 10% 30%,#10204466,transparent),#070918;
+  overflow-x:hidden}
+body:before{content:"";position:absolute;inset:0 0 auto;height:100vh;pointer-events:none;
+  background:radial-gradient(#b1c5ff30 .75px,transparent 1px) center/25px 25px;
+  mask-image:linear-gradient(transparent 5%,black 51%,transparent 95%)}
+.wrap{position:relative;width:min(100%,1220px);margin:auto;padding:0 clamp(18px,4vw,48px) max(50px,env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button,summary,.sound{cursor:pointer}
+button,a{transition:background-color .2s,transform .2s,box-shadow .2s}
+svg{display:block;flex:none}
+a{color:var(--sea2);text-underline-offset:4px}
+:focus-visible{outline:3px solid #ffce8e;outline-offset:4px}
+.top,.top nav,.top a,.eyebrow,.dial,.round,.pillBtn,.tools,.sound,.readout,.live,.tHead,.tHead h2,.rows dt,.tBtns,.langs,.chips{display:flex;align-items:center;justify-content:center;gap:9px}
+.top{min-height:78px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.top a{font-size:.91rem;color:var(--ice);font-weight:550;text-decoration:none}
+.top .brand{font:700 1.27rem var(--display);letter-spacing:-.055em;gap:0}
+.brand img{border-radius:9px;margin-right:10px}
+.brand span{color:var(--sea2)}
+.top nav{gap:26px}
+#customise{color:#cad1e8;min-height:42px}
+#customise:hover{color:white}
+.top .wa,.secondary{border:1px solid #c8d4ff45;border-radius:50px;background:#ffffff08;padding:10px 18px}
+.top .wa:hover,.secondary:hover,.langs button:not(:disabled):hover,#motion:hover{background:#c8d4ff1c}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;padding:clamp(28px,5svh,65px) 0 40px;min-height:calc(94svh - 78px)}
+.device{text-align:center;min-width:0;position:relative}
+.eyebrow{font-size:.74rem;font-weight:650;letter-spacing:.16em;text-transform:uppercase;color:#a2ebf2}
+.eyebrow svg{width:17px}
+h1{font:700 clamp(3.25rem,6.5vw,5.6rem)/1.12 var(--display);letter-spacing:-.073em;margin:12px 0}
+h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5acff 90%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.lede{margin:0 auto;max-width:50ch;color:#c0c5df;font-size:clamp(1rem,1.3vw,1.15rem);text-wrap:balance;overflow-wrap:anywhere}
+.lede strong{color:#edf0ff;font-weight:550}
+.orbWrap{position:relative;height:clamp(230px,34svh,390px);margin:4px auto}
+#orb{display:block;position:absolute;left:50%;transform:translateX(-50%);height:100%;width:min(100vw,1800px);pointer-events:none}
+#motion{position:absolute;bottom:3%;right:6%;color:#b3bde1;border:1px solid var(--line);background:#0b1025a1;border-radius:50%;width:36px;height:36px;font-size:13px;line-height:1}
+.readout{font-size:.875rem;color:var(--muted);gap:14px;min-height:24px}
+.live{color:var(--sea2);font-variant-numeric:tabular-nums;flex:none}
+.live i{display:block;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.live.on{color:#fcb2df}
+.live.on i{animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{50%{opacity:.42}}
+.state{text-align:left}
+.langs{gap:4px;padding:4px;width:fit-content;max-width:100%;margin:18px auto;border:1px solid var(--line);background:#080b1bd9;border-radius:40px}
+.langs button{font-size:.93rem;font-weight:550;color:#c4c9e5;border:0;border-radius:24px;background:none;padding:8px 21px;min-height:42px}
+.langs button[aria-pressed=true]{background:#313450;color:white;box-shadow:inset 0 0 0 1px #d5dbff29}
+.langs button:disabled{cursor:default}
+.langs button:disabled[aria-pressed=false]{opacity:.48}
+.dial,.tools,.chips,.tBtns,.tHead{flex-wrap:wrap}
+.dial{gap:14px;margin:18px 0 14px}
+.dial figure{margin:0}
+.round,.pillBtn{font-weight:650;font-size:1rem;gap:12px;min-height:56px;border-radius:40px;padding:13px 28px}
+.round{border:0}
+.round svg{width:21px;height:21px;fill:currentColor}
+.call,.mic{background:linear-gradient(110deg,#a5f3fd,#b7b4ff);color:#101532;box-shadow:0 7px 34px #7696ff40}
+.round:hover,.pillBtn:hover,.tb:hover{transform:translateY(-2px)}
+.call:hover{box-shadow:0 7px 40px #7fd3ff73}
+.hang{background:#fe889c;color:#310a1a}
+.dial figcaption{font-size:.81rem;margin-top:6px;color:var(--muted)}
+.tools{gap:18px;font-size:.88rem}
+.sound{color:var(--muted);gap:6px;min-height:34px}
+.sound input{width:16px;height:16px;accent-color:var(--gold)}
+.consent{font-size:.84rem;color:#a6adc9;margin:6px auto 0;max-width:57ch;text-wrap:balance}
+#transcript{margin:18px auto 0;max-width:520px;border-top:1px solid var(--line);padding-top:12px;text-align:left}
+#transcript summary,#log{color:var(--muted);font-size:.9rem}
+#log{max-height:200px;overflow-y:auto;overflow-wrap:anywhere}
+#log div{padding:4px 0}
+#log b{color:var(--ice)}
+.grid.open{gap:clamp(20px,5vw,72px);align-items:start}
+.open .orbWrap{height:clamp(130px,21svh,210px)}
+.open #orb{width:115%}
+.open h1{font-size:clamp(2rem,4vw,3.15rem);margin:5px}
+.open .lede{font-size:.92rem}
+.open .eyebrow{display:none}
+.open .langs{margin:12px auto}
+.open .langs:has(:disabled){display:none}
+.sub{min-height:106px;margin:12px auto;max-width:50ch}
+.sub .who{color:var(--gold);font-size:.85rem;font-weight:600}
+.sub p{font-size:clamp(1.06rem,1.6vw,1.24rem);line-height:1.48;margin:5px 0 0;overflow-wrap:anywhere}
+.chips button{font-size:.92rem;font-weight:500;padding:9px 15px;min-height:42px;border:1px solid #94e4ff50;background:#69d6fd0d;border-radius:26px}
+.chips button:hover{background:#94e4ff20}
+.say{display:flex;gap:10px;margin:15px auto;max-width:500px}
+.say input{min-width:0;flex:1;padding:12px 16px;background:#10162d;border:1px solid #ffffff36;border-radius:14px}
+.say input::placeholder{color:var(--muted)}
+.say button{background:var(--ice);color:var(--ink);font-weight:600;border-radius:14px;border:none;padding:0 18px}
+.ticket{scroll-margin-top:18px;border:1px solid #b3bdff3d;border-radius:26px;padding:clamp(18px,2.5vw,32px);background:linear-gradient(145deg,#202346ee,#10162cf5 76%);box-shadow:0 25px 80px #0004;animation:arrive .5s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(14px)}}
+.tHead{justify-content:space-between}
+.tHead h2{margin:0;font:600 1.25rem var(--display);letter-spacing:-.045em}
+.tHead svg{color:var(--gold);width:24px;height:24px}
+.pill{padding:5px 11px;background:#abb8ff20;color:#d0dbff;border-radius:30px;font-size:.78rem;font-weight:600}
+.pill.ok,.pill.demo{background:#65e5c322;color:#83f1d9}
+.pill.warn,.rows .urgent{color:#ffb3bf}
+.tSub,.tMsg{font-size:.93rem;color:var(--muted);overflow-wrap:anywhere}
+.meter{height:4px;border-radius:4px;background:#060b1d;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ad9bff,#7bf5e3);transition:width .45s}
+.rows{display:grid;grid-template-columns:auto minmax(0,1fr);margin:10px 0 0;font-size:.95rem}
+.rows dt,.rows dd{margin:0;padding:15px 0;border-bottom:1px solid var(--line)}
+.rows dt{justify-content:start;color:var(--muted);font-size:.9rem}
+.rows dt svg{color:#adb6ed;width:17px}
+.rows dd{text-align:right;font-weight:550;overflow-wrap:anywhere;padding-left:15px;transition:background .9s}
+.rows .wait{color:#a7b2ce;font-weight:400}
+.rows .flash{background:#50ffca29;transition:none}
+.tBtns{justify-content:start}
+.tb{display:inline-block;font-size:.95rem;font-weight:650;padding:11px 17px;background:var(--sea2);color:var(--ink);text-decoration:none;border-radius:13px;border:0;cursor:pointer}
+.tb.soft{background:#d4dbff}
+.tb.gold{background:var(--ink);color:white;align-self:flex-start}
+@media(min-width:920px){
+  .grid.open{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .ticket{margin-top:36px}
+  #viewTicket{display:none}
+}
+@media(max-width:919px){
+  .grid.open{max-width:610px;margin:auto}
+}
+@media(max-width:600px){
+  .top{min-height:66px}
+  .top .brand{font-size:1.08rem}
+  .brand img{width:30px;height:30px;margin-right:7px}
+  .top nav{gap:10px}
+  #customise{width:38px}
+  #customise span{display:none}
+  .top .wa{padding:9px 12px;font-size:.84rem;gap:5px}
+  .top .wa svg{width:16px}
+  .grid{padding:28px 0;min-height:0}
+  .grid.open{padding-top:19px}
+  h1{font-size:clamp(2.65rem,12vw,4rem)}
+  .orbWrap{height:clamp(210px,31svh,285px)}
+  #orb{width:100vw}
+  #motion{right:0;bottom:0}
+  .readout{font-size:.8rem;gap:10px}
+  .langs button{padding:7px 15px}
+  .round,.pillBtn{font-size:.92rem;gap:7px;padding:12px 18px;min-height:50px}
+  .dial{gap:10px}
+  .consent{font-size:.8rem}
+  .rows dt{font-size:.84rem;gap:6px}
+  .rows dd{font-size:.9rem}
+  .roiOut{padding:18px}
+}
+@media(max-width:365px){
+  .round,.pillBtn{font-size:.85rem;padding:10px 12px}
+  .rows dt svg{display:none}
+  .langs button{padding:7px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  #motion{display:none}
+}
 
-h1{font-family:Sora,Hind,system-ui,sans-serif;font-weight:700;font-size:clamp(2.1rem,5.6vw,3.9rem);line-height:1.06;letter-spacing:-.03em;margin:46px 0 16px;max-width:17ch}
-.lede{margin:0 0 22px;color:var(--muted);max-width:58ch;font-size:1.08rem}
-.trust{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 32px;padding:0;list-style:none;font-size:15.5px}
-.trust li{padding-left:14px;border-left:2px solid var(--gold)}
-
-.grid{display:grid;gap:22px;grid-template-columns:1fr}
-@media (min-width:920px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,.92fr);align-items:start}}
-
-/* device */
-.device{background:linear-gradient(180deg,rgba(24,44,70,.78),rgba(8,17,29,.82));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border:1px solid var(--line);border-radius:32px;padding:18px 18px 22px;box-shadow:0 30px 80px -30px rgba(0,0,0,.7)}
-.dtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.dwho{display:flex;align-items:center;gap:10px;min-width:0}
-.dwho .av{width:38px;height:38px;border-radius:50%;background:var(--sea);color:#04201D;display:grid;place-items:center;font-family:Sora,sans-serif;font-weight:700;flex:none}
-.dwho b{display:block;line-height:1.2}
-.dwho span{display:block;font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.live{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:7px;flex:none;font-variant-numeric:tabular-nums}
-.live i{width:9px;height:9px;border-radius:50%;background:#5C6E82}
-.live.on{color:var(--ice)}
-.live.on i{background:var(--coral);box-shadow:0 0 0 0 rgba(229,86,107,.7);animation:pulse 1.4s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(229,86,107,0)}100%{box-shadow:0 0 0 0 rgba(229,86,107,0)}}
-.langs{display:flex;justify-content:center;gap:6px;margin:6px 0 2px}
-.langs button{border:1px solid var(--line);background:transparent;color:var(--ice);font:inherit;font-size:15px;padding:8px 16px;border-radius:999px;cursor:pointer;min-height:40px}
-.langs button[aria-pressed="true"]{background:var(--ice);color:var(--ink);font-weight:600;border-color:var(--ice)}
-.langs button:disabled{opacity:.5;cursor:not-allowed}
-.orbWrap{display:grid;place-items:center;margin:2px 0 0}
-#orb{display:block;max-width:100%}
-.state{text-align:center;color:var(--muted);font-size:15px;min-height:26px}
-.sub{min-height:132px;text-align:center;padding:6px 4px 0}
-.sub .who{font-size:14px;color:var(--gold);font-weight:600}
-.sub p{margin:4px 0 0;font-size:clamp(1.08rem,2.5vw,1.3rem);line-height:1.5;overflow-wrap:anywhere}
-.sub .empty{color:var(--muted);font-size:1rem}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:6px;margin:6px 0 8px}
-.chips button{border:1px solid rgba(60,201,184,.55);background:rgba(34,166,153,.12);color:var(--ice);border-radius:999px;padding:9px 16px;font:inherit;font-size:15px;cursor:pointer;min-height:42px}
-.chips button:hover{background:rgba(34,166,153,.28)}
-.dial{display:flex;justify-content:center;align-items:flex-start;gap:26px;margin:10px 0 4px}
-.dial figure{margin:0;text-align:center}
-.dial figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
-.round{width:68px;height:68px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#fff}
-.round svg{width:30px;height:30px;fill:currentColor}
-.round.call{background:var(--go);width:78px;height:78px;box-shadow:0 0 0 0 rgba(46,190,122,.6);animation:ready 2.4s infinite}
-.round.hang{background:var(--coral)}
-.round.mic{background:var(--gold);color:#3A2600}
-@keyframes ready{0%{box-shadow:0 0 0 0 rgba(46,190,122,.55)}70%{box-shadow:0 0 0 18px rgba(46,190,122,0)}100%{box-shadow:0 0 0 0 rgba(46,190,122,0)}}
-@media (prefers-reduced-motion:reduce){.round.call,.live.on i{animation:none}}
-[hidden]{display:none!important}
-.say{display:flex;gap:8px;margin-top:14px}
-.say input{flex:1;min-width:0;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ice);border-radius:14px;padding:13px 14px;font:inherit}
-.say input::placeholder{color:#7F93A8}
-.say button{border:0;border-radius:14px;padding:0 18px;font:inherit;font-weight:600;background:var(--ice);color:var(--ink);cursor:pointer}
-.consent{margin:14px 6px 0;font-size:13.5px;color:var(--muted);text-align:center}
-.sound{display:flex;justify-content:center;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin-top:10px}
-details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
-summary{cursor:pointer;color:var(--muted);font-size:14.5px}
-#log{max-height:180px;overflow-y:auto;margin-top:8px;font-size:14.5px}
-#log div{padding:3px 0;color:var(--muted)}
-#log b{color:var(--ice);font-weight:600}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-
-/* ticket */
-.ticket{background:var(--paper);color:var(--ink);border-radius:24px;padding:20px 20px 22px;border-top:6px solid var(--gold);box-shadow:0 30px 80px -34px rgba(0,0,0,.7)}
-.tHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
-.tHead h2{font-family:Sora,Hind,sans-serif;font-size:1.15rem;margin:0}
-.pill{font-size:13.5px;font-weight:600;padding:5px 12px;border-radius:999px;background:#E3E9EF;color:var(--ink2);white-space:nowrap}
-.pill.ok{background:#D4F2E4;color:#0E6B43}
-.pill.warn{background:#FBE0E4;color:#A5283A}
-.pill.demo{background:#FCEFCB;color:#7A5206}
-.pill.live{background:#DDEBFB;color:#1D4E89}
-.tSub{margin:0 0 14px;color:var(--ink2);font-size:14.5px}
-.rows{margin:0;display:grid;grid-template-columns:116px 1fr;border-top:1px solid var(--paperline)}
-.rows dt,.rows dd{margin:0;padding:12px 0;border-bottom:1px solid var(--paperline)}
-.rows dt{color:var(--ink2);font-size:15px}
-.rows dd{font-weight:600;overflow-wrap:anywhere;transition:background-color 1.4s}
-.rows dd.wait{font-weight:400;color:#8A98A7;font-style:italic}
-.rows dd.flash{background-color:#FCEFCB;transition:none}
-.rows dd.urgent{color:#A5283A}
-.tMsg{margin:14px 0 0;font-size:14.5px;color:var(--ink2)}
-.tBtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.tb{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--ink);color:#fff;text-decoration:none;display:inline-block;min-height:44px}
-.tb.soft{background:#E3E9EF;color:var(--ink)}
-.tb.gold{background:var(--gold);color:#2B1C00}
-
-/* roi */
 .roi{margin-top:56px;display:grid;gap:26px;grid-template-columns:1fr;border:1px solid var(--line);border-radius:28px;padding:26px 22px;background:rgba(255,255,255,.03)}
 @media (min-width:860px){.roi{grid-template-columns:1.1fr .9fr;padding:34px}}
 .roi h2,.pers h2{font-family:Sora,Hind,sans-serif;font-size:clamp(1.3rem,3vw,1.75rem);letter-spacing:-.02em;margin:0 0 6px;line-height:1.2}
@@ -149,44 +201,75 @@ summary{cursor:pointer;color:var(--muted);font-size:14.5px}
 
 .note{margin-top:34px;color:var(--muted);font-size:14px;max-width:76ch}
 .note p{margin:0 0 8px}
-.stick{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--gold);color:#2B1C00;font-weight:600;text-decoration:none;padding:13px 22px;border-radius:999px;box-shadow:0 14px 40px -10px rgba(0,0,0,.7);white-space:nowrap}
-@media(max-width:480px){.grid{grid-template-columns:minmax(0,1fr)}.device{padding:12px}.dial,.langs,.dtop{flex-wrap:wrap;gap:8px}.langs button{padding:7px 10px}.orbWrap canvas{max-width:100%}}
+
+.roi,.pers{margin-top:30px;border-radius:22px}
+.roiOut strong{font-size:clamp(1.6rem,6.5vw,3rem);overflow-wrap:anywhere}
+.sl{grid-template-columns:minmax(0,1fr) auto}
+.sl input{min-width:0}
+.roi>div,.fields>div{min-width:0}
+#pMsg{overflow-wrap:anywhere}
+.note{margin:30px auto 0;text-align:center}
+
+/* Keep the two ways to try Aditi visible on short screens. */
+@media(max-height:800px) {
+  .grid{padding:22px 0 26px}
+  .top{min-height:64px}
+  h1{font-size:clamp(2.6rem,6vw,4.25rem);margin:8px 0}
+  .orbWrap{height:clamp(184px,30svh,235px)}
+  .langs{margin:12px auto}
+  .dial{margin:12px 0 8px}
+}
+@media(max-height:660px){
+  .grid{padding-top:18px}
+  .orbWrap{height:160px}
+  .open .orbWrap{height:110px}
+  .lede{font-size:.95rem}
+}
+@media(max-width:365px){
+  .roi{padding:20px 14px}
+  .roiOut{padding:14px}
+  .roiOut strong{font-size:1.5rem}
+}
+@media (forced-colors:active){h1 span{-webkit-text-fill-color:currentColor}}
 </style>
 </head>
 <body>
-<div class="aurora" aria-hidden="true"></div>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="../">ShrikantAI Innovation</a>
-    <a class="wa" href="https://wa.me/917066100748">WhatsApp us</a>
+    <a class="brand" href="../" aria-label="ShrikantAI home"><img src="../assets/logo-mark.png" width="34" height="34" alt="">Shrikant<span>AI</span></a>
+    <nav aria-label="Clinic options">
+      <a id="customise" aria-label="Customise clinic" href="#pers"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.4"/><circle cx="16" cy="17" r="2.4"/></svg> <span>Customise clinic</span></a>
+      <a class="wa" id="stick" href="https://wa.me/917066100748" target="_blank" rel="noopener">Get Aditi <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </nav>
   </header>
-
-  <h1>Meet Aditi, the receptionist who never misses a patient.</h1>
-  <p class="lede">She answers in Marathi, Hindi or English, takes the booking and hands your front desk a ready ticket. Press the green button and talk to her like a patient would.</p>
-  <ul class="trust">
-    <li>Marathi, Hindi and English</li>
-    <li>Severe pain goes straight to a person</li>
-    <li>No medical advice, ever</li>
-  </ul>
-
-  <div class="grid">
+  <main>
+  <div class="grid" id="stage">
     <section class="device" aria-label="Call Aditi">
-      <div class="dtop">
-        <div class="dwho"><div class="av" aria-hidden="true">A</div><div><b>Aditi</b><span id="devClinic">AI receptionist</span></div></div>
+      <div class="intro">
+        <div class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4m4-9v14m5-17v20m5-15v10m4-7v4"/></svg> AI voice receptionist</div>
+        <h1>Hi, I’m <span>Aditi.</span></h1>
+        <p class="lede">I answer patient calls and take appointment requests for <strong id="devClinic">Smile Dental Care</strong>.</p>
+      </div>
+      <div class="orbWrap">
+        <canvas id="orb" aria-hidden="true"></canvas>
+        <button id="motion" type="button" title="Pause animation" aria-label="Pause animation">Ⅱ</button>
+      </div>
+      <div class="readout">
         <div class="live" id="live"><i></i><span id="timer">Ready</span></div>
+        <div class="state" id="status" aria-live="polite"></div>
       </div>
       <div class="langs" role="group" aria-label="Language" id="langSeg">
         <button type="button" data-lang="en" aria-pressed="true">English</button>
-        <button type="button" data-lang="hi" aria-pressed="false">हिंदी</button>
-        <button type="button" data-lang="mr" aria-pressed="false">मराठी</button>
+        <button type="button" lang="hi" data-lang="hi" aria-pressed="false">हिंदी</button>
+        <button type="button" lang="mr" data-lang="mr" aria-pressed="false">मराठी</button>
       </div>
-      <div class="orbWrap"><canvas id="orb" aria-hidden="true"></canvas></div>
-      <div class="state" id="status" aria-live="polite"></div>
-      <div class="sub" id="sub" aria-live="polite"><p class="empty">Her words and yours appear here as captions.</p></div>
-      <div class="chips" id="chips"></div>
 
+      <div class="sub" id="sub" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
       <div class="dial">
-        <figure id="figStart"><button type="button" class="round call" id="btnStart" aria-label="Start call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></button><figcaption id="capStart">Start call</figcaption></figure>
+        <figure id="figStart"><button type="button" class="round call" id="btnStart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg><span id="capStart">Start a call</span></button></figure>
+        <button type="button" class="pillBtn secondary" id="sample"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M6 4.8c0-1.4 1-2 2.2-1.3l12 7.2c1 .6 1 2 0 2.6l-12 7.2C7 21.2 6 20.6 6 19.2z"/></svg><span id="sampleLabel">Play sample</span></button>
+        <button type="button" class="pillBtn secondary" id="stopSample" hidden><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg> Stop sample</button>
         <figure id="figMic" hidden><button type="button" class="round mic" id="btnMic" aria-label="Tap to speak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg></button><figcaption>Tap to speak</figcaption></figure>
         <figure id="figEnd" hidden><button type="button" class="round hang" id="btnEnd" aria-label="End call"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(135deg)"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></button><figcaption>End call</figcaption></figure>
       </div>
@@ -195,29 +278,35 @@ summary{cursor:pointer;color:var(--muted);font-size:14.5px}
         <input id="typed" type="text" placeholder="Or type your answer" aria-label="Type your answer" autocomplete="off">
         <button type="button" id="btnSend">Send</button>
       </div>
-      <label class="sound"><input type="checkbox" id="soundOn" checked> Sound on</label>
-      <p class="consent">By starting a call you agree that the clinic receives your name, mobile number and reason for visit.</p>
-      <details><summary>Full transcript</summary><div id="log"></div></details>
+
+      <div class="tools">
+        <label class="sound"><input type="checkbox" id="soundOn" checked> <span id="soundLabel">Sound on</span></label>
+        <a id="viewTicket" href="#ticket" hidden>View front desk ticket ↓</a>
+      </div>
+      <p class="consent" id="privacyHint">Play a sample without a mic. For a demo call, use fictional details. No appointment is booked.</p>
+      <details id="transcript" hidden><summary>Full transcript</summary><div id="log"></div></details>
     </section>
 
-    <aside class="ticket" aria-label="Front desk ticket">
-      <div class="tHead"><h2>Front desk ticket</h2><span class="pill" id="tPill">Waiting for a call</span></div>
-      <p class="tSub">This is what the clinic receives, created while the patient talks. Try asking Aditi about the fee, timings or address too.</p>
+    <aside id="ticket" class="ticket" tabindex="-1" hidden aria-label="Front desk ticket">
+      <div class="tHead"><h2><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="3"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#191932"/><path d="M9 11h6m-6 5h4"/></svg>Front desk</h2><span class="pill" id="tPill">Waiting for a call</span></div>
+      <p class="tSub" id="ticketIntro">Appointment request for the clinic to review.</p>
+      <div class="meter" aria-hidden="true"><i id="progress"></i></div>
       <dl class="rows">
-        <dt>Patient</dt><dd id="tName" class="wait">Waiting…</dd>
-        <dt>Mobile</dt><dd id="tPhone" class="wait">Waiting…</dd>
-        <dt>Reason</dt><dd id="tReason" class="wait">Waiting…</dd>
-        <dt>Preferred slot</dt><dd id="tSlot" class="wait">Waiting…</dd>
-        <dt>Safety</dt><dd id="tSafety">No medical advice is ever given.</dd>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>Patient</dt><dd id="tName" class="wait">Waiting…</dd>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-3 1Q4 19 3 6q0-3 1-3Z"/></svg>Mobile</dt><dd id="tPhone" class="wait">Waiting…</dd>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg>Reason</dt><dd id="tReason" class="wait">Waiting…</dd>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3"/></svg>Preferred slot</dt><dd id="tSlot" class="wait">Waiting…</dd>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 4v6q-1 7-9 10-8-3-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>Safety</dt><dd id="tSafety">No medical advice is ever given.</dd>
       </dl>
       <p class="tMsg" id="tMsg" hidden></p>
       <div class="tBtns" id="tBtns" hidden>
-        <button type="button" class="tb" id="btnWa">Preview the WhatsApp message</button>
+        <button type="button" class="tb" id="btnWa">Open WhatsApp draft</button>
         <a class="tb" id="btnCall" href="#" hidden>Call the clinic</a>
         <button type="button" class="tb soft" id="btnCopy">Copy summary</button>
       </div>
     </aside>
   </div>
+
 
   <section class="roi" aria-label="What missed calls cost">
     <div>
@@ -233,7 +322,7 @@ summary{cursor:pointer;color:var(--muted);font-size:14.5px}
       <p>Possible revenue missed every month</p>
       <strong id="roiTotal">₹0</strong>
       <small>An estimate from the numbers you entered, not a promise. It counts the first visit only.</small>
-      <a class="tb gold" id="roiCta" href="https://wa.me/917066100748" target="_blank" rel="noopener">Recover this with Aditi</a>
+      <a class="tb gold" id="roiCta" href="https://wa.me/917066100748" target="_blank" rel="noopener">Discuss a clinic pilot ↗</a>
     </div>
   </section>
 
@@ -260,11 +349,10 @@ summary{cursor:pointer;color:var(--muted);font-size:14.5px}
   <div class="note">
     <p>This demo is a rule-based receptionist that runs in your browser. A receptionist built for your clinic adds an AI language model, your records and a phone line.</p>
     <p>Speech recognition uses your browser. In Chrome, audio is transcribed by Google and ShrikantAI does not receive it. Chrome or Edge works best. If the microphone is blocked, use the buttons or type.</p>
-    <p>Severe pain, bleeding, swelling or fever goes straight to a person. Aditi never gives medical advice.</p>
+    <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
+</main>
 </div>
-<a class="stick" id="stick" href="https://wa.me/917066100748" target="_blank" rel="noopener">Get Aditi for my clinic</a>
-
 <script>
 (function () {
 'use strict';
@@ -379,7 +467,7 @@ var figStart = $('figStart'), figMic = $('figMic'), figEnd = $('figEnd');
 var typed = $('typed'), soundOn = $('soundOn'), langSeg = $('langSeg');
 
 function applyBranding() {
-  $('devClinic').textContent = CONFIG.clinicName + ' · AI receptionist';
+  $('devClinic').textContent = CONFIG.clinicName;
   document.title = 'Aditi, AI receptionist for ' + CONFIG.clinicName + ' | ShrikantAI Innovation';
   if (!S.active) setStatus('idle');
   var hello = 'Hello ShrikantAI Innovation, I tried the Aditi demo' + (CONFIG.clinicName !== 'Smile Dental Care' ? ' for ' + CONFIG.clinicName : '') + ' and I would like a pilot for my clinic.';
@@ -387,39 +475,154 @@ function applyBranding() {
   $('stick').href = href; $('roiCta').href = href;
 }
 
-/* ---------- LIQUID ORB (canvas) ---------- */
-var cv = $('orb'), cx = cv.getContext('2d'), SIZE = 240;
-var dpr = Math.min(window.devicePixelRatio || 1, 2);
-cv.width = SIZE * dpr; cv.height = SIZE * dpr; cv.style.width = SIZE + 'px'; cv.style.height = SIZE + 'px'; cx.scale(dpr, dpr);
-var orbMode = 'idle', amp = 0.12;
-var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-function drawOrb(t) {
-  var target = orbMode === 'speaking' ? 0.5 + 0.38 * Math.abs(Math.sin(t * 5.1) * Math.sin(t * 2.3 + 1))
-             : orbMode === 'listening' ? 0.34 + 0.16 * Math.sin(t * 2.6) : 0.1 + 0.03 * Math.sin(t * 1.1);
-  amp += (target - amp) * 0.14;
-  var c = SIZE / 2, R = SIZE / 2 - 14, k, a;
-  var hue = orbMode === 'listening' ? ['255,215,119', '217,150,42', '122,78,15'] : ['60,201,184', '18,119,111', '10,70,71'];
-  cx.clearRect(0, 0, SIZE, SIZE);
-  var g = cx.createRadialGradient(c - R * 0.25, c - R * 0.3, R * 0.1, c, c, R * 0.7);
-  g.addColorStop(0, 'rgb(' + hue[0] + ')'); g.addColorStop(0.6, 'rgb(' + hue[1] + ')'); g.addColorStop(1, 'rgb(' + hue[2] + ')');
-  cx.beginPath(); cx.arc(c, c, R * 0.62, 0, 6.2832); cx.fillStyle = g;
-  cx.shadowColor = 'rgba(' + hue[0] + ',.55)'; cx.shadowBlur = 30 * (0.4 + amp); cx.fill(); cx.shadowBlur = 0;
-  for (k = 0; k < 3; k++) {
-    cx.beginPath();
-    for (a = 0; a <= 6.2832 + 0.05; a += 0.05) {
-      var r = R * (0.70 + 0.07 * k) + amp * R * (0.16 - 0.03 * k) * Math.sin(a * (3 + k) + t * (1.5 + 0.6 * k)) + amp * R * 0.07 * Math.sin(a * (5 + 2 * k) - t * 2.2);
-      var x = c + Math.cos(a) * r, y = c + Math.sin(a) * r;
-      if (a === 0) cx.moveTo(x, y); else cx.lineTo(x, y);
-    }
-    cx.closePath(); cx.strokeStyle = 'rgba(' + hue[0] + ',' + (0.55 - 0.15 * k) + ')'; cx.lineWidth = 2 - 0.4 * k; cx.stroke();
-  }
+/* A projected, rippling sphere with a separate waveform for each call state. */
+var cv = $('orb'), cx = cv.getContext('2d'), orbMode = 'idle';
+var motionPref = window.matchMedia('(prefers-reduced-motion: reduce)');
+var reduceMotion = motionPref.matches, paused = false, visible = true;
+var W = 0, H = 0, lastFrame = 0, phase = 0, frame = 0;
+var pi = Math.PI, sin = Math.sin, cos = Math.cos;
+function gradient(x1, x2, stops) {
+  var g = cx.createLinearGradient(x1, 0, x2, 0);
+  stops.forEach(function (c, i) { g.addColorStop(i / (stops.length - 1), c); });
+  return g;
 }
-function orbLoop(ts) { drawOrb(ts / 1000); window.requestAnimationFrame(orbLoop); }
-if (reduceMotion) { drawOrb(0); } else { window.requestAnimationFrame(orbLoop); }
+function drawOrb(t) {
+  if (!cx || !W || !H) return;
+  var speaking = orbMode === 'speaking', listening = orbMode === 'listening';
+  var energy = speaking ? .58 + .38 * sin(12*t) * cos(6*t) : listening ? .46 : .18;
+  var R = Math.min(H * .375, W * .26) * (1 + energy*.04*sin(5*t));
+  var half = W / 2, i, a, x, y, j, u, v;
+  cx.clearRect(0, 0, W, H);
+  cx.save();
+  cx.translate(half, H/2);
+  var glow = cx.createRadialGradient(0,0,R*.4,0,0,R*1.85);
+  glow.addColorStop(0, listening ? '#00eebd88' : '#6253fbb3');
+  glow.addColorStop(.52, listening ? '#00d9ee26' : '#693bef33');
+  glow.addColorStop(1,'#4e61ed00');
+  cx.fillStyle = glow;
+  cx.fillRect(-half,-H/2,W,H);
+  cx.globalCompositeOperation = 'lighter';
+
+  // Fixed particle locations keep the background stable between frames.
+  for (i=1;i<=180;i++) {
+    x = half * sin(i*319.17);
+    y = H*.47*sin(i*23.41) + 4*cos(t+i);
+    cx.fillStyle = i%3 ? '#8295ff' : '#a4faff';
+    cx.globalAlpha = (.33 + .26*sin(t*1.8+i))*Math.max(0,1-Math.abs(x)/half);
+    cx.fillRect(x,y,i%4 ? 1 : 2, i%4 ? 1 : 2);
+  }
+  cx.strokeStyle = gradient(-half,half,['#44dfff00','#4aafff','#6aeaff','#ad87ff','#e485ff','#7456ff00']);
+  for (j=0;j<36;j++) {
+    v = j/35;
+    cx.beginPath();
+    for(i=0;i<=210;i++) {
+      u = i/105 - 1;
+      a = u * 10;
+      x = u*half;
+      y = R*(.21 + energy*.28)*(sin(a - t*1.4 + 3*v) + .45*sin(a*1.84+t*2-v*4) + .44*cos(a*.67+t-v*6));
+      y *= 1 - Math.pow(Math.abs(u),1.2);
+      cx.lineTo(x,y);
+    }
+    cx.globalAlpha = j%10 === 0 ? .48 : .135;
+    cx.lineWidth = j%10 === 0 ? 1.15 : .7;
+    cx.stroke();
+  }
+  cx.globalAlpha = 1;
+  cx.globalCompositeOperation = 'source-over';
+  cx.rotate(-.43+.14*sin(.64*t));
+  var body = cx.createRadialGradient(-.26*R,-.4*R,0,0,0,R);
+  body.addColorStop(0,listening ? '#127b9a' : '#504ad4');
+  body.addColorStop(.45,listening ? '#074364' : '#20215f');
+  body.addColorStop(.83,'#0e123f');
+  body.addColorStop(1,listening ? '#226f88' : '#554eb8');
+  cx.fillStyle = body;
+  cx.beginPath(); cx.arc(0,0,R*.97,0,2*pi); cx.fill();
+  cx.globalCompositeOperation = 'lighter';
+  cx.strokeStyle = gradient(-R,R,listening ?
+    ['#4bbfff','#46dbff','#34efbd','#acffbe'] :
+    ['#53f8ff','#509aff','#8a67ff','#f58aff']);
+  // Latitude lines rotate around a tilted axis. Depth changes the pitch of the folds.
+  var tilt=.35*sin(.7*t)+.26, st=sin(tilt), ct=cos(tilt);
+  for(j=0;j<=74;j++) {
+    var lat = (j/74-.5)*pi, h = sin(lat), ring = cos(lat);
+    cx.beginPath();
+    for(i=0;i<=112;i++) {
+      a = i*2*pi/112;
+      var depth = ring*cos(a);
+      var swell = sin(3*a+t*1.4+5*h) + .5*cos(5*a-t*2-8*h);
+      var radius = R*(1+(.049+.035*energy)*swell*ring);
+      x = radius*ring*sin(a);
+      y = radius*((h + (.085+.09*energy)*ring*swell)*ct + depth*st);
+      cx.lineTo(x,y);
+    }
+    cx.closePath();
+    cx.globalAlpha = j%9 === 0 ? .72 : .32;
+    cx.lineWidth = Math.max(.55,R*.008);
+    cx.stroke();
+  }
+  // A twisting band of luminous points travelling across the front.
+  for(j=0;j<23;j++) {
+    v = j/22;
+    cx.globalAlpha = .25+.52*(1-v);
+    cx.fillStyle = j<9 ? '#99fdff' : '#a791ff';
+    for(i=0;i<105;i++){
+      a = (i/104-.5)*pi;
+      x = R*sin(a);
+      y = R*(.39*sin(a*2.2 + t*1.3 + v*1.8) + (v-.5)*.49)*cos(a);
+      var size = .65+1.15*cos(a);
+      cx.fillRect(x,y,size,size);
+    }
+  }
+  cx.restore();
+}
+function resizeOrb() {
+  if (!cx) return;
+  W = cv.clientWidth; H = cv.clientHeight;
+  var ratio = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(W*ratio); cv.height = Math.round(H*ratio);
+  cx.setTransform(ratio,0,0,ratio,0,0);
+  drawOrb(phase);
+}
+function orbLoop(now) {
+  if (now-lastFrame >= (orbMode==='idle' ? 40 : 32)) {
+    phase += Math.min(now-lastFrame,100)/1000;
+    drawOrb(phase); lastFrame=now;
+  }
+  frame = requestAnimationFrame(orbLoop);
+}
+function syncMotion() {
+  cancelAnimationFrame(frame);
+  reduceMotion = motionPref.matches;
+  if (cx && visible && !paused && !reduceMotion) frame = requestAnimationFrame(orbLoop);
+  else drawOrb(phase);
+}
+$('motion').addEventListener('click',function(){
+  paused = !paused;
+  this.textContent = paused ? '▶' : 'Ⅱ';
+  this.title = paused ? 'Play animation' : 'Pause animation';
+  this.setAttribute('aria-label',this.title);
+  syncMotion();
+});
+if (motionPref.addEventListener) motionPref.addEventListener('change',syncMotion);
+if ('ResizeObserver' in window) new ResizeObserver(resizeOrb).observe(cv);
+else window.addEventListener('resize',resizeOrb);
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(function (entries) {
+    visible=entries[0].isIntersecting;
+    syncMotion();
+  }).observe(cv);
+}
+if (!cx) $('motion').hidden = true;
+resizeOrb(); syncMotion();
 
 /* ---------- SPEECH ---------- */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var synth = window.speechSynthesis || null;
+if (!synth) {
+  soundOn.checked = false;
+  soundOn.disabled = true;
+  $('soundLabel').textContent = 'Captions only';
+}
 var voices = [];
 function loadVoices() { voices = synth ? synth.getVoices() : []; }
 if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
@@ -443,7 +646,7 @@ function T() { return L[S.lang]; }
 /* ---------- UI HELPERS ---------- */
 function setStatus(kind) {
   var map = {
-    idle: 'Aditi at ' + CONFIG.clinicName + ' is ready.',
+    idle: SR ? 'Voice or text' : 'Text mode available',
     speaking: 'Aditi is speaking…',
     listening: 'Listening… speak now.',
     tap: 'Tap the mic to speak, use a button, or type.',
@@ -453,15 +656,16 @@ function setStatus(kind) {
   };
   elStatus.textContent = map[kind] || kind;
   orbMode = kind === 'speaking' ? 'speaking' : kind === 'listening' ? 'listening' : 'idle';
-  if (reduceMotion) { amp = 0.2; drawOrb(0); }
+  if (reduceMotion || paused) drawOrb(phase);
 }
 function caption(who, text) {
+  var speaker = who === 'agent' ? 'Aditi' : who === 'patient' ? 'Patient' : 'You';
   elSub.textContent = '';
-  var w = document.createElement('div'); w.className = 'who'; w.textContent = who === 'agent' ? 'Aditi' : 'You';
+  var w = document.createElement('div'); w.className = 'who'; w.textContent = speaker;
   var p = document.createElement('p'); p.textContent = text;
   elSub.appendChild(w); elSub.appendChild(p);
   var row = document.createElement('div'), b = document.createElement('b');
-  b.textContent = (who === 'agent' ? 'Aditi: ' : 'You: '); row.appendChild(b); row.appendChild(document.createTextNode(text));
+  b.textContent = speaker + ': '; row.appendChild(b); row.appendChild(document.createTextNode(text));
   elLog.appendChild(row); elLog.scrollTop = elLog.scrollHeight;
 }
 function clearChips() { elChips.textContent = ''; }
@@ -483,6 +687,7 @@ function renderChips() {
 }
 function setStep(step) {
   S.step = step;
+  if (step === 'done' || step === 'handover') sayRow.hidden = figMic.hidden = true;
   typed.placeholder = PLACEHOLDER[step] || 'Or type your answer';
   typed.inputMode = step === 'phone' ? 'tel' : 'text';
 }
@@ -494,6 +699,9 @@ function setField(id, value) {
   if (!value) return;
   if (el.textContent === value && !had) return;
   el.textContent = value; el.classList.remove('wait');
+  var filled = ['tName', 'tPhone', 'tReason', 'tSlot'].filter(function(k){return !$(k).classList.contains('wait');});
+  $('progress').style.width = (25 * filled.length) + '%';
+  $('viewTicket').textContent = 'View ticket (' + filled.length + '/4) ↓';
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   setTimeout(function () { el.classList.remove('flash'); }, 60);
 }
@@ -505,9 +713,11 @@ function updateTicket() {
   if (d.reason) setField('tReason', d.reason);
   if (d.slot) setField('tSlot', slotText(d.slot, 'en'));
   var sf = $('tSafety');
-  if (d.urgent) { sf.textContent = 'Urgent words heard. Handed to staff.'; sf.className = 'urgent'; }
+  if (d.urgent) { sf.textContent = 'Urgent symptoms mentioned. Needs immediate human review.'; sf.className = 'urgent'; }
 }
 function resetTicket() {
+  $('progress').style.width = '0%';
+  $('viewTicket').textContent = 'View ticket (0/4) ↓';
   ['tName', 'tPhone', 'tReason', 'tSlot'].forEach(function (id) { var e = $(id); e.textContent = 'Waiting…'; e.className = 'wait'; });
   var sf = $('tSafety'); sf.textContent = 'No medical advice is ever given.'; sf.className = '';
   $('tMsg').hidden = true; $('tBtns').hidden = true; $('btnCall').hidden = true;
@@ -602,13 +812,19 @@ function say(text, next) {
   var u = new SpeechSynthesisUtterance(text), v = voiceFor(S.lang);
   if (v) u.voice = v; u.lang = v ? v.lang : T().code; u.rate = 1;
   var fired = false;
-  u.onend = u.onerror = function () { if (!fired) { fired = true; finish(); } };
-  synth.cancel(); synth.speak(u);
+  var safetyTimer = setTimeout(function () {
+    if (!fired && my === S.token && S.active) { synth.cancel(); u.onerror(); }
+  }, Math.max(15000, text.length * 160));
+  u.onend = u.onerror = function () {
+    if (!fired) { fired = true; clearTimeout(safetyTimer); finish(); }
+  };
+  synth.cancel();
+  try { synth.speak(u); } catch (e) { u.onerror(); }
 }
 
 /* ---------- LISTENING ---------- */
 function stopListening() {
-  if (rec) { var r = rec; rec = null; r.onend = null; try { r.abort(); } catch (e) {} }
+  if (rec) { var r = rec; rec = null; r.onend = r.onstart = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} }
 }
 function listen() {
   if (!S.active) return;
@@ -657,7 +873,7 @@ function submitLead() {
 /* ---------- CONVERSATION ---------- */
 function handle(text) {
   text = String(text || '').trim();
-  if (!S.active || !text) return;
+  if (!S.active || !text || S.step === 'done' || S.step === 'handover') return;
   stopListening(); S.token++; if (synth) synth.cancel();
   caption('user', text); clearChips(); typed.value = '';
   var t = normalize(text), tt = T();
@@ -666,7 +882,12 @@ function handle(text) {
     S.data.urgent = true; S.data.reason = S.data.reason || text.slice(0, 120); updateTicket();
     setStep('handover');
     submitLead().then(function (r) { S.sent = r; });
-    say(tt.urgent(CONFIG.clinicPhone), finishCall); return;
+    var demoAlert = {
+      en: 'This demo cannot contact a clinician. For urgent symptoms, please seek immediate medical care. In an emergency call your local emergency number.',
+      hi: 'इस डेमो से डॉक्टर को सूचना नहीं जाती। तुरंत चिकित्सा सहायता लें। आपात स्थिति में स्थानीय आपातकालीन नंबर पर कॉल करें।',
+      mr: 'या डेमोमधून डॉक्टरांना कळवले जात नाही. तातडीने वैद्यकीय मदत घ्या. आणीबाणी असल्यास स्थानिक आपत्कालीन क्रमांकावर फोन करा.'
+    };
+    say(CONFIG.leadWebhookUrl ? tt.urgent(CONFIG.clinicPhone) : demoAlert[S.lang], finishCall); return;
   }
   if (S.step !== 'phone' && !/\d/.test(t)) {
     var faq = faqAnswer(text);
@@ -687,7 +908,7 @@ function handle(text) {
   } else if (S.step === 'confirm') {
     if (isNo(t)) { setStep('slot'); say(tt.slotAgain(hoursText(S.lang))); }
     else if (isYes(t)) {
-      setStep('done'); setStatus('Sending to the clinic…');
+      setStep('done'); setStatus(CONFIG.leadWebhookUrl ? 'Sending to the clinic…' : 'Preparing preview…');
       submitLead().then(function (r) {
         S.sent = r;
         if (!S.active) return;
@@ -720,36 +941,142 @@ function finishCall() {
     msg.textContent = 'The clinic system could not be reached. Call ' + CONFIG.clinicPhone + ' or send the message below.';
     btns.hidden = false;
   } else {
-    setPill('Demo mode', 'demo');
-    msg.textContent = 'In a live setup this ticket reaches the clinic’s Google Sheet and inbox automatically, and the patient gets a WhatsApp confirmation. No action is needed from the patient.';
-    btns.hidden = false;
+    setPill(d.urgent ? 'Urgent · demo' : 'Demo complete', d.urgent ? 'warn' : 'demo');
+    msg.textContent = d.urgent ? 'No clinician has been notified. Seek immediate medical help for urgent symptoms.' :
+      'This is a preview. No appointment was booked. Only open a WhatsApp draft with fictional details.';
+    btns.hidden = !!d.urgent;
   }
   msg.hidden = false;
   var call = $('btnCall');
-  if (d.urgent) { call.hidden = false; call.href = 'tel:' + CONFIG.clinicPhone.replace(/[^\d+]/g, ''); call.textContent = 'Call ' + CONFIG.clinicPhone; btns.hidden = false; }
+  if (d.urgent && CONFIG.leadWebhookUrl) { call.hidden = false; call.href = 'tel:' + CONFIG.clinicPhone.replace(/[^\d+]/g, ''); call.textContent = 'Call ' + CONFIG.clinicPhone; btns.hidden = false; }
   endCall(true);
 }
 
 /* ---------- CALL CONTROL ---------- */
+/* Sample playback uses captions and browser speech only, never the mic or lead delivery. */
+var sampleActive = false, sampleTimer, sampleGeneration = 0;
+function showTicket(sample) {
+  $('stage').classList.add('open');
+  $('ticket').hidden = $('viewTicket').hidden = $('transcript').hidden = false;
+  $('ticketIntro').textContent = (sample ? 'Sample request' : 'Appointment request') + ' · ' + CONFIG.clinicName;
+  $('sample').hidden = true;
+  $('privacyHint').textContent = sample ? 'Fictional example. Your microphone stays off.' :
+    'Use fictional details. Your browser may send speech to its transcription service.';
+  $('transcript').open = false;
+  typed.value = '';
+  elLog.textContent = '';
+  elSub.textContent = '';
+  elSub.lang = S.lang;
+  resetTicket();
+  resizeOrb();
+  if (window.scrollY > 100) $('stage').scrollIntoView({block:'start'});
+}
+function stopSample(complete) {
+  sampleActive = false;
+  sampleGeneration++;
+  clearTimeout(sampleTimer);
+  if (synth) synth.cancel();
+  $('sampleLabel').textContent = 'Replay sample';
+  $('stopSample').hidden = true;
+  $('sample').hidden = figStart.hidden = false;
+  langSeg.querySelectorAll('button').forEach(function(b){ b.disabled = false; });
+  $('timer').textContent = 'Ready';
+  $('live').className = 'live';
+  setPill(complete ? 'Sample ready' : 'Sample stopped','demo');
+  setStatus(complete ? 'Sample complete' : 'Sample stopped');
+  $('tMsg').hidden = !complete;
+  $('tMsg').textContent = 'Reception can now confirm the requested time with the patient. No booking was made.';
+  $('privacyHint').textContent = 'Start your own demo call with fictional details, or replay the example.';
+  $('sample').focus({preventScroll:true});
+}
+function playSample() {
+  if (sampleActive || S.active) return;
+  sampleActive = true;
+  var generation = ++sampleGeneration;
+  showTicket(true);
+  setPill('Sample','demo');
+  figStart.hidden = true;
+  $('stopSample').hidden = false;
+  $('stopSample').focus({preventScroll:true});
+  langSeg.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+  $('timer').textContent = 'Sample';
+  $('live').className = 'live on';
+  var slot = {day:'tomorrow',h:Math.min(CONFIG.openHour+1,CONFIG.closeHour-1),min:0};
+  var when = slotText(slot,S.lang);
+  var lines = {
+    en: ['I’d like a dental check-up.', 'I’m Riya Patil. You can call me back on this number.', 'Could I come in ' + when + '?', 'I’ve noted your request, Riya. Reception will call to confirm.'],
+    hi: ['मुझे दाँतों की जाँच करवानी है।','मैं रिया पाटिल हूँ। आप इसी नंबर पर कॉल कर सकते हैं।','क्या मैं ' + when + ' पर आ सकती हूँ?', 'रिया, मैंने आपकी विनती दर्ज कर ली है। समय की पुष्टि के लिए रिसेप्शन से कॉल आएगा।'],
+    mr: ['मला दातांची तपासणी करायची आहे.', 'मी रिया पाटील. मला याच नंबरवर फोन करा.', 'मी ' + when + ' ला येऊ शकते का?', 'रिया, मी तुमची विनंती नोंदवली आहे. वेळ निश्चित करण्यासाठी रिसेप्शनवरून फोन येईल.']
+  }[S.lang];
+  var turns = [T().greet(CONFIG.clinicName),lines[0],T().askName,lines[1],T().askSlot,lines[2],lines[3]];
+  function turn(i) {
+    if (generation !== sampleGeneration) return;
+    if (i === turns.length) { stopSample(true); return; }
+    var patient = i%2 === 1, line = turns[i];
+    caption(patient ? 'patient' : 'agent', line);
+    if (i === 1) setField('tReason',T().reasons[3]);
+    if (i === 3) { setField('tName','Riya Patil'); setField('tPhone','+91 ••••• ••482'); }
+    if (i === 5) setField('tSlot',slotText(slot,'en'));
+    setStatus(patient ? 'Patient speaking' : 'speaking');
+    if (patient) orbMode = 'listening';
+    var delay = Math.min(5800,Math.max(2200,line.length*55));
+    function advance(ms) {
+      if (generation !== sampleGeneration) return;
+      clearTimeout(sampleTimer);
+      sampleTimer = setTimeout(function(){turn(i+1);},ms);
+    }
+    if (!synth || !soundOn.checked) { advance(delay); return; }
+    var u = new SpeechSynthesisUtterance(line), voice = voiceFor(S.lang);
+    if (voice && patient) {
+      voice = voices.find(function(v){return v !== voice && v.lang === voice.lang;}) || voice;
+    }
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : T().code;
+    u.pitch = patient ? .9 : 1.06;
+    var settled = false;
+    function next(ms) {
+      if (settled || generation !== sampleGeneration) return;
+      settled = true; advance(ms);
+    }
+    u.onend = function(){ next(350); };
+    u.onerror = function(){ next(delay); };
+    sampleTimer = setTimeout(function(){next(200); synth.cancel();},delay*2+4000);
+    try { synth.speak(u); } catch (err) { next(delay); }
+  }
+  turn(0);
+}
+$('sample').addEventListener('click',playSample);
+$('stopSample').addEventListener('click',function(){stopSample(false);});
+$('customise').addEventListener('click',function(){ $('pers').open=true; });
+soundOn.addEventListener('change',function(){
+  $('soundLabel').textContent = soundOn.checked ? 'Sound on' : 'Sound off';
+  if (!soundOn.checked && synth) synth.cancel();
+});
+
 function startCall() {
+  if (sampleActive || S.active) return;
+  showTicket(false);
   S.active = true; S.data = {}; S.misses = 0; S.micBlocked = false; S.sent = null;
-  elLog.textContent = ''; resetTicket(); setStep('reason');
+  setStep('reason');
   figStart.hidden = true; figEnd.hidden = false; figMic.hidden = !SR; sayRow.hidden = false;
   Array.prototype.forEach.call(langSeg.querySelectorAll('button'), function (b) { b.disabled = true; });
   S.t0 = Date.now(); $('live').className = 'live on'; $('timer').textContent = '00:00';
   clearInterval(S.tick);
   S.tick = setInterval(function () { $('timer').textContent = fmtClock(Math.floor((Date.now() - S.t0) / 1000)); }, 1000);
-  if (synth && soundOn.checked && !voiceFor(S.lang)) caption('agent', 'No ' + T().name + ' voice was found on this device, so only captions are shown. Chrome on Android usually has one.');
+  btnEnd.focus({preventScroll:true});
   say(T().greet(CONFIG.clinicName));
 }
 function endCall(finished) {
   S.active = false; S.token++; stopListening(); if (synth) synth.cancel();
   clearInterval(S.tick); $('live').className = 'live'; $('timer').textContent = 'Call ended';
   clearChips();
+  $('sample').hidden = false;
   figStart.hidden = false; figEnd.hidden = true; figMic.hidden = true; sayRow.hidden = true;
   $('capStart').textContent = 'Call again';
+  btnStart.focus({preventScroll:true});
   Array.prototype.forEach.call(langSeg.querySelectorAll('button'), function (b) { b.disabled = false; });
   setStatus('ended');
+  $('privacyHint').textContent = 'Demo ended. No appointment was booked.';
   if (finished !== true) { setPill('Call ended', ''); }
 }
 
@@ -783,7 +1110,7 @@ function fillPersonaliseFields() {
 }
 function applyPersonalise() {
   var msg = $('pMsg'), v;
-  if (S.active) { msg.textContent = 'End the call first, then apply.'; return false; }
+  if (S.active || sampleActive) { msg.textContent = 'End the call or sample first, then apply.'; return false; }
   if ((v = $('pName').value.trim())) CONFIG.clinicName = v.slice(0, 40);
   if ($('pWa').value.trim() && !setWhatsApp($('pWa').value)) { msg.textContent = 'Enter a 10 digit mobile number.'; return false; }
   CONFIG.consultFee = $('pFee').value.trim().slice(0, 20);
@@ -792,10 +1119,18 @@ function applyPersonalise() {
   if (o >= 5 && o <= 22) CONFIG.openHour = o;
   if (c >= 6 && c <= 23) CONFIG.closeHour = c;
   if (CONFIG.closeHour <= CONFIG.openHour) { CONFIG.openHour = 10; CONFIG.closeHour = 20; msg.textContent = 'Closing time must be after opening. Reset to 10 AM to 8 PM.'; fillPersonaliseFields(); applyBranding(); return false; }
-  applyBranding(); msg.textContent = 'Done. Press the green button to hear Aditi as ' + CONFIG.clinicName + '.';
+  $('stage').classList.remove('open');
+  $('ticket').hidden = $('viewTicket').hidden = $('transcript').hidden = true;
+  elSub.textContent = elLog.textContent = '';
+  $('timer').textContent = 'Ready';
+  $('capStart').textContent = 'Start a call';
+  $('sampleLabel').textContent = 'Play sample';
+  $('privacyHint').textContent = 'Use fictional details. This demo won’t book an appointment.';
+  resizeOrb();
+  applyBranding(); msg.textContent = 'Done. Start a call to hear Aditi at ' + CONFIG.clinicName + '.';
   return true;
 }
-$('pApply').addEventListener('click', function () { if (applyPersonalise()) { window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('pApply').addEventListener('click', function () { if (applyPersonalise()) { window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' }); } });
 $('pCopy').addEventListener('click', function () {
   if (!applyPersonalise()) return;
   var q = new URLSearchParams();
@@ -828,8 +1163,7 @@ function roiUpdate() {
 
 /* ---------- INIT ---------- */
 applyBranding(); fillPersonaliseFields(); roiUpdate();
-if (new URLSearchParams(window.location.search).get('clinic')) { /* shared link: keep the panel closed, branding already applied */ }
-if (!SR) { elStatus.textContent = 'This browser has no speech recognition. You can still use the buttons and typing, or open the page in Chrome.'; }
+
 })();
 </script>
 </body>
