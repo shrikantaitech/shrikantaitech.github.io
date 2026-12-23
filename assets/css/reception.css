@@ -1,0 +1,156 @@
+/* Homepage only. The assistant shortcuts sit with the closing contact links. */
+.nav, .nav.scrolled {background:#071223f7; border-bottom-color:#ffffff17}
+.nav .menu .btn {box-shadow:none}
+.reception {
+  background:radial-gradient(ellipse at 76% 48%,#112951 0%,transparent 48%),
+    linear-gradient(115deg,#071223 38%,#09142d);
+  padding:clamp(3rem,5vw,5rem) 0;
+}
+.reception .hero-grid {grid-template-columns:1fr 1fr;gap:5%}
+.reception .pitch, #workflow {min-width:0}
+.reception .label {font:650 .75rem/1.5 var(--sans);letter-spacing:.14em}
+.reception h1 {
+  font-size:clamp(3rem,6.4vw,5.35rem);
+  line-height:1.04;letter-spacing:-.068em;font-weight:700;
+}
+.reception h1 span {background-image:linear-gradient(105deg,#78f6db 12%,#81cbff 65%,#b6a0ff)}
+.reception p.lead {max-width:42ch;line-height:1.6;color:#c1cde0}
+.reception .btn {display:inline-flex;align-items:center;justify-content:center;gap:.65rem;padding:.82rem 1.15rem}
+.reception .btn svg {flex:none}
+.estimate-link {display:inline-block;color:#c1d1e9;margin-top:1.4rem;font-size:.94rem;text-underline-offset:5px}
+.estimate-link span {margin-left:.35rem;color:var(--mint)}
+.estimate-link:hover {color:white}
+.reception :focus-visible {outline:3px solid #fecd76;outline-offset:3px}
+#workflow {
+  position:relative;isolation:isolate;
+  width:100%;max-width:530px;justify-self:center;font-size:1rem;
+}
+#workflow [hidden] {display:none}
+#workflow p {margin:0}
+#workflow button, #workflow select {
+  font:600 .88rem/1.35 var(--sans);cursor:pointer;color:#c7d5eb;
+  background:none;border:0;border-radius:9px;padding:.65rem .9rem;
+}
+#workflow button:hover {color:white;background:#ffffff16}
+.demo-head,.demo-options,.demo-options div,.incoming label,.incoming div,.reply b,.handoff,#replay {
+  display:flex;align-items:center;gap:.55rem;
+}
+.demo-head,.demo-options {justify-content:space-between}
+.demo-head {min-height:38px;margin-bottom:.55rem}
+.demo-head>span,.eyebrow {
+  font-size:.76rem;line-height:1.5;text-transform:uppercase;
+  font-weight:700;letter-spacing:.14em;color:#a5bbd9;
+}
+#workflow #replay {padding:.5rem;gap:.4rem;font-weight:500}
+.demo-options {margin-bottom:1.2rem}
+.demo-options div {gap:2px;padding:4px;background:#02091973;border:1px solid #ffffff20;border-radius:13px}
+#workflow [aria-pressed="true"] {color:#081931;background:#d2f9f0}
+#workflow select {width:auto;color:#f3f8ff;color-scheme:dark;background:#10213c;border:1px solid #ffffff36}
+.incoming,.reply,.handoff {
+  position:relative;z-index:1;border:1px solid #aaccff38;border-radius:19px;
+  background:linear-gradient(115deg,#1a3051,#132744);
+  box-shadow:0 12px 32px #020a1d33;
+  padding:1rem 1.25rem;line-height:1.48;
+}
+.incoming {display:block;width:94%;border-bottom-left-radius:5px}
+.incoming label,.reply b,.handoff b {color:#8bffda;font-size:.82rem;font-weight:650}
+.incoming time {margin-left:auto;font-weight:450;font-size:.78rem;color:#acbdd6}
+.incoming div {margin-top:.35rem}
+#enquiry {
+  padding:.35rem 0;min-width:0;flex:1;border:0;border-bottom:1px dashed #98b0cc66;
+  color:white;background:none;font-size:1rem;text-overflow:ellipsis;opacity:1;
+}
+#workflow #run-demo {display:grid;place-items:center;padding:0;width:40px;height:40px;background:var(--mint);color:#061932;border-radius:50%}
+#workflow #run-demo:hover {background:white}
+#workflow #run-demo[hidden] {display:none}
+.signal {position:relative;height:clamp(105px,9vw,128px);pointer-events:none}
+.signal canvas {position:absolute;left:-13%;width:126%;height:100%;top:0}
+.pulse {
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:53px;aspect-ratio:1;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle at 33% 25%,#defeff,#62e0ed 23%,#4b69ed 63%,#312b88);
+  box-shadow:0 0 46px #5aeeff91;
+}
+.reply {margin-left:auto;width:90%;border-color:#9398ff57;border-bottom-right-radius:5px;background:linear-gradient(115deg,#253e74,#2b3468)}
+.reply b {color:#c2deff;margin-bottom:.38rem}
+.reply p {min-height:2.96em}
+.handoff {gap:.9rem;background:#082635d9;border-color:#78f6db42;margin-top:1.45rem;padding:.85rem 1.25rem}
+.handoff::before {content:"";height:1.45rem;width:1px;position:absolute;bottom:100%;left:50%;background:#86f6e28c}
+.done {display:grid;place-items:center;background:var(--mint);color:#08352e;border-radius:50%;width:32px;height:32px;flex:none}
+.handoff p {font-size:.95rem}
+#workflow #demo-note {color:#b7c6dd;font-size:.8rem;line-height:1.55;margin:1rem 0 0;text-align:center}
+.playing .incoming {animation:arrive .42s ease-out}
+.playing .reply {animation:arrive .47s 1.05s both}
+.playing .handoff {animation:arrive .47s 2s both}
+.playing .done {animation:confirm .4s 2.27s both}
+@keyframes arrive {from {opacity:0;transform:translateY(9px)} to {opacity:1;transform:translateY(0)}}
+@keyframes confirm {from {transform:scale(.5)} 70% {transform:scale(1.15)} to {transform:scale(1)}}
+
+#savings {background:white}
+#savings .wrap {display:grid;grid-template-columns:1.08fr 1fr .83fr;align-items:center;gap:5%}
+#savings p {color:var(--muted);font-size:.98rem;margin-bottom:0}
+#savings .eyebrow,#audit .eyebrow {font-size:.76rem;color:var(--accent-dark);margin-bottom:1rem}
+#savings h2 {font-size:clamp(2rem,3vw,2.65rem)}
+.sliders label {display:flex;justify-content:space-between;align-items:center;gap:.6rem;font-size:.97rem;font-weight:600}
+.sliders output {font-size:1.12rem;color:var(--accent-dark)}
+.sliders input {display:block;accent-color:var(--accent);cursor:pointer;margin:.25rem 0 0;height:36px;padding:0}
+.sliders input+label {margin-top:1.2rem}
+.estimate {border-left:1px solid var(--line);padding-left:clamp(1.25rem,3vw,3rem)}
+.estimate output {display:block;font-size:clamp(2rem,3vw,2.8rem);font-weight:700;line-height:1.1;letter-spacing:-.05em;color:var(--accent-dark)}
+.estimate b {font-size:1.05rem;font-weight:600}
+#savings .estimate p {margin-top:.7rem;font-size:.88rem}
+#audit-example {font-size:1.2rem}
+.fab:not(.hide) {position:static;flex-direction:row;justify-content:center;gap:1.2rem;padding-bottom:3rem}
+.fab-btn::after {right:50%;top:auto;bottom:115%;transform:translateX(50%)}
+@media (max-width:980px) {
+  #workflow button,#workflow select {padding:.65rem}
+  .reception .btn-row {gap:.65rem}
+  .reception .btn {padding:.8rem .95rem;font-size:.92rem}
+}
+@media (max-width:860px) {
+  .reception {padding:2.5rem 0}
+  .reception .hero-grid {grid-template-columns:1fr;gap:2.5rem}
+  .reception .pitch {max-width:530px;justify-self:center;width:100%}
+  .reception h1 {font-size:clamp(2.65rem,12.7vw,4.9rem)}
+  .reception .label {margin-bottom:1rem;font-size:.7rem}
+  .reception p.lead {margin:1rem 0 0;font-size:1.03rem}
+  .reception .btn-row {margin-top:1.4rem}
+  .reception .btn-row .btn {flex:0 1 auto}
+  .estimate-link {margin-top:1rem}
+  #savings .wrap {grid-template-columns:1fr 1fr;gap:2rem}
+  #savings .wrap>div:first-child {grid-column:1/-1}
+}
+@media (max-width:560px) {
+  #savings .wrap {grid-template-columns:1fr;gap:1.35rem}
+  .estimate {padding:1.25rem 0 0;border-left:0;border-top:1px solid var(--line)}
+  .reception .btn {gap:.4rem;padding:.75rem .8rem;font-size:.86rem}
+  .reception .btn svg {width:17px}
+  .demo-options {gap:.35rem;flex-wrap:wrap}
+  #workflow button,#workflow select {padding:.7rem .5rem;font-size:.82rem}
+  .incoming,.reply,.handoff {padding:.85rem .95rem}
+  .incoming {width:100%}
+  .reply {width:95%}
+  .signal {height:86px}
+  .signal canvas {left:-6%;width:112%}
+  #workflow #demo-note {font-size:.78rem}
+}
+@media (max-width:370px) {
+  .reception .btn {padding:.7rem;font-size:.82rem}
+  .reception .btn-row {gap:.5rem}
+  .reception .btn svg {display:none}
+}
+
+.playback {display:flex;align-items:center}
+#workflow #motion {padding:.7rem}
+#motion[data-paused="true"] svg {display:none}
+#motion[data-paused="true"]::before {content:"";display:block;margin:0 2px;border:8px solid transparent;border-left:12px solid currentColor;border-right:0}
+@media (prefers-reduced-motion:reduce) {
+  #motion {display:none}
+}
+@media (hover:hover) {
+  .caps>div {transition:transform .25s,border-color .25s,box-shadow .25s}
+  .caps>div:hover {transform:translateY(-4px);border-color:#9bb3e0;box-shadow:0 12px 26px #1427590d}
+}
+@media (prefers-reduced-motion:reduce) {
+  .caps>div:hover {transform:none}
+}
