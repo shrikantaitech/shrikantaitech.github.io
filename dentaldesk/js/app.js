@@ -33,7 +33,7 @@ import { renderAnalyticsView } from './analytics.js';
 import { renderSettingsView } from './settings.js';
 import { registerGlobalShortcuts, toggleShortcutsHelpModal } from './shortcuts.js';
 
-const NAV_ITEMS = [
+let NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', subtitle: 'Clinic operations overview', icon: 'dashboard' },
   { id: 'patients', label: 'Patients', subtitle: 'Directory & clinical profiles', icon: 'patients' },
   { id: 'appointments', label: 'Appointments', subtitle: 'Schedule & chair calendar', icon: 'appointments' },
@@ -223,8 +223,8 @@ function updateTopbarAndNotice() {
 
   const hasDemoPatients = state.patients.some((p) => p.isDemo);
   if (noticeBar) {
-    noticeBar.hidden = !hasDemoPatients;
-    noticeBar.title = 'Sample patients are included. Manage local data and backups in Settings.';
+    noticeBar.hidden = document.body.dataset.role !== 'demo' && !hasDemoPatients;
+    noticeBar.title = 'Sample records included. Never enter real patient details in the demo.';
     noticeBar.onclick = () => navigateTo('settings');
   }
 }
@@ -361,7 +361,7 @@ function setupMobileFab() {
       closeMobileFabMenu();
       if (act === 'patient') openPatientFormModal(null, refreshAll);
       else if (act === 'appointment') openAppointmentFormModal({}, refreshAll);
-      else if (act === 'invoice') openInvoiceFormModal({}, refreshAll);
+      else if (act === 'invoice' && document.body.dataset.role !== 'dentist') openInvoiceFormModal({}, refreshAll);
       else if (act === 'followup') openFollowupFormModal(null, refreshAll);
     });
   });
@@ -584,18 +584,11 @@ function setupStaticIconsAndEvents() {
   });
 }
 
-function registerOfflineWorker() {
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {
-        // Ignore registration errors in restricted previews
-      });
-    });
+export function bootstrap(data, onChange, role) {
+  initStorage(data, onChange, role);
+  if (role === 'dentist') {
+    NAV_ITEMS = NAV_ITEMS.filter(item => !['settings', 'analytics', 'billing'].includes(item.id));
   }
-}
-
-function bootstrap() {
-  initStorage();
   currentRoute = getRouteFromHash();
   applyTheme(getSettings().theme || 'light');
   setupStaticIconsAndEvents();
@@ -606,7 +599,4 @@ function bootstrap() {
   });
 
   refreshAll();
-  registerOfflineWorker();
 }
-
-bootstrap();

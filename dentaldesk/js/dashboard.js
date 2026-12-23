@@ -28,7 +28,6 @@ import { openAppointmentFormModal, setAppointmentsFilterPatch } from './appointm
 import { openInvoiceFormModal } from './billing.js';
 import { setRecallQueueTab } from './recall-queue.js';
 import { openFollowupFormModal, setFollowupsTab } from './followups.js';
-import { mountAditiInbox } from './aditi-inbox.js';
 
 const TIME_RANGES = [
   { key: 'all', label: 'All Time' },
@@ -390,7 +389,6 @@ export function renderDashboardView(container, navigate) {
   container.innerHTML = `
     ${clinicDay({ today, focusDate, patients: allPatients, followups: allFollowups,
       appointments: allAppointments, visits: dayAppointments, invoices: allInvoices, queue: dashState.queue })}
-    <div id="ddInbox"></div>
     <div class="toolbar dd-reports">
       <div>
         <h2>Clinic performance</h2>
@@ -535,7 +533,6 @@ export function renderDashboardView(container, navigate) {
 
   const rerender = () => renderDashboardView(container, navigate);
   bindClinicDay(container, dashState, rerender);
-  mountAditiInbox(container.querySelector('#ddInbox'));
 
   container.querySelectorAll('[data-dash-range]').forEach((btn) => {
     btn.addEventListener('click', () => {

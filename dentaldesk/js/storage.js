@@ -11,9 +11,6 @@ import {
 } from './utils.js';
 import { calculateNextRecallDate, evaluatePatientRecall, RECALL_STATUS } from './recall-engine.js';
 
-const STORAGE_KEY = 'shrikantai_dentaldesk_v2';
-const LEGACY_STORAGE_KEY = 'shrikantai_recall_radar_v1';
-const PATIENT_DRAFT_KEY = 'shrikantai_recall_radar_patient_draft_v1';
 const SCHEMA_VERSION = 2;
 
 export const TREATMENT_TYPES = [
@@ -687,12 +684,13 @@ function syncFormattingPrefs() {
   }
 }
 
-function persist() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Handle storage quota gracefully
-  }
+let commit;
+let access;
+function requireManagement() {
+  if (!['owner','demo'].includes(access)) throw Error('Owner access required.');
+}
+function persist(options) {
+  commit?.(state, options);
 }
 
 export function subscribe(listener) {
@@ -700,9 +698,9 @@ export function subscribe(listener) {
   return () => listeners.delete(listener);
 }
 
-function notify() {
+function notify(options) {
   syncFormattingPrefs();
-  persist();
+  persist(options);
   for (const fn of listeners) {
     try {
       fn(state);
@@ -712,7 +710,7 @@ function notify() {
   }
 }
 
-function migrateLegacyOrParsed(parsed) {
+export function migrateLegacyOrParsed(parsed) {
   const base = buildEmptyDataset();
   const mergedSettings = {
     ...getDefaultSettings(),
@@ -764,38 +762,15 @@ function migrateLegacyOrParsed(parsed) {
   };
 }
 
-export function initStorage() {
-  try {
-    const rawV2 = localStorage.getItem(STORAGE_KEY);
-    if (rawV2) {
-      const parsed = JSON.parse(rawV2);
-      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.patients)) {
-        state = migrateLegacyOrParsed(parsed);
-        syncFormattingPrefs();
-        return state;
-      }
-    }
-    const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (rawV1) {
-      const parsedV1 = JSON.parse(rawV1);
-      if (parsedV1 && typeof parsedV1 === 'object' && Array.isArray(parsedV1.patients)) {
-        state = migrateLegacyOrParsed(parsedV1);
-        syncFormattingPrefs();
-        persist();
-        return state;
-      }
-    }
-  } catch {
-    // Corrupted JSON fallback
-  }
-  state = buildDemoDataset();
+export function initStorage(data, onChange, role) {
+  state = data;
+  commit = onChange;
+  access = role;
   syncFormattingPrefs();
-  persist();
-  return state;
 }
 
 export function getState() {
-  if (!state) return initStorage();
+  if (!state) throw Error('Workspace locked.');
   return state;
 }
 
@@ -826,6 +801,7 @@ export function allocatePatientId() {
 }
 
 export function allocateInvoiceNumber() {
+  requireManagement();
   const s = getState();
   let seq = Number(s.nextInvoiceSeq) || 1001;
   const existing = new Set((s.invoices || []).map((i) => i.invoiceNumber));
@@ -1174,6 +1150,7 @@ export function importPatientsBulk(validRows) {
 }
 
 export function deletePatient(id) {
+  requireManagement();
   const s = getState();
   const before = s.patients.length;
   s.patients = s.patients.filter((p) => p.id !== id);
@@ -1302,13 +1279,12 @@ export function addPatientRecallNote(patientId, note, channel = 'Staff Note', ou
    Appointments CRUD + Dentist Time-Slot Conflict Prevention
    ========================================================================== */
 
-export function checkAppointmentConflict({ dentistName, date, time, durationMins = 30 }, ignoreId = null) {
+export function checkAppointmentConflict({ dentistName, date, time, durationMins = 30 }, ignoreId = null, list = getAppointments()) {
   if (!dentistName || !date || !time) return null;
   const start = timeToMinutes(time);
   if (start < 0) return null;
   const end = start + Math.max(10, Number(durationMins) || 30);
 
-  const list = getAppointments();
   for (const apt of list) {
     if (ignoreId && apt.id === ignoreId) continue;
     if (apt.status === 'Cancelled' || apt.status === 'No-show') continue;
@@ -1593,6 +1569,7 @@ export function computeInvoiceTotals(items = [], discount = 0, taxRate = 0, paid
 }
 
 export function saveInvoice(data, editingId = null) {
+  requireManagement();
   const s = getState();
   if (!data.patientId) return { ok: false, error: 'Please select a patient.' };
   const cleanItems = (data.items || [])
@@ -1654,6 +1631,7 @@ export function saveInvoice(data, editingId = null) {
 }
 
 export function recordInvoicePayment(invoiceId, { amount, method = 'UPI', date = todayISO() }) {
+  requireManagement();
   const s = getState();
   const inv = (s.invoices || []).find((i) => i.id === invoiceId);
   if (!inv) return { ok: false, error: 'Invoice not found.' };
@@ -1673,6 +1651,7 @@ export function recordInvoicePayment(invoiceId, { amount, method = 'UPI', date =
 }
 
 export function deleteInvoice(id) {
+  requireManagement();
   const s = getState();
   s.invoices = (s.invoices || []).filter((i) => i.id !== id);
   notify();
@@ -1877,6 +1856,7 @@ export function deleteCampaign(id) {
    ========================================================================== */
 
 export function updateSettings(patch) {
+  if (Object.keys(patch).some(key => !['theme','avgRecallTreatmentValue'].includes(key))) requireManagement();
   const s = getState();
   s.settings = {
     ...s.settings,
@@ -1887,6 +1867,7 @@ export function updateSettings(patch) {
 }
 
 export function saveTemplate(tpl) {
+  requireManagement();
   const s = getState();
   const templates = s.settings.templates || [];
   const idx = templates.findIndex((t) => t.id === tpl.id);
@@ -1900,6 +1881,7 @@ export function saveTemplate(tpl) {
 }
 
 export function resetDemoData() {
+  if (access !== 'demo') throw Error('Sample mode only.');
   const prevTheme = getState().settings?.theme || 'light';
   state = buildDemoDataset();
   state.settings.theme = prevTheme;
@@ -1909,61 +1891,26 @@ export function resetDemoData() {
 }
 
 export function clearAllData() {
-  const prevTheme = getState().settings?.theme || 'light';
+  requireManagement();
+  const previous = getState().settings;
   state = buildEmptyDataset();
-  state.settings.theme = prevTheme;
+  if (access === 'owner') state.settings = previous;
+  state.settings.theme = previous.theme || 'light';
   clearAddPatientDraft();
-  notify();
+  notify({clearArchive:true});
   return state;
 }
 
-export function getAddPatientDraft() {
-  try {
-    const raw = localStorage.getItem(PATIENT_DRAFT_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || !parsed.data) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
+// Unsaved forms stay in memory and are discarded on lock.
+let draft = null;
+export function getAddPatientDraft() { return draft; }
 export function saveAddPatientDraft(data) {
-  try {
-    if (!data || typeof data !== 'object') return;
-    const cleaned = { ...data };
-    delete cleaned.id;
-    localStorage.setItem(
-      PATIENT_DRAFT_KEY,
-      JSON.stringify({
-        savedAt: new Date().toISOString(),
-        data: cleaned
-      })
-    );
-  } catch {
-    // Ignore storage quota errors
-  }
+  draft = { savedAt:new Date().toISOString(), data:{...data} };
 }
-
-export function clearAddPatientDraft() {
-  try {
-    localStorage.removeItem(PATIENT_DRAFT_KEY);
-  } catch {
-    // Ignore
-  }
-}
-
-export function exportFullBackup() {
-  return {
-    app: 'ShrikantAI DentalDesk',
-    schemaVersion: SCHEMA_VERSION,
-    exportedAt: new Date().toISOString(),
-    data: getState()
-  };
-}
+export function clearAddPatientDraft() { draft = null; }
 
 export function restoreFromBackup(rawObj) {
+  requireManagement();
   if (!rawObj || typeof rawObj !== 'object') {
     return { ok: false, error: 'Backup file must be a valid JSON object.' };
   }

@@ -346,7 +346,7 @@ export function openPatientFormModal(editingId = null, onSaved = null) {
       const payload = Object.fromEntries(new FormData(form).entries());
       if (isDirty || hasDraftContent(payload)) {
         saveAddPatientDraft(payload);
-        showToast('Patient draft saved locally. Reopen Add Patient to resume.', 'info');
+        showToast('Draft kept until you lock or reload this page.', 'info');
       } else {
         clearAddPatientDraft();
       }
@@ -1628,7 +1628,7 @@ export function renderPatientsView(container) {
     btn.addEventListener('click', () => openPatientFormModal(btn.dataset.editPatient, rerender));
   });
 
-  container.querySelectorAll('[data-del-patient]').forEach((btn) => {
+  if (document.body.dataset.role !== 'dentist') container.querySelectorAll('[data-del-patient]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const p = getPatientById(btn.dataset.delPatient);
       if (!p) return;

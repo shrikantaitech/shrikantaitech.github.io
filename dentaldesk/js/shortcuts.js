@@ -85,7 +85,7 @@ export function toggleShortcutsHelpModal(navigateTo) {
     bodyHtml: `
       <div id="shortcutsGuideRoot" class="shortcuts-guide">
         <p class="shortcuts-intro">
-          Navigate across all 10 DentalDesk modules and trigger quick actions without leaving the keyboard.
+          Navigate your DentalDesk modules and trigger quick actions without leaving the keyboard.
         </p>
         <div class="shortcuts-grid">
           ${SHORTCUT_GROUPS.map(
@@ -94,6 +94,7 @@ export function toggleShortcutsHelpModal(navigateTo) {
               <h3 class="shortcuts-group-title">${escapeHtml(group.title)}</h3>
               <div class="shortcuts-list">
                 ${group.items
+                  .filter(item => document.body.dataset.role !== 'dentist' || !['billing','analytics','settings'].includes(item.route))
                   .map(
                     (item) => `
                   <div class="shortcut-row ${item.route ? 'shortcut-row-interactive' : ''}" ${item.route ? `data-shortcut-jump="${escapeHtml(item.route)}"` : ''}>

@@ -2,7 +2,6 @@ import { iconSvg } from './icons.js';
 import { RECALL_INTERVAL_OPTIONS } from './recall-engine.js';
 import {
   clearAllData,
-  exportFullBackup,
   getSettings,
   resetDemoData,
   restoreFromBackup,
@@ -11,7 +10,6 @@ import {
 } from './storage.js';
 import {
   closeModal,
-  downloadJSON,
   escapeHtml,
   generateUID,
   isSafeRasterDataUrl,
@@ -19,7 +17,6 @@ import {
   openModal,
   setFormattingPreferences,
   showToast,
-  todayISO
 } from './utils.js';
 import { exportPatientsCSV } from './patients.js';
 import { exportAppointmentsCSV } from './appointments.js';
@@ -166,7 +163,7 @@ export function renderSettingsView(container, appHooks) {
       <div>
         <div style="font-weight:700; font-size:14px; color:var(--text-primary);">Local Browser Storage & Privacy Notice</div>
         <p style="font-size:13px; color:var(--text-secondary); margin-top:3px;">
-          Your Recall Radar and DentalDesk records are stored unencrypted in this browser's localStorage. Data is not automatically synchronized between devices or backed up to a remote server. Export JSON backups regularly and avoid storing sensitive records on shared computers.
+          ${document.body.dataset.role === 'demo' ? 'Sample workspace. Changes disappear when you leave. Use fictional records only.' : 'Records are encrypted in this browser profile. Save a vault backup before clearing site data. CSV files, printouts and messages leave the vault without its protection.'}
         </p>
       </div>
     </div>
@@ -333,7 +330,7 @@ export function renderSettingsView(container, appHooks) {
         <div class="card-header">
           <div>
             <h3 class="card-title">Data Backup, Export & Reset</h3>
-            <p class="card-subtitle">Export spreadsheets, save full JSON backups, or reset sample records</p>
+            <p class="card-subtitle">CSV exports are readable by anyone who has the file.</p>
           </div>
         </div>
 
@@ -346,16 +343,16 @@ export function renderSettingsView(container, appHooks) {
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:10px; padding-top:12px; border-top:1px solid var(--border-hairline);">
-            <button type="button" class="btn btn-primary" id="setBackupJsonBtn">${iconSvg('download', 15)}<span>Backup All Data (JSON)</span></button>
+            <button type="button" class="btn btn-primary" id="setBackupJsonBtn" ${document.body.dataset.role === 'demo' ? 'hidden' : ''}>${iconSvg('download', 15)}<span>Access &amp; encrypted backup</span></button>
             <label class="btn btn-secondary" style="cursor:pointer;">
-              ${iconSvg('upload', 15)}<span>Restore from JSON</span>
+              ${iconSvg('upload', 15)}<span>Import older plain JSON</span>
               <input type="file" id="setRestoreJsonInput" accept="application/json,.json" hidden />
             </label>
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:10px; padding-top:12px; border-top:1px solid var(--border-hairline);">
-            <button type="button" class="btn btn-secondary" id="setResetDemoBtn">${iconSvg('refresh', 15)}<span>Reset Demo Data (34 Patients)</span></button>
-            <button type="button" class="btn btn-danger" id="setClearAllBtn">${iconSvg('trash', 15)}<span>Clear All Data</span></button>
+            <button type="button" class="btn btn-secondary" id="setResetDemoBtn" ${document.body.dataset.role !== 'demo' ? 'hidden' : ''}>${iconSvg('refresh', 15)}<span>Reset Demo Data (34 Patients)</span></button>
+            <button type="button" class="btn btn-danger" id="setClearAllBtn">${iconSvg('trash', 15)}<span>Clear clinic records</span></button>
           </div>
         </div>
       </div>
@@ -471,9 +468,9 @@ export function renderSettingsView(container, appHooks) {
   container.querySelector('#setExportFollowupsCsv')?.addEventListener('click', exportFollowupsCSV);
 
   container.querySelector('#setBackupJsonBtn')?.addEventListener('click', () => {
-    downloadJSON(`shrikantai-dentaldesk-backup-${todayISO()}.json`, exportFullBackup());
-    showToast('Full JSON backup downloaded.', 'success');
+    document.querySelector('#accountButton').click();
   });
+  if (document.body.dataset.role === 'demo') container.querySelector('#setRestoreJsonInput').closest('label').hidden = true;
 
   container.querySelector('#setRestoreJsonInput')?.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
@@ -489,7 +486,7 @@ export function renderSettingsView(container, appHooks) {
         const parsed = JSON.parse(String(reader.result));
         const previewCount = parsed?.data?.patients?.length ?? parsed?.patients?.length ?? 0;
         openConfirmDialog({
-          title: 'Restore from JSON Backup',
+          title: 'Import older plain JSON Backup',
           message: `This will replace your current browser data with ${previewCount} patient records from "${file.name}". Continue?`,
           confirmLabel: 'Restore Backup',
           onConfirm: () => {
@@ -527,10 +524,10 @@ export function renderSettingsView(container, appHooks) {
 
   container.querySelector('#setClearAllBtn')?.addEventListener('click', () => {
     openModal({
-      title: 'Clear All Application Data',
+      title: 'Clear clinic records',
       bodyHtml: `
         <p style="font-size:14px; color:var(--text-secondary); margin-bottom:12px;">
-          This permanently removes all patients, appointments, treatments, clinical records, invoices, follow-ups, and campaigns stored in this browser.
+          This permanently removes all patients, appointments, treatments, clinical records, invoices, follow-ups, campaigns and the original import archive from this workspace. Clinic settings, accounts, exports and backups remain.
         </p>
         <div class="form-field">
           <label class="form-label" for="clearConfirmInput">Type <strong>CLEAR</strong> to confirm</label>
@@ -539,7 +536,7 @@ export function renderSettingsView(container, appHooks) {
       `,
       footerHtml: `
         <button type="button" class="btn btn-secondary" id="clrCancelBtn">Cancel</button>
-        <button type="button" class="btn btn-danger" id="clrConfirmBtn" disabled>Clear All Data</button>
+        <button type="button" class="btn btn-danger" id="clrConfirmBtn" disabled>Clear clinic records</button>
       `,
       onMount: (bodyEl, footerEl) => {
         const input = bodyEl.querySelector('#clearConfirmInput');

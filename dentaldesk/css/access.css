@@ -1,0 +1,82 @@
+[hidden]{display:none!important}
+#access {min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 10% 0,#d6f4ed,transparent 57%),#f2f6f8;display:grid;place-items:center;padding:28px}
+.vault-ui {color:#122f39;font:15px/1.52 system-ui,sans-serif;--text-primary:#122f39;--text-secondary:#46626b}
+.vault-ui :is(h1,h2,h3) {font-family:inherit;letter-spacing:-.045em;line-height:1.14}
+.vault-ui h2 {font-size:clamp(25px,2.4vw,33px);margin:7px 0 10px}
+.vault-ui p {color:#4b626d;font-size:14px;margin:6px 0 14px}
+.v-shell {width:min(100%,1050px);border:1px solid #d4e4e4;border-radius:30px;box-shadow:0 24px 70px #0c393810;display:grid;grid-template-columns:1fr 1.07fr;overflow:hidden;background:white}
+.v-story {background:radial-gradient(ellipse at 50% 68%,#c9f3e5,transparent 48%),linear-gradient(140deg,#edfbf7,#d1eeeb);padding:40px 46px;display:flex;flex-direction:column;justify-content:space-between;gap:38px}
+.v-brand,.v-tag,.v-caption,.v-primary,#lockButton,.v-reception header,.v-date,.v-member {display:flex;align-items:center;gap:10px}
+.v-brand {font-size:22px;line-height:1.15;letter-spacing:-.055em;font-weight:760}
+.v-brand small {display:block;font-size:12px;color:#45676d;letter-spacing:0;font-weight:550;margin-top:3px}
+.v-story h1 {font-size:clamp(38px,4.15vw,57px);letter-spacing:-.06em;line-height:1.04;margin:16px 0}
+.v-story p {font-size:16px;color:#365a60;max-width:355px;margin-bottom:0}
+.v-tag,.v-label {font-weight:750;color:#00695f;font-size:12px}
+.v-label {text-transform:uppercase;letter-spacing:.12em}
+.v-art {width:100%;margin:-8px auto}
+.v-caption {justify-content:center;color:#27635c;font-weight:600;font-size:13px}
+.v-entry {align-self:center;padding:40px clamp(34px,4vw,64px)}
+.vault-ui form,.vault-ui label {display:grid;gap:6px;min-width:0;font-size:13px;font-weight:650}
+.vault-ui form {gap:13px;margin-top:22px}
+.vault-ui :is(input:not([type=checkbox]),select) {display:block;min-width:0;width:100%;height:45px;border:1px solid #c7d7dc;border-radius:10px;padding:0 13px;background:#fcfdfd;color:#16303a;font:normal 15px system-ui,sans-serif}
+.vault-ui input[type=file] {padding-top:10px}
+.vault-ui :is(input,select,button,summary):focus-visible {outline:3px solid #63c8b877;outline-offset:2px;border-color:#008578}
+.vault-ui button,#sessionActions button,#deskActions button {cursor:pointer;border:0;font:inherit;font-weight:650;color:#007366;background:none}
+.vault-ui button.v-primary {background:#00796d;color:white;justify-content:center;font-size:15px;min-height:47px;border-radius:11px;margin-top:3px;box-shadow:0 5px 10px #04685a14;transition:background .2s}
+.vault-ui button.v-primary:hover {background:#005d55}
+.vault-ui .v-link {width:100%;font-size:13px;margin-top:14px}
+.v-demo {text-align:center;padding-top:18px;border-top:1px solid #e0e9eb;margin-top:21px}
+.v-demo small {display:block;margin-top:4px;font-size:12px;color:#526972}
+.vault-ui [role=alert]:empty {display:none}
+.vault-ui [role=alert],.vault-ui .v-warning {color:#8e3d1c;background:#fff4df;border-radius:10px;padding:10px;font-size:13px;margin:0}
+.vault-ui label.v-warning {display:block}
+#accountDialog {width:min(94%,470px);margin:auto;padding:28px;border:0;background:white;border-radius:22px;max-height:90dvh;overflow:auto;box-shadow:0 25px 85px #021a2644}
+#accountDialog::backdrop {background:#091f2d88;backdrop-filter:blur(5px)}
+#accountDialog details {border-top:1px solid #dfe9eb;padding:14px 0}
+#accountDialog summary {font-weight:650;color:#00685b;cursor:pointer}
+#accountDialog .v-close {float:right;font-size:25px;line-height:1}
+#accountDialog [role=alert] {position:sticky;bottom:0}
+.v-member {justify-content:space-between;overflow-wrap:anywhere;font-size:14px;padding:6px 0}
+#sessionActions,#deskActions {display:flex;gap:6px;color:#006456;font-size:13px}
+#sessionActions button,#deskActions button {background:#def5ef;color:inherit;border-radius:10px;padding:8px 11px;gap:5px}
+#sessionActions #lockButton,#deskActions #lockButton {background:#103d43;color:white}
+#saveNotice {position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100000;padding:10px 18px;border-radius:10px;color:white;background:#075a54}
+#saveNotice.v-error {background:#a1312c}
+body[data-role=dentist] :is([data-fab-action=invoice],#dashNewInvoiceBtn,[data-dash-jump=billing],[data-dash-jump=analytics],#dashViewAnalyticsBtn,[data-drw-tab=payments],[data-del-patient]) {display:none!important}
+.v-reception {width:min(100%,1100px);align-self:start}
+.v-reception header,.v-date {justify-content:space-between;padding:8px 0 28px;flex-wrap:wrap}
+.v-columns {display:grid;grid-template-columns:1fr 330px;gap:20px}
+.v-columns section {background:white;padding:25px;border-radius:20px;min-width:0;box-shadow:0 8px 30px #00334308}
+.v-visit {display:grid;align-items:center;grid-template-columns:auto 1fr 144px;gap:15px;border-top:1px solid #deeaed;padding:15px 0;overflow-wrap:anywhere}
+.v-visit p {margin:0}
+.v-visit strong {color:#006659}
+.v-columns h3 {margin:0 0 16px}
+@media(min-width:1000px){body[data-role=dentist] .dd-metrics {grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1200px){#shortcutsHelpBtn{display:none}}
+@media(max-width:960px){
+  .v-story {padding:30px}
+  #themeToggleBtn {display:none}
+  .v-columns {grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  #access {padding:14px}
+  .v-shell {grid-template-columns:100%;max-width:500px;border-radius:22px}
+  .v-story {padding:21px 23px;gap:10px;position:relative}
+  .v-story :is(h1,p,.v-tag) {display:none}
+  .v-caption {justify-content:flex-start;font-size:11px;gap:5px}
+  .v-art {position:absolute;right:2px;top:14px;width:35%;max-height:74px}
+  .v-entry {padding:24px}
+  .v-entry form {margin-top:16px;gap:10px}
+  .vault-ui :is(input:not([type=checkbox]),select) {font-size:16px}
+  #sessionActions {font-size:12px;gap:4px}
+  #sessionActions button {padding:8px}
+  #workspaceNoticeBar {display:none!important}
+  .v-visit {grid-template-columns:auto 1fr}
+  .v-visit select {grid-column:1/-1}
+  .v-columns section {padding:18px}
+}
+@media(max-width:420px){.v-art{top:20px;width:30%}.v-caption{font-size:10px}.v-entry{padding:20px}.v-brand{font-size:19px}}
+@media(prefers-reduced-motion:no-preference){
+  .v-art {animation:desk-float 6s ease-in-out infinite}
+  @keyframes desk-float {50%{transform:translateY(-6px)}}
+}

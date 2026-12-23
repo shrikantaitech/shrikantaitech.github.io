@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>DentalDesk – Modern Dental Clinic Management Software | ShrikantAI</title>
     <meta
@@ -58,17 +60,10 @@
       }
     </script>
 
-    <!-- Progressive Google Fonts (graceful local fallback when offline) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-
     <link rel="stylesheet" href="./css/style.css" />
     <link rel="stylesheet" href="./css/responsive.css" />
     <link rel="stylesheet" href="./css/desk.css" />
+    <link rel="stylesheet" href="./css/access.css" />
   </head>
   <body>
     <noscript>
@@ -77,7 +72,10 @@
       </div>
     </noscript>
 
-    <div id="app" class="app-shell" data-theme="light">
+    <main id="access" class="vault-ui" aria-live="polite">Opening DentalDesk…</main>
+    <dialog class="vault-ui" id="accountDialog" aria-label="Account and access"></dialog>
+    <div id="saveNotice" role="status" hidden></div>
+    <div id="app" hidden class="app-shell" data-theme="light">
       <!-- Desktop / Tablet Sidebar Navigation -->
       <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
         <div class="sidebar-brand">
@@ -102,7 +100,7 @@
         <div class="sidebar-footer">
           <div class="clinic-chip" id="sidebarClinicChip">
             <div class="clinic-chip-name" id="sidebarClinicName">ShrikantAI Dental Clinic</div>
-            <div class="clinic-chip-meta" id="sidebarStorageMeta">Saved in this browser</div>
+            <div class="clinic-chip-meta" id="sidebarStorageMeta">Local workspace</div>
           </div>
         </div>
       </aside>
@@ -146,6 +144,7 @@
           </div>
 
           <div class="topbar-actions">
+            <div id="sessionActions"></div>
             <button
               id="shortcutsHelpBtn"
               class="icon-btn shortcuts-help-btn"
@@ -240,6 +239,6 @@
     <!-- Toast Notifications Container -->
     <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-    <script type="module" src="./js/app.js"></script>
+    <script type="module" src="./js/gate.js"></script>
   </body>
 </html>

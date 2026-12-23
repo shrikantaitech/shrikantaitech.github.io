@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shrikantai-dentaldesk-v4';
+const CACHE_NAME = 'shrikantai-dentaldesk-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,11 @@ const CORE_ASSETS = [
   './css/desk.css',
   './assets/icons/desk.svg',
   './assets/clinic.svg',
-  './js/aditi-inbox.js',
+  './css/access.css',
+  './js/gate.js',
+  './js/vault.js',
+  './js/device.js',
+  './js/reception.js',
   './js/clinic-day.js',
   './css/responsive.css',
   './js/app.js',
@@ -60,16 +64,20 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.status === 200) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
-      })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
-  );
+  const asset = CORE_ASSETS.find(path => new URL(path, self.location.href).pathname === url.pathname);
+  if (!asset) return;
+  // A workspace route or query must never become a cache key.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && !url.search && !response.redirected) {
+        const copy = response.clone();
+        event.waitUntil(cache.put(asset, copy).catch(() => {}));
+      }
+      return response;
+    } catch {
+      return await cache.match(asset) || Response.error();
+    }
+  })());
 });
