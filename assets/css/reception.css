@@ -157,3 +157,8 @@
 .sai-page:has(#workflow) main .caps p {color:#435269}
 .sai-page:has(#workflow) main .caps p a {color:#204da0;text-decoration:underline}
 .sai-page:has(#workflow) main .status.avail {color:#185b32}
+
+/* Reserve the final demo geometry before JavaScript enables controls. */
+#workflow .demo-options[hidden], #workflow .playback button[hidden], #workflow #run-demo[hidden] {display:flex;visibility:hidden}
+#workflow #run-demo[hidden] {display:grid;flex:none}
+#workflow #run-demo {flex:none}
