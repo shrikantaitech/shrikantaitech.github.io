@@ -1,6 +1,47 @@
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
+
+  // Optional analytics: allowlisted marketing pages only, no query or fragment.
+  (function () {
+    var pages = ['/', '/index.html', '/services.html', '/products.html', '/about.html', '/dental-clinic-software-pune.html', '/whatsapp-automation-for-clinics-pune.html', '/voice-ai-receptionist-for-clinics.html', '/laundry-ai-automation-pune.html'];
+    if (pages.indexOf(location.pathname) < 0 || location.search || location.hash || document.querySelector('form')) return;
+    var id = 'G-5RV4ZN73DK', key = 'sai_analytics_consent', started = false, choice = '';
+    try { choice = localStorage.getItem(key) || ''; } catch (_) {}
+    function load() {
+      if (started || window.gtag || document.querySelector('script[src*="googletagmanager.com"]')) return;
+      started = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      window.gtag('js', new Date());
+      window.gtag('config',id,{send_page_view:true,page_location:location.origin+location.pathname,page_referrer:'',allow_google_signals:false,allow_ad_personalization_signals:false});
+      var s = document.createElement('script'); s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id='+id;
+      document.head.appendChild(s);
+    }
+    var box = document.createElement('div');
+    box.setAttribute('role','region'); box.setAttribute('aria-label','Analytics preferences');
+    box.style.cssText='position:fixed;bottom:16px;left:16px;max-width:calc(100vw - 32px);z-index:10000;background:#fff;color:#172337;border:1px solid #ccd3dd;border-radius:12px;padding:12px;box-shadow:0 4px 20px #0002;font:14px system-ui';
+    function button(label, fn) {
+      var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='margin:4px;padding:8px;color:#172337;background:#f4f6f8;border:1px solid #ccd3dd;border-radius:6px';b.onclick=fn;box.appendChild(b);
+    }
+    function setChoice(value) {
+      choice=value;try{localStorage.setItem(key,value);}catch(_){}
+      if(value==='allow'){window['ga-disable-'+id]=false;load();}
+      else{window['ga-disable-'+id]=true;if(started){window.gtag('consent','update',{analytics_storage:'denied'});location.reload();return;}}
+      render(false);
+    }
+    function render(expanded) {
+      box.textContent='';
+      if(choice && !expanded){button('Analytics preferences',function(){render(true);});return;}
+      box.appendChild(document.createTextNode('Allow optional website analytics? '));
+      button('Allow',function(){setChoice('allow');});
+      button('Decline',function(){setChoice('decline');});
+    }
+    document.body.appendChild(box);render(false);if(choice==='allow')load();
+  })();
+
   var WA_NUMBER = '917066100748';
   // Campaign tracking: keep UTM tags (or external referrer) for this browser session
   // and add them to WhatsApp enquiries. Nothing is sent to any server by this site.
