@@ -17,7 +17,8 @@
   const footer = document.querySelector('.sai-foot nav[aria-label="Footer Company"]');
   if (!footer || document.querySelector('[aria-label="Analytics preferences"]')) return;
   const pageView = marketing.includes(path) && !document.querySelector('form:not(#demo-form)');
-  let target, frame;
+  const browserOptOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+  let target, frame, enabled = false;
   const pending = [];
   function readChoice() {
     for (const store of ['sessionStorage', 'localStorage']) {
@@ -70,9 +71,19 @@
     };
     context['ga-disable-' + id] = false;
     context.gtag('consent', 'default', {
-      analytics_storage: 'granted', ad_storage: 'denied',
+      ad_storage: 'denied',
       ad_user_data: 'denied', ad_personalization: 'denied'
     });
+    // Use Google's regional storage controls. A default is not a saved visitor decision.
+    if (readChoice() === 'allow') {
+      context.gtag('consent', 'default', {analytics_storage: 'granted'});
+    } else {
+      context.gtag('consent', 'default', {
+        analytics_storage: 'denied',
+        region: ['AT','BE','BG','CH','CY','CZ','DE','DK','EE','ES','FI','FR','GB','GR',
+          'HR','HU','IE','IS','IT','LI','LT','LU','LV','MT','NL','NO','PL','PT','RO','SE','SI','SK']
+      });
+    }
     context.gtag('js', new Date());
     context.gtag('config', id, options);
     const script = context.document.createElement('script');
@@ -82,22 +93,27 @@
     for (const args of pending.splice(0)) track(...args);
   }
 
-  function apply(choice) {
-    if (choice === 'allow') return enable();
+  function disable() {
     pending.length = 0;
+    if (target) {
+      target['ga-disable-' + id] = true;
+      target.gtag('consent', 'update', {analytics_storage: 'denied'});
+    }
     if (frame) {
       frame.remove();
       frame = target = null;
-      return;
     }
-    if (!target) return;
-    target['ga-disable-' + id] = true;
-    target.gtag('consent', 'update', {analytics_storage: 'denied'});
-    target = null;
-    location.reload();
+    // Clear only this site's GA4 cookies. Never clear clinic or other site storage.
+    try {
+      for (const name of ['_ga', '_ga_' + id.slice(2)]) {
+        document.cookie = name + '=; Path=/; Max-Age=0';
+        document.cookie = name + '=; Path=/; Max-Age=0; Domain=' + location.hostname;
+      }
+    } catch { /* Browser blocks cookies. */ }
   }
 
   function track(name, params = {}) {
+    if (!enabled) return;
     if (target) target.gtag('event', name, {send_to: id, ...params});
     else if (frame && pending.length < 20) pending.push([name, params]);
   }
@@ -123,57 +139,38 @@
     }
   }
 
-  const notice = document.createElement('div');
-  notice.className = 'sai-consent';
-  notice.setAttribute('role', 'region');
-  notice.setAttribute('aria-label', 'Optional analytics');
-  notice.innerHTML = '<span>Allow Google Analytics cookies to measure visits and clicks? <a href="/privacy.html#analytics">Privacy</a></span>';
-  const controls = document.createElement('div');
-  controls.className = 'sai-consent-buttons';
-  notice.append(controls);
-
   const settings = document.createElement('div');
   settings.className = 'sai-preferences';
   settings.setAttribute('aria-label', 'Analytics preferences');
   settings.setAttribute('role', 'region');
   const toggle = document.createElement('button');
   toggle.type = 'button';
-  toggle.setAttribute('aria-controls', 'sai-preference-options');
-  const options = document.createElement('div');
-  options.className = 'sai-consent-buttons';
-  options.id = 'sai-preference-options';
-  settings.append(toggle, options);
+  toggle.setAttribute('role', 'switch');
+  toggle.setAttribute('aria-label', 'Google Analytics');
+  settings.append(toggle);
   footer.append(settings);
 
-  function expand(open) {
-    toggle.setAttribute('aria-expanded', String(open));
-    options.hidden = !open;
-  }
-  toggle.onclick = () => expand(options.hidden);
-
   function update(choice) {
-    const status = choice === 'allow' ? 'On' : choice === 'decline' ? 'Off' : 'Choose';
-    toggle.textContent = 'Analytics · ' + status;
-    toggle.setAttribute('aria-label', 'Analytics preferences, ' + status);
-    expand(false);
-    if (choice) notice.remove();
-    else if (!notice.isConnected) document.querySelector('.sai-bar').after(notice);
-    apply(choice);
+    const on = !browserOptOut && choice !== 'decline';
+    toggle.textContent = 'Analytics · ' + (on ? 'On' : 'Off');
+    toggle.setAttribute('aria-checked', String(on));
+    toggle.disabled = browserOptOut;
+    toggle.title = browserOptOut ? 'Disabled by your browser privacy settings' :
+      'Turn analytics ' + (on ? 'off' : 'on');
+    if (enabled === on) return;
+    enabled = on;
+    if (!on) disable();
+    else if (target) {
+      // A visitor who changes their mind on this page already has a loaded tag.
+      target['ga-disable-' + id] = false;
+      target.gtag('consent', 'update', {analytics_storage: 'granted'});
+    } else enable();
   }
-
-  for (const group of [controls, options]) {
-    for (const value of ['decline', 'allow']) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = value === 'allow' ? 'Allow' : 'Decline';
-      button.onclick = () => {
-        saveChoice(value);
-        update(value);
-        if (group === options) toggle.focus({preventScroll: true});
-      };
-      group.append(button);
-    }
-  }
+  toggle.onclick = () => {
+    const value = enabled ? 'decline' : 'allow';
+    saveChoice(value);
+    update(value);
+  };
   update(readChoice());
   window.addEventListener('storage', e => {
     if (e.key !== key && e.key !== null) return;
