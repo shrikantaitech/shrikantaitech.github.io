@@ -150,3 +150,10 @@
 @media (prefers-reduced-motion:reduce) {
   .caps>div:hover {transform:none}
 }
+
+/* Keep homepage marketing copy legible during initial rendering. */
+.sai-page:has(#workflow) main .reveal {opacity:1;transform:none;transition:none}
+.sai-page:has(#workflow) main .section .muted,
+.sai-page:has(#workflow) main .caps p {color:#435269}
+.sai-page:has(#workflow) main .caps p a {color:#204da0;text-decoration:underline}
+.sai-page:has(#workflow) main .status.avail {color:#185b32}
