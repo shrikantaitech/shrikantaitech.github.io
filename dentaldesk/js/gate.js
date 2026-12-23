@@ -29,17 +29,17 @@ function showGate(mode, legacy = false, reason = '') {
     <section class="v-entry">
       <span class="v-label">${login?'Staff sign-in':restoring?'Local backup':'Owner setup'}</span>
       <h2>${login?'Unlock DentalDesk':restoring?'Restore your vault':'Create your clinic vault'}</h2>
-      <p>${login?'Use your individual account for this browser profile.':restoring?'Use the owner credentials from the day the backup was saved. Staff access will also return to that date.':'Only this browser profile holds your records. Save an encrypted backup. Lost owner passwords cannot be recovered.'}</p>
+      <p>${login?'Use your individual account for this browser profile.':restoring?'Use the owner credentials from the day the backup was saved. Staff access will also return to that date.':'Records stay in this browser. Save an encrypted backup. Lost owner passwords can’t be recovered.'}</p>
       ${reason ? `<p class="v-warning">${esc(reason)}</p>` : `<form id="vaultForm" method="post">
         ${creating && !legacy ? '<label>Clinic name<input name="clinic" required maxlength="90" placeholder="Your practice name"></label>':''}
         ${restoring?'<label>Encrypted backup<input type="file" name="file" accept=".json" required></label>':''}
         ${username}${password(creating?'Owner password':'Password',creating)}${creating?confirmField:''}
-        ${creating && legacy?`<label class="v-warning"><input type="checkbox" required name="importOld"> Earlier unencrypted data found. I’m authorised to import it and remove the originals after verification. Close all older tabs first. The owner’s encrypted archive will include the original records, drafts and inbox settings.</label>`:''}
+        ${creating && legacy?`<label class="v-warning"><input type="checkbox" required name="importOld"> Close older tabs first. I’m authorised to import unencrypted records, drafts and inbox settings and remove the originals after verification.</label>`:''}
         <p role="alert"></p>
         <button class="v-primary">${iconSvg('lock',16)} ${login?'Unlock workspace':restoring?'Restore & unlock':'Create encrypted vault'}</button>
       </form>
       ${!login && !legacy ? `<button class="v-link" id="switchMode">${restoring?'Back to owner setup':'Restore an encrypted backup'}</button>`:''}`}
-      <div class="v-demo"><button id="tryDemo">Explore sample clinic →</button><small>Demo only · Changes disappear when you leave</small></div>
+      <div class="v-demo"><button id="tryDemo">Explore sample clinic →</button><small>Demo changes disappear when you leave</small></div>
     </section></div>`;
   $('#switchMode')?.addEventListener('click', () => showGate(restoring?'create':'restore'));
   $('#tryDemo').onclick = () => startWorkspace({role:'demo',state:buildDemoDataset()});
