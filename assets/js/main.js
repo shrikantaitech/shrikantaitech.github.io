@@ -5,7 +5,7 @@
   // Optional analytics: allowlisted marketing pages only, no query or fragment.
   (function () {
     var pages = ['/', '/index.html', '/services.html', '/products.html', '/about.html', '/privacy.html', '/dental-clinic-software-pune.html', '/whatsapp-automation-for-clinics-pune.html', '/voice-ai-receptionist-for-clinics.html', '/laundry-ai-automation-pune.html'];
-    if (pages.indexOf(location.pathname) < 0 || location.search || location.hash || document.querySelector('form:not(#demo-form)')) return;
+    if (pages.indexOf(location.pathname) < 0 || location.search || document.querySelector('form:not(#demo-form)')) return;
     var id = 'G-5RV4ZN73DK', key = 'sai_analytics_consent', started = false, choice = '';
     try { choice = localStorage.getItem(key) || ''; } catch (_) {}
     function load() {
@@ -34,7 +34,7 @@
     }
     function render(expanded) {
       box.textContent='';
-      if(choice && !expanded){button('Analytics preferences',function(){render(true);});return;}
+      if((choice==='allow' || choice==='decline') && !expanded){button('Analytics preferences',function(){render(true);});return;}
       box.appendChild(document.createTextNode('Allow optional website analytics? '));
       button('Allow',function(){setChoice('allow');});
       button('Decline',function(){setChoice('decline');});
