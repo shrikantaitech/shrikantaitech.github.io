@@ -4,8 +4,8 @@
 
   // Optional analytics: allowlisted marketing pages only, no query or fragment.
   (function () {
-    var pages = ['/', '/index.html', '/services.html', '/products.html', '/about.html', '/dental-clinic-software-pune.html', '/whatsapp-automation-for-clinics-pune.html', '/voice-ai-receptionist-for-clinics.html', '/laundry-ai-automation-pune.html'];
-    if (pages.indexOf(location.pathname) < 0 || location.search || location.hash || document.querySelector('form')) return;
+    var pages = ['/', '/index.html', '/services.html', '/products.html', '/about.html', '/privacy.html', '/dental-clinic-software-pune.html', '/whatsapp-automation-for-clinics-pune.html', '/voice-ai-receptionist-for-clinics.html', '/laundry-ai-automation-pune.html'];
+    if (pages.indexOf(location.pathname) < 0 || location.search || location.hash || document.querySelector('form:not(#demo-form)')) return;
     var id = 'G-5RV4ZN73DK', key = 'sai_analytics_consent', started = false, choice = '';
     try { choice = localStorage.getItem(key) || ''; } catch (_) {}
     function load() {
