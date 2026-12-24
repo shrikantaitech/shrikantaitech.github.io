@@ -4,6 +4,32 @@
   const endpoint = 'https://aditi-llm.shrikantai-dd.workers.dev/sarvam/';
   const AudioEngine = root.AudioContext || root.webkitAudioContext;
 
+  // WebRTC VAD runs on-device. Export names are pinned to @echogarden/fvad-wasm 0.2.0.
+  async function detector() {
+    const response = await fetch('./vendor/fvad/fvad.wasm');
+    if (!response.ok) throw Error('Speech detector unavailable');
+    const {instance} = await WebAssembly.instantiate(await response.arrayBuffer(), {
+      a: {a() { throw Error('VAD assertion'); }, b() { return 0; }}
+    });
+    const {c:memory, d:init, e:create, f:malloc, j:setMode, k:setRate, l:process} = instance.exports;
+    init();
+    const vad = create(), ptr = malloc(640 * 2);
+    if (!vad || !ptr || setMode(vad, 2) || setRate(vad, 16000)) throw Error('VAD init');
+    const input = new Int16Array(memory.buffer, ptr, 640);
+    return samples => {
+      // Each worklet frame contains two 20 ms windows at 16 kHz.
+      for (let i = 0; i < input.length; i++) {
+        const start = Math.floor(i * samples.length / 640);
+        const end = Math.max(start + 1, Math.floor((i + 1) * samples.length / 640));
+        let sum = 0;
+        for (let j = start; j < end; j++) sum += samples[j];
+        input[i] = Math.max(-1, Math.min(1, sum / (end - start))) * 32767;
+      }
+      const first = process(vad, ptr, 320), second = process(vad, ptr + 640, 320);
+      return first === 1 || second === 1;
+    };
+  }
+
   function wav(frames) {
     const length = frames.length * 640 * 2;
     const data = new DataView(new ArrayBuffer(44 + length));
@@ -39,10 +65,13 @@
     async open() {
       const ctx = this.ctx;
       if (!ctx.audioWorklet || !navigator.mediaDevices?.getUserMedia) throw Error('unsupported');
-      await ctx.audioWorklet.addModule('./mic-frames.js?v=1');
+      if (!this.detect) {
+        [this.detect] = await Promise.all([detector(), ctx.audioWorklet.addModule('./mic-frames.js?v=1')]);
+      }
+      this.noise = .002;
       if (this.closed) return;
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true}
+        audio: {channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:false}
       });
       if (this.closed) { stream.getTracks().forEach(t => t.stop()); return; }
       this.stream = stream;
@@ -50,14 +79,15 @@
       this.node = new AudioWorkletNode(ctx, 'aditi-mic');
       this.node.port.onmessage = e => this.frame(e.data);
       mic.connect(this.node).connect(ctx.destination);
-      this.canInterrupt = stream.getAudioTracks()[0].getSettings?.().echoCancellation === true;
     }
 
     reset() {
       this.frames = [];
+      this.recent = [];
       this.heard = false;
-      this.loud = this.quiet = 0;
-      this.noise = .003;
+      this.voiced = this.quiet = 0;
+      this.peak = 0;
+      this.low = Infinity;
     }
     pause() {
       clearTimeout(this.idle);
@@ -67,37 +97,54 @@
     listen(turn) {
       this.pause();
       this.turn = turn;
-      if (!turn.interrupt) this.idle = setTimeout(() => {
+      this.idle = setTimeout(() => {
         this.pause();
         turn.silence();
-      }, 15000);
+      }, 20000);
     }
     frame(samples) {
       const turn = this.turn;
-      if (!turn) return;
+      if (!turn || this.player) return;
       let sum = 0;
       for (const v of samples) sum += v * v;
       const rms = Math.sqrt(sum / samples.length);
-      const gate = Math.max(turn.interrupt ? .042 : .009, this.noise * 2.6);
+      const speech = this.detect(samples);
+      if (!speech && !this.heard) {
+        this.noise = .9 * this.noise + .1 * Math.min(.04, rms);
+      }
+      const voiced = speech && rms > Math.max(.003, this.noise * (this.heard ? 1.35 : 2));
       this.frames.push(samples);
       if (!this.heard) {
-        // Include a little before the first syllable to keep soft consonants.
-        if (this.frames.length > 11) this.frames.shift();
-        this.loud = rms > gate ? this.loud + 1 : 0;
-        if (!this.loud) this.noise = Math.min(.012, .92 * this.noise + .08 * rms);
-        if (this.loud < (turn.interrupt ? 6 : 3)) return;
+        // Keep 480 ms of pre-roll. Reject isolated clicks and short bursts.
+        if (this.frames.length > 12) this.frames.shift();
+        this.recent.push(voiced ? rms : 0);
+        if (this.recent.length > 8) this.recent.shift();
+        const levels = this.recent.filter(Boolean);
+        if (levels.length < 4) return;
         this.heard = true;
+        this.voiced = levels.length;
+        this.peak = Math.max(...levels);
+        this.low = Math.min(...levels);
         clearTimeout(this.idle);
         turn.start();
-        turn.interrupt = false;
+      } else if (voiced) {
+        this.voiced++;
+        this.peak = Math.max(this.peak, rms);
+        this.low = Math.min(this.low, rms);
       }
-      this.quiet = rms < Math.max(.006, this.noise * 1.6) ? this.quiet + 1 : 0;
-      // Longer pause for grouped digits. Bound each recording even in a noisy room.
-      if (this.quiet >= (turn.phone ? 36 : 21) || this.frames.length >= 500) {
-        const clip = wav(this.frames.slice(0, this.frames.length - Math.max(0, this.quiet - 6)));
-        this.pause();
-        turn.complete(clip);
-      }
+      this.quiet = voiced ? 0 : this.quiet + 1;
+      // Never auto-submit a truncated turn, or split at a short conversational pause.
+      if (this.frames.length >= 900) this.finish(true);
+      else if (!turn.manual && this.quiet >= (turn.phone ? 63 : 45)) this.finish(false);
+    }
+    finish(truncated = false) {
+      const turn = this.turn;
+      if (!turn) return;
+      const frames = this.frames.slice(0, this.frames.length - Math.max(0, this.quiet - 6));
+      const usable = this.heard && this.voiced >= (turn.short ? 4 : 6) && this.peak > this.low * 1.35;
+      this.pause();
+      if (!usable) turn.unclear();
+      else turn.complete(wav(frames), truncated);
     }
 
     async post(path, body) {

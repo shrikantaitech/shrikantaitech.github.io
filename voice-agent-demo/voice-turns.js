@@ -35,11 +35,11 @@
   // Results are a cumulative list. A new interim hypothesis replaces the old one.
   function listen(Recognition, options) {
     const mic = new Recognition();
-    let text = '', closed = false, timer;
+    let text = '', closed = false, unfinished = true, timer;
     mic.lang = options.locale;
     mic.interimResults = true;
     mic.continuous = true;
-    mic.maxAlternatives = 3;
+    mic.maxAlternatives = 1;
     function close() {
       if (closed) return;
       closed = true;
@@ -50,7 +50,7 @@
     function finish(error) {
       if (closed) return;
       close();
-      options.end(text, error);
+      options.end(text, error, unfinished);
     }
     mic.onstart = options.ready;
     mic.onresult = function (event) {
@@ -58,28 +58,27 @@
       const chunks = Array.from(event.results);
       const parts = chunks.map(c => c[0].transcript.trim());
       text = parts.join(' ').trim();
-      if (options.phone && !options.validPhone(text)) {
-        // Only replace a hypothesis when it completes a valid phone number.
-        for (let i = 0; i < chunks.length; i++) {
-          for (const alt of Array.from(chunks[i]).slice(1)) {
-            const candidate = parts.map((p, j) => i === j ? alt.transcript : p).join(' ');
-            if (options.validPhone(candidate)) { text = candidate; break; }
-          }
-          if (options.validPhone(text)) break;
-        }
-      }
       clearTimeout(timer);
+      unfinished = chunks.some(c => !c.isFinal);
       if (!text) return;
       options.preview(text);
-      const unfinished = chunks.some(c => !c.isFinal);
-      const delay = options.phone && !options.validPhone(text) ? 2100 : unfinished ? 1350 : 680;
-      timer = setTimeout(() => finish(), delay);
+      // Interim text is for display only. Never submit partial words or guessed digits.
+      if (!options.manual && !unfinished) timer = setTimeout(() => finish(), options.phone ? 2500 : 1800);
     };
     mic.onend = () => finish();
     mic.onerror = e => finish(e.error);
     try { mic.start(); } catch (_) { finish('unavailable'); }
+    close.finish = () => finish();
     return close;
   }
 
-  root.AditiTurns = { preferred, detect, voice, listen };
+  function echo(key, prompt) {
+    if (!prompt || !key) return false;
+    if (key === prompt) return true;
+    const words = key.split(' ');
+    if (words.length < 3) return false;
+    const previous = new Set(prompt.split(' '));
+    return words.filter(w => previous.has(w)).length / words.length >= .8;
+  }
+  root.AditiTurns = { preferred, detect, voice, listen, echo };
 })(globalThis);
