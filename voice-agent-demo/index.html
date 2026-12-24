@@ -314,7 +314,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
         <label class="sound"><input type="checkbox" id="soundOn" checked> <span id="soundLabel">Sound on</span></label>
         <a id="viewTicket" href="#ticket" hidden>View front desk ticket ↓</a>
       </div>
-      <p class="consent" id="privacyHint">Start a call to send speech and reply text to Sarvam AI via our proxy. Browser speech may be used as backup. Use fictional details. Samples stay off mic.</p>
+      <p class="consent" id="privacyHint">Use fictional details only. Speech may go to Sarvam, Gemini, OpenAI, Grok or your browser’s speech service. Samples keep the mic off.</p>
       <details id="transcript" hidden><summary>Full transcript</summary><div id="log"></div></details>
     </section>
 
@@ -379,13 +379,14 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 
   <div class="note">
     <p>Speak naturally in Marathi, Hindi or English, even in the same sentence. To change the reply language, say “मराठीत बोला”, “हिंदी में बोलिए” or “Speak English”. The appointment flow uses scripted questions for a fictional request.</p>
-    <p>Calls use Sarvam AI for speech recognition and voice. When unavailable, browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. Play sample uses browser voices without a microphone.</p>
+    <p>Aditi uses Sarvam for her voice. For transcription, our proxy can retry the same clip with Gemini, OpenAI or Grok if Sarvam is unavailable or returns unclear speech. Browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. Play sample uses browser voices without a microphone.</p>
     <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
 </main>
 </div>
 <script src="./voice-turns.js?v=5"></script>
-<script src="./sarvam-call.js?v=4"></script>
+<script src="./sarvam-call.js?v=5" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
+  data-legacy-model="saaras:v4" data-legacy-mode="codemix" data-recognition-timeout="15000"></script>
 <script>
 (function () {
 'use strict';
@@ -498,6 +499,7 @@ var elLog = $('log'), elStatus = $('status'), elChips = $('chips'), elSub = $('s
 var btnStart = $('btnStart'), btnMic = $('btnMic'), btnEnd = $('btnEnd'), sayRow = $('sayRow');
 var figStart = $('figStart'), figMic = $('figMic'), figEnd = $('figEnd');
 var typed = $('typed'), soundOn = $('soundOn');
+var voiceNotice = $('privacyHint').textContent;
 
 function applyBranding() {
   $('devClinic').textContent = CONFIG.clinicName;
@@ -1018,7 +1020,17 @@ async function armMic() {
       try {
         var result = await audio.transcribe(clip, 'unknown');
         if (my !== S.token) return;
-        receiveSpeech(result.text, result.lang);
+        const retry = result.retryable ? async function () {
+          const token = S.token;
+          setStatus('processing');
+          try {
+            const second = await audio.transcribe(clip, 'unknown', true);
+            if (token === S.token && S.active) receiveSpeech(second.text, second.lang);
+          } catch (_) {
+            if (token === S.token && S.active) listen();
+          }
+        } : null;
+        receiveSpeech(result.text, result.lang, false, retry);
       } catch (_) {
         if (my !== S.token) return;
         S.browser = true;
@@ -1060,7 +1072,7 @@ function browserListen() {
 function speechKey(text) {
   return normalize(text).replace(/[^\p{L}\p{M}\d]+/gu, ' ').trim();
 }
-function receiveSpeech(raw, lang, uncertain) {
+function receiveSpeech(raw, lang, uncertain, retry) {
   var text = raw.trim(), key = speechKey(text);
   if (!key || AditiTurns.echo(key, S.lastPrompt) ||
       /^(?:um+|u+h+|h+m+|ah+|noise|music|silence|background noise|thank you(?: for watching)?|thanks for watching|धन्यवाद|हम्म|अं+)$/i.test(key)) {
@@ -1069,7 +1081,7 @@ function receiveSpeech(raw, lang, uncertain) {
   // Never let a late transcript replace a typed answer.
   if (typed.value.trim()) { setStatus('review'); return; }
   if (uncertain) { retryListen(); return; }
-  handle(text, lang, true);
+  handle(text, lang, true, retry);
 }
 
 /* ---------- LEAD DELIVERY ---------- */
@@ -1100,11 +1112,12 @@ function checkReply(text) {
   setStatus('review');
   renderChips();
 }
-function handle(text, detected, fromMic) {
+function handle(text, detected, fromMic, retry) {
   text = String(text || '').trim();
   if (!S.active || !text || S.step === 'done' || S.step === 'handover') return;
   interrupt();
   S.misses = 0;
+  var previousLanguage = S.lang;
   var request = AditiTurns.languageRequest(text);
   var decision = AditiTurns.decision(text);
   // Use the speech service's language as an initial hint. Names, phone
@@ -1186,7 +1199,16 @@ function handle(text, detected, fromMic) {
     var relevant = (S.step === 'reason' && booking) ||
       (S.step === 'phone' && /\d/.test(t)) || (S.step === 'slot' && (timeHint || /\d/.test(t))) ||
       S.step === 'confirm'; // Ask for clarification instead of silently dropping an ambiguous reply.
-    if (!relevant) { listen(); return; }
+    if (!relevant) {
+      // Retry only discarded turns, never reinterpret a refusal or confirmation.
+      if (retry && !decision) {
+        S.lang = previousLanguage;
+        elLog.lastElementChild?.remove();
+        elSub.textContent = '';
+        retry();
+      } else listen();
+      return;
+    }
   }
   if (faq) S.languageSet = true;
   if (faq && !slot && !phone && !name) { say(faq + ' ' + repeatPrompt()); return; }
@@ -1315,7 +1337,7 @@ function stopSample(complete) {
   setStatus(complete ? 'Sample complete' : 'Sample stopped');
   $('tMsg').hidden = !complete;
   $('tMsg').textContent = 'Reception can now confirm the requested time with the patient. No booking was made.';
-  $('privacyHint').textContent = 'Calls use Sarvam AI or browser speech. Use fictional details only.';
+  $('privacyHint').textContent = voiceNotice;
   $(complete ? 'demoEnquiry' : 'sample').focus({preventScroll:true});
 }
 function playSample() {
@@ -1421,7 +1443,7 @@ function endCall(finished) {
   $('capStart').textContent = 'Call again';
   ($('demoOffer').hidden ? btnStart : $('demoEnquiry')).focus({preventScroll:true});
   setStatus('ended');
-  $('privacyHint').textContent = 'Demo ended. No appointment was booked. Calls use Sarvam AI or browser speech. Use fictional details.';
+  $('privacyHint').textContent = 'No appointment was booked. ' + voiceNotice;
   if (finished !== true) { setPill('Call ended', ''); }
 }
 
@@ -1480,7 +1502,7 @@ function applyPersonalise() {
   $('timer').textContent = 'Ready';
   $('capStart').textContent = 'Start a call';
   $('sampleLabel').textContent = 'Play sample';
-  $('privacyHint').textContent = 'Use fictional details. This demo won’t book an appointment.';
+  $('privacyHint').textContent = voiceNotice;
   resizeOrb();
   applyBranding(); msg.textContent = 'Done. Start a call to hear Aditi at ' + CONFIG.clinicName + '.';
   return true;

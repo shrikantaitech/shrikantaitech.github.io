@@ -45,6 +45,7 @@ await t('live: pipes audio, filters events, hides key', async () => {
   await new Promise(r => setTimeout(r, 20));
   assert.equal(upstream.sent.length, 2); assert.deepEqual(JSON.parse(upstream.sent[1]), { event: 'config.update', language_code: 'hi-IN' });
   upstream.emit('message', '{"event":"transcript.final","text":"namaste"}'); assert.ok(sv.sent[0].includes('namaste'));
+  sv.close();
 });
 await t('live: cap closes the session', async () => {
   globalThis.fetch = async () => ({ webSocket: mkUp() });

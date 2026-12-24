@@ -1,7 +1,8 @@
 // Only demo calls go through the existing, budgeted proxy. No client-side API key.
 (function (root) {
   'use strict';
-  const endpoint = 'https://aditi-llm.shrikantai-dd.workers.dev/sarvam/';
+  const settings = document.currentScript.dataset;
+  const endpoint = settings.base;
   const AudioEngine = root.AudioContext || root.webkitAudioContext;
 
   // WebRTC VAD runs on-device. Export names are pinned to @echogarden/fvad-wasm 0.2.0.
@@ -143,14 +144,14 @@
       else turn.complete(wav(frames), truncated);
     }
 
-    async post(path, body) {
+    async post(path, body, options = {}) {
       const control = new AbortController();
       const headers = {'X-Client':'demo'};
       if (typeof body === 'string') headers['Content-Type'] = 'application/json';
       this.pending.add(control);
-      const timer = setTimeout(() => control.abort(), 8500);
+      const timer = setTimeout(() => control.abort(), options.timeout || 8500);
       try {
-        const response = await fetch(endpoint + path, {method:'POST', headers, body,
+        const response = await fetch(endpoint + path + (options.query || ''), {method:'POST', headers, body,
           signal:control.signal, credentials:'omit', referrerPolicy:'no-referrer'});
         if (!response.ok) {
           if ([402,429,503].includes(response.status)) this.limited = true;
@@ -163,15 +164,19 @@
       }
     }
 
-    async transcribe(clip, language) {
+    async transcribe(clip, language, retry = false) {
       const form = new FormData();
       form.append('file', clip, 'speech.wav');
-      form.append('model', 'saaras:v4');
+      // During a rolling upgrade the previous Worker still needs these fields.
+      // The new Worker rebuilds the request using only its own configuration.
+      form.append('model', settings.legacyModel);
       // Keep English terms in Latin script alongside Hindi and Marathi.
-      form.append('mode', 'codemix');
+      form.append('mode', settings.legacyMode);
       form.append('language_code', language);
-      const result = await this.post('speech-to-text', form);
-      return {text:String(result.transcript || '').trim(), lang:(result.language_code || '').slice(0,2)};
+      const result = await this.post('speech-to-text', form, {
+        query:retry ? '?recognition=retry' : '?recognition=auto', timeout:Number(settings.recognitionTimeout)
+      });
+      return {retryable:!retry && result.retryable === true, text:String(result.transcript || '').trim(), lang:(result.language_code || '').slice(0,2)};
     }
 
     async speak(text, lang, started, finished) {

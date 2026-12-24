@@ -1,3 +1,7 @@
+## Current browser voice recognition
+
+See [Worker setup in Marathi](worker/SETUP-MR.md) for the current auto-detected, mixed-language WAV upload and configurable provider fallback. The older streaming notes below refer to the legacy demo.
+
 # ShrikantAI Innovation website
 
 Static site: HTML5, CSS3 and vanilla JavaScript. No build step, no dependencies, no external requests. Works on GitHub Pages.

@@ -75,6 +75,152 @@ async function geminiFallback(env, body) {
   return text ? { choices: [{ message: { role: 'assistant', content: text } }], provider: 'gemini' } : null;
 }
 
+// Only the updated demo opts in. Older pages keep their original processor.
+// Model, order, thresholds and timeouts come from STT_CONFIG. Destinations and
+// secret bindings are fixed per protocol so a request cannot redirect a key.
+const sttSecrets = new Map([
+  ['sarvam', 'SARVAM_API_KEY'], ['gemini', 'GEMINI_API_KEY'],
+  ['openai', 'OPENAI_API_KEY'], ['grok', 'XAI_API_KEY']
+]);
+
+function speechPlan(env) {
+  const cfg = typeof env.STT_CONFIG === 'string' ? JSON.parse(env.STT_CONFIG) : env.STT_CONFIG;
+  if (!Array.isArray(cfg?.providers) || !Array.isArray(cfg.languages) ||
+      !cfg.languages.length || !(cfg.deadlineMs > 0 && cfg.deadlineMs <= 60000) ||
+      !(cfg.minConfidence >= 0 && cfg.minConfidence <= 1)) throw Error('Invalid STT config');
+  const seen = new Set();
+  const providers = cfg.providers.filter(p => {
+    if (!sttSecrets.has(p.id) || !env[sttSecrets.get(p.id)] || seen.has(p.id)) return false;
+    if (!p.model || !(p.timeoutMs > 0) || !(p.paisePerSecond > 0) || !Number.isFinite(p.paisePerSecond) ||
+        (p.id === 'gemini' && !cfg.prompt)) throw Error('Missing provider settings');
+    seen.add(p.id);
+    return true;
+  });
+  return { ...cfg, providers };
+}
+
+async function transcribeWith(p, cfg, key, file, signal) {
+  const init = { method:'POST', redirect:'error', signal };
+  let url;
+  if (p.id === 'gemini') {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    url = GEMINI + encodeURIComponent(p.model) + ':generateContent';
+    init.headers = { 'x-goog-api-key': key, 'Content-Type':'application/json' };
+    init.body = JSON.stringify({
+      systemInstruction: { parts:[{ text: cfg.prompt }] },
+      contents:[{ role:'user', parts:[{ inlineData:{ mimeType:'audio/wav', data:btoa(binary) } }] }],
+      generationConfig: { responseMimeType:'application/json', responseSchema:{
+        type:'OBJECT', properties:{ transcript:{type:'STRING'}, language:{type:'STRING'} },
+        required:['transcript','language']
+      }}
+    });
+  } else {
+    const body = new FormData();
+    body.append('file', file, 'speech.wav');
+    body.append('model', p.model);
+    init.body = body;
+    if (p.id === 'sarvam') {
+      url = SARVAM + 'speech-to-text';
+      init.headers = { 'api-subscription-key':key };
+      body.append('mode', p.mode);
+      body.append('language_code', 'unknown');
+    } else {
+      url = p.id === 'openai' ? 'https://api.openai.com/v1/audio/transcriptions' : 'https://api.grok.com/v1/stt';
+      init.headers = { Authorization:'Bearer ' + key };
+      if (p.id === 'openai' && p.logprobs) {
+        body.append('response_format', 'json');
+        body.append('include[]', 'logprobs');
+      }
+    }
+  }
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw Error('Provider unavailable');
+  }
+  let data = await response.json();
+  if (p.id === 'gemini') {
+    const candidate = data.candidates?.[0];
+    if (candidate?.finishReason !== 'STOP') return null;
+    data = JSON.parse(candidate.content.parts.filter(part => !part.thought).map(part => part.text).join(''));
+  }
+  const raw = p.id === 'sarvam' || p.id === 'gemini' ? data.transcript : data.text;
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  const language = String(data.language_code || data.language || '').toLowerCase().split(/[-_]/)[0];
+  const scores = p.id === 'openai' && Array.isArray(data.logprobs)
+    ? data.logprobs.map(token => token.logprob).filter(Number.isFinite) : [];
+  const confidence = scores.length
+    ? Math.exp(scores.reduce((sum, score) => sum + score, 0) / scores.length) : data.confidence;
+  // Sarvam's language_probability is NOT transcript confidence. A mixed-language
+  // turn can legitimately have a low language score.
+  if (!/[\p{L}\p{N}]/u.test(text) || text.length > 2000 ||
+      /^[[(<][^\])>]*[\])>]$/u.test(text) ||
+      (typeof confidence === 'number' && confidence < cfg.minConfidence) ||
+      (language && language !== 'unknown' && !cfg.languages.includes(language))) return null;
+  return { transcript:text, language_code:cfg.languages.includes(language) ? language : '' };
+}
+
+async function recognize(request, env, ch, cl, clientId, retry) {
+  if (String(env.KILL) === '1') return json({ error:'paused' }, 402, ch);
+  if (!env.METER) return json({ error:'meter unavailable' }, 503, ch);
+  let cfg;
+  try { cfg = speechPlan(env); } catch { return json({ error:'speech configuration' }, 503, ch); }
+  // One optional second pass when a non-empty first result is unusable in
+  // the current dialogue step. Never repeat the primary or let clients set a model.
+  if (retry) cfg.providers.shift();
+  if (!cfg.providers.length) return json({ error:'no speech providers' }, 503, ch);
+  const size = Number(request.headers.get('Content-Length'));
+  if (size > MAX.stt) return json({ error:'too large' }, 413, ch);
+  let file;
+  try {
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > MAX.stt) return json({ error:'too large' }, 413, ch);
+    const form = await new Response(bytes, { headers:{ 'Content-Type':request.headers.get('Content-Type') } }).formData();
+    file = form.get('file');
+    if (file?.type !== 'audio/wav' || file.size <= 44) throw Error();
+    const header = new DataView(await file.slice(0,44).arrayBuffer());
+    // Accept only the demo recorder's mono 16 kHz PCM layout for correct billing.
+    if (header.getUint32(0) !== 0x52494646 || header.getUint32(8) !== 0x57415645 ||
+        header.getUint16(20,true) !== 1 || header.getUint16(22,true) !== 1 ||
+        header.getUint32(24,true) !== 16000 || header.getUint16(34,true) !== 16 ||
+        header.getUint32(40,true) !== file.size - 44) throw Error();
+  } catch { return json({ error:'invalid audio' }, 400, ch); }
+  const deadline = Date.now() + cfg.deadlineMs;
+  let unclear = false;
+  for (const p of cfg.providers) {
+    if (request.signal?.aborted || Date.now() >= deadline) break;
+    const charge = Math.ceil(Math.max(1, (file.size - 44) / 32000) * p.paisePerSecond);
+    if (!(await spend(env, 'global', 'd:' + ymd(), charge, num(env.GLOBAL_DAILY_PAISE, 5000))) ||
+        !(await spend(env, 'c:' + clientId, 'm:' + ym(), charge, num(cl.capPaise, 22200)))) {
+      return json({ error:'budget reached' }, 402, ch);
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= 0 || request.signal?.aborted) break;
+    const ctl = new AbortController();
+    const abort = () => ctl.abort();
+    request.signal?.addEventListener('abort', abort, {once:true});
+    const timer = setTimeout(abort, Math.min(remaining, p.timeoutMs));
+    try {
+      const result = await transcribeWith(p, cfg, env[sttSecrets.get(p.id)], file, ctl.signal);
+      if (result && !ctl.signal.aborted) {
+        if (!retry && p === cfg.providers[0] && cfg.providers.length > 1) result.retryable = true;
+        return json(result, 200, ch);
+      }
+      unclear = true;
+    } catch {
+      // Do not log audio, provider error bodies, credentials or transcripts.
+    } finally {
+      clearTimeout(timer);
+      request.signal?.removeEventListener('abort', abort);
+    }
+  }
+  // An unclear turn stays on the hands-free path. A service outage lets the
+  // page switch to the browser speech service.
+  return unclear ? json({ transcript:'', language_code:'' }, 200, ch) : json({ error:'speech unavailable' }, 502, ch);
+}
+
 async function sarvamProxy(request, env, route, kind, ch, cl, clientId) {
   const lenHdr = num(request.headers.get('Content-Length'), 0);
   if (lenHdr > MAX[kind]) return json({ error: 'too large' }, 413, ch);
@@ -212,6 +358,10 @@ export default {
     const route = path.slice(8), kind = ROUTES[route];
     if (!kind) return json({ error: 'not found' }, 404, ch);
     if (limited(ip, 'api', RATE.limit)) return json({ error: 'rate limited' }, 429, ch);
+    const recognition = reqUrl.searchParams.get('recognition');
+    if (kind === 'stt' && env.STT_CONFIG && (recognition === 'auto' || recognition === 'retry')) {
+      return recognize(request, env, ch, cl, clientId, recognition === 'retry');
+    }
     return sarvamProxy(request, env, route, kind, ch, cl, clientId);
   }
 };
