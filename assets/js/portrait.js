@@ -9,12 +9,28 @@ if (typeof document === 'undefined') {
   };
   return;
 }
-let canvas=document.getElementById('portrait');
-const scene=canvas.parentElement;
+const scene=document.querySelector('.scene');
+const poster=scene.querySelector('img');
+const compact=matchMedia('(max-width: 860px), (pointer: coarse)');
+const scriptURL=document.currentScript.src;
 let stopped=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let canvas,loop,loopReady=false;
+function showMobile(){
+  // A decoded image avoids depending on a composited canvas in Android WebViews.
+  const animate=!stopped && !navigator.connection?.saveData;
+  if(animate && !loop){
+    loop=new Image();
+    loop.alt='';
+    loop.onload=()=>{loopReady=true;if(compact.matches)showMobile()};
+    loop.src='/assets/portrait-loop.webp';
+  }
+  const image=animate && loopReady?loop:poster;
+  if(scene.firstElementChild!==image)scene.replaceChildren(image);
+}
 let inView=true, busy=false, width, height, worker, paint;
 let frame=0, clock=0, last=0, pulseAt=-2, x=0, y=0;
 function fallback(){
+  if(compact.matches)return;
   worker?.terminate();
   worker=null;
   const replacement=canvas.cloneNode(false);
@@ -25,6 +41,7 @@ function fallback(){
   render();
 }
 function render(transfer){
+  if(compact.matches)return;
   const data={clock,width,height,x,y,burst:Math.max(0,1-(clock-pulseAt)/1.1)};
   if(worker){
     busy=true;
@@ -39,7 +56,7 @@ function size(){
   height=Math.max(1,Math.round(rect.height*ratio));
 }
 function step(now){
-  if(!inView||stopped||document.hidden)return;
+  if(compact.matches||!inView||stopped||document.hidden)return;
   if(!busy && now-last >= (worker?39:65)){
     clock+=Math.min(110,now-last)/1000;
     render();
@@ -50,6 +67,7 @@ function step(now){
 function start(){
   cancelAnimationFrame(frame);
   last=performance.now();
+  if(compact.matches){showMobile();return}
   if(inView&&!stopped&&!document.hidden)frame=requestAnimationFrame(step);
 }
 window.saiPortrait={pulse(){pulseAt=clock},pause(p){stopped=p;start()}};
@@ -62,19 +80,31 @@ scene.closest('.hero').addEventListener('pointermove',e=>{
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
   inView=entry.isIntersecting;start();
 }).observe(scene);
-size();
-try{
-  if(canvas.transferControlToOffscreen && window.Worker && location.protocol!=='file:'){
-    worker=new Worker(document.currentScript.src);
-    worker.onmessage=()=>{busy=false; requestAnimationFrame(()=>scene.classList.add("ready"))};
-    worker.onerror=fallback;
-    render(canvas.transferControlToOffscreen());
-  }else fallback();
-}catch{fallback()}
-function resize(){size();render()}
+function mount(){
+  worker?.terminate();
+  worker=null;
+  busy=false;
+  scene.classList.remove('ready');
+  if(compact.matches){start();return}
+  canvas=document.createElement('canvas');
+  canvas.id='portrait';
+  scene.replaceChildren(poster,canvas);
+  size();
+  try{
+    if(canvas.transferControlToOffscreen && window.Worker && location.protocol!=='file:'){
+      worker=new Worker(scriptURL);
+      worker.onmessage=()=>{busy=false; requestAnimationFrame(()=>scene.classList.add("ready"))};
+      worker.onerror=fallback;
+      render(canvas.transferControlToOffscreen());
+    }else fallback();
+  }catch{fallback()}
+  start();
+}
+mount();
+compact.addEventListener?.('change',mount);
+function resize(){if(!compact.matches){size();render()}}
 if('ResizeObserver' in window)new ResizeObserver(resize).observe(scene);
 else window.addEventListener('resize',resize);
-start();
 
 function renderer(canvas){
 const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});

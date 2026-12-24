@@ -24,9 +24,16 @@ body.cinema{
 .cinema .hero .estimate-link{font-size:13px;color:#b3c6df;margin-top:22px;font-weight:450}
 .cinema .hero .estimate-link span{color:var(--sai-mint);margin:0 7px 0 0}
 .scene{position:absolute;left:34%;width:77%;height:119%;max-height:730px;top:50%;transform:translateY(-50%);pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 18%,#000 96%,transparent)}
-/* Keep the first frame behind the canvas, including when a WebView drops its surface. */
+/* The image is always sufficient on its own, even with scripts blocked. */
+.scene{background:#050910;color-scheme:only dark;forced-color-adjust:none}
 .scene img,.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.scene img{object-fit:contain}
+.scene img{object-fit:contain;background:#050910}
+.scene canvas{visibility:hidden}
+.scene.ready canvas{visibility:visible}
+@media(max-width:860px),(pointer:coarse){
+ .cinema .scene{mask-image:none;-webkit-mask-image:none}
+ .cinema .scene canvas{display:none}
+}
 .runway{position:relative;z-index:2}
 .cinema #workflow{display:grid;grid-template-columns:auto 1fr;gap:14px 1rem;max-width:none;border-radius:22px;padding:17px 24px 12px;background:linear-gradient(116deg,#0a1522ed,#10182ae6 72%,#141627df);border:1px solid #93bbef36;box-shadow:0 20px 65px #01060f73,inset 0 1px 0 #e6f8ff09;backdrop-filter:blur(22px)}
 .cinema .demo-head,.cinema .demo-options{margin:0;gap:12px}
@@ -96,8 +103,6 @@ body.cinema{
  .cinema .hero .rise{animation:none}
  .cinema .scene{--art-height:min(62vw,31svh,280px);order:1;position:relative;inset:auto;transform:none;width:124%;height:auto;margin:8px 0 0;flex:none}
  .cinema .scene img{position:static;height:auto;max-height:var(--art-height)}
- .cinema .scene.ready{height:var(--art-height)}
- .cinema .scene.ready img{height:100%}
  .cinema .pitch{width:100%;text-align:center}
  .cinema .hero .label,.cinema .btn-row{justify-content:center}
  .cinema .hero .label{font-size:10px;margin-bottom:11px}
