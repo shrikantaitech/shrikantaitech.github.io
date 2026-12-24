@@ -31,7 +31,7 @@ button,a{transition:background-color .2s,transform .2s,box-shadow .2s}
 svg{display:block;flex:none}
 a{color:var(--sea2);text-underline-offset:4px}
 :focus-visible{outline:3px solid #ffce8e;outline-offset:4px}
-.top,.top nav,.top a,.eyebrow,.dial,.round,.pillBtn,.tools,.sound,.readout,.live,.tHead,.tHead h2,.rows dt,.tBtns,.langs,.chips{display:flex;align-items:center;justify-content:center;gap:9px}
+.top,.top nav,.top a,.eyebrow,.dial,.round,.pillBtn,.tools,.sound,.readout,.live,.tHead,.tHead h2,.rows dt,.tBtns,.chips{display:flex;align-items:center;justify-content:center;gap:9px}
 .top{min-height:78px;justify-content:space-between;border-bottom:1px solid var(--line)}
 .top a{font-size:.91rem;color:var(--ice);font-weight:550;text-decoration:none}
 .top .brand{font:700 1.27rem var(--display);letter-spacing:-.055em;gap:0}
@@ -41,7 +41,7 @@ a{color:var(--sea2);text-underline-offset:4px}
 #customise{color:#cad1e8;min-height:42px}
 #customise:hover{color:white}
 .top .wa,.secondary{border:1px solid #c8d4ff45;border-radius:50px;background:#ffffff08;padding:10px 18px}
-.top .wa:hover,.secondary:hover,.langs button:not(:disabled):hover,#motion:hover{background:#c8d4ff1c}
+.top .wa:hover,.secondary:hover,#motion:hover{background:#c8d4ff1c}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;padding:clamp(28px,5svh,65px) 0 40px;min-height:calc(94svh - 78px)}
 .device{text-align:center;min-width:0;position:relative}
 .eyebrow{font-size:.74rem;font-weight:650;letter-spacing:.16em;text-transform:uppercase;color:#a2ebf2}
@@ -60,11 +60,6 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 .live.on i{animation:blink 1.5s ease-in-out infinite}
 @keyframes blink{50%{opacity:.42}}
 .state{text-align:left;overflow-wrap:anywhere;min-width:0}
-.langs{gap:4px;padding:4px;width:fit-content;max-width:100%;margin:18px auto;border:1px solid var(--line);background:#080b1bd9;border-radius:40px}
-.langs button{font-size:.93rem;font-weight:550;color:#c4c9e5;border:0;border-radius:24px;background:none;padding:8px 21px;min-height:42px}
-.langs button[aria-pressed=true]{background:#313450;color:white;box-shadow:inset 0 0 0 1px #d5dbff29}
-.langs button:disabled{cursor:default}
-.langs button:disabled[aria-pressed=false]{opacity:.48}
 .dial,.tools,.chips,.tBtns,.tHead{flex-wrap:wrap}
 .dial{gap:14px;margin:18px 0 14px}
 .dial figure{margin:0}
@@ -72,7 +67,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 .round{border:0}
 .round svg{width:21px;height:21px;fill:currentColor}
 .call,.mic{background:linear-gradient(110deg,#a5f3fd,#b7b4ff);color:#101532;box-shadow:0 7px 34px #7696ff40}
-.round:hover,.pillBtn:hover,.tb:hover{transform:translateY(-2px)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.round:hover,.pillBtn:hover,.tb:hover{transform:translateY(-2px)}}
 .call:hover{box-shadow:0 7px 40px #7fd3ff73}
 .hang{background:#fe889c;color:#310a1a}
 .dial figcaption{font-size:.81rem;margin-top:6px;color:var(--muted)}
@@ -91,8 +86,6 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 .open h1{font-size:clamp(2rem,4vw,3.15rem);margin:5px}
 .open .lede{font-size:.92rem}
 .open .eyebrow{display:none}
-.open .langs{margin:12px auto}
-.open .langs:has(:disabled){display:none}
 .sub{min-height:106px;margin:12px auto;max-width:50ch}
 .sub .who{color:var(--gold);font-size:.85rem;font-weight:600}
 .sub p{font-size:clamp(1.06rem,1.6vw,1.24rem);line-height:1.48;margin:5px 0 0;overflow-wrap:anywhere}
@@ -148,7 +141,6 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   #orb{width:100vw}
   #motion{right:0;bottom:0}
   .readout{font-size:.8rem;gap:10px}
-  .langs button{padding:7px 10px}
   .round,.pillBtn{font-size:.92rem;gap:7px;padding:12px 18px;min-height:50px}
   .dial{gap:10px}
   .consent{font-size:.8rem}
@@ -159,7 +151,6 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 @media(max-width:365px){
   .round,.pillBtn{font-size:.85rem;padding:10px 12px}
   .rows dt svg{display:none}
-  .langs button{padding:7px 7px;font-size:.85rem}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
@@ -213,7 +204,6 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   .top{min-height:64px}
   h1{font-size:clamp(2.6rem,6vw,4.25rem);margin:8px 0}
   .orbWrap{height:clamp(184px,30svh,235px)}
-  .langs{margin:12px auto}
   .dial{margin:12px 0 8px}
 }
 @media(max-height:660px){
@@ -273,12 +263,6 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
       <div class="readout">
         <div class="live" id="live"><i></i><span id="timer">Ready</span></div>
         <div class="state" id="status" aria-live="polite"></div>
-      </div>
-      <div class="langs" role="group" aria-label="Language" id="langSeg">
-        <button type="button" data-lang="auto" aria-pressed="true">Auto</button>
-        <button type="button" data-lang="en" aria-pressed="false">English</button>
-        <button type="button" lang="hi" data-lang="hi" aria-pressed="false">हिंदी</button>
-        <button type="button" lang="mr" data-lang="mr" aria-pressed="false">मराठी</button>
       </div>
 
       <div class="sub" id="sub" aria-live="polite"></div>
@@ -364,7 +348,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   </details>
 
   <div class="note">
-    <p>Start a call and speak in Marathi, Hindi or English. Auto listens for your language. You can also set it yourself. The appointment flow uses scripted questions for a fictional request.</p>
+    <p>Start a call and speak in Marathi, Hindi or English. Aditi detects your language automatically. The appointment flow uses scripted questions for a fictional request.</p>
     <p>Calls use Sarvam AI for speech recognition and voice. When unavailable, browser speech may send audio to the browser provider and listen in one language at a time. You can use the buttons or type. Play sample uses browser voices without a microphone.</p>
     <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
@@ -483,7 +467,7 @@ var $ = function (id) { return document.getElementById(id); };
 var elLog = $('log'), elStatus = $('status'), elChips = $('chips'), elSub = $('sub');
 var btnStart = $('btnStart'), btnMic = $('btnMic'), btnEnd = $('btnEnd'), sayRow = $('sayRow');
 var figStart = $('figStart'), figMic = $('figMic'), figEnd = $('figEnd');
-var typed = $('typed'), soundOn = $('soundOn'), langSeg = $('langSeg');
+var typed = $('typed'), soundOn = $('soundOn');
 
 function applyBranding() {
   $('devClinic').textContent = CONFIG.clinicName;
@@ -653,7 +637,7 @@ function voiceFor(lang) {
 }
 
 /* ---------- STATE ---------- */
-var S = { active: false, auto:true, lang:AditiTurns.preferred(navigator.languages || [navigator.language]), step: 'idle', data: {}, misses: 0, token: 0, micBlocked: false, sent: null, t0: 0, tick: null };
+var S = { active: false, lang:AditiTurns.preferred(navigator.languages || [navigator.language]), step: 'idle', data: {}, misses: 0, token: 0, micBlocked: false, sent: null, t0: 0, tick: null };
 
 function T() { return L[S.lang]; }
 
@@ -664,7 +648,7 @@ function setStatus(kind) {
     speaking: 'Aditi is speaking…',
     processing: 'Understanding…',
     listening: S.phonePart ? 'Got ' + S.phonePart.length + ' digits · continue' :
-      'Listening… ' + (S.auto ? 'Auto · ' : '') + T().name,
+      'Listening… ' + T().name,
     tap: 'Tap the mic to speak, use a button, or type.',
     typeOnly: 'Voice input is not available here. Use the buttons or type.',
     blocked: 'Microphone is blocked. Allow it in the browser, or use the buttons and typing.',
@@ -941,7 +925,7 @@ async function armMic(interruptible) {
       if (my !== S.token) return;
       setStatus('processing');
       try {
-        var result = await audio.transcribe(clip, S.auto ? 'unknown' : T().code);
+        var result = await audio.transcribe(clip, 'unknown');
         if (my !== S.token) return;
         if (result.text) handle(result.text, result.lang);
         else retryListen();
@@ -1007,13 +991,11 @@ function handle(text, detected) {
   if (!S.active || !text || S.step === 'done' || S.step === 'handover') return;
   interrupt();
   S.misses = 0;
-  if (S.auto) {
-    var spoken = ['mr','hi','en'].includes(detected) && S.step !== 'phone' &&
-      S.step !== 'name' && S.step !== 'confirm' && !/^[\d०-९\s+.()-]+$/.test(text);
-    // Preserve the conversation language for short names, digits and confirmations.
-    S.lang = AditiTurns.detect(text, spoken ? detected : S.lang);
-    elSub.lang = S.lang;
-  }
+  var spoken = ['mr','hi','en'].includes(detected) && S.step !== 'phone' &&
+    S.step !== 'name' && S.step !== 'confirm' && !/^[\d०-९\s+.()-]+$/.test(text);
+  // Preserve the conversation language for short names, digits and confirmations.
+  S.lang = AditiTurns.detect(text, spoken ? detected : S.lang);
+  elSub.lang = S.lang;
   caption('user', text); clearChips(); typed.value = '';
   var t = normalize(text).trim(), tt = T();
 
@@ -1150,7 +1132,6 @@ function stopSample(complete) {
   $('sampleLabel').textContent = 'Replay sample';
   $('stopSample').hidden = true;
   $('sample').hidden = figStart.hidden = false;
-  langSeg.querySelectorAll('button').forEach(function(b){ b.disabled = false; });
   $('timer').textContent = 'Ready';
   $('live').className = 'live';
   setPill(complete ? 'Sample ready' : 'Sample stopped','demo');
@@ -1170,7 +1151,6 @@ function playSample() {
   figStart.hidden = true;
   $('stopSample').hidden = false;
   $('stopSample').focus({preventScroll:true});
-  langSeg.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
   $('timer').textContent = 'Sample';
   $('live').className = 'live on';
   var slot = {day:'tomorrow',h:Math.min(CONFIG.openHour+1,CONFIG.closeHour-1),min:0};
@@ -1231,7 +1211,7 @@ soundOn.addEventListener('change',function(){
 
 function startCall() {
   if (sampleActive || S.active) return;
-  if (S.auto) S.lang = AditiTurns.preferred(navigator.languages || [navigator.language]);
+  S.lang = AditiTurns.preferred(navigator.languages || [navigator.language]);
   showTicket(false);
   document.dispatchEvent(new Event('aditi:interactive:start'));
   S.active = true; S.data = {}; S.misses = 0; S.micBlocked = false; S.sent = null;
@@ -1260,7 +1240,6 @@ function endCall(finished) {
   figStart.hidden = false; figEnd.hidden = true; figMic.hidden = true; sayRow.hidden = true;
   $('capStart').textContent = 'Call again';
   btnStart.focus({preventScroll:true});
-  Array.prototype.forEach.call(langSeg.querySelectorAll('button'), function (b) { b.disabled = false; });
   setStatus('ended');
   $('privacyHint').textContent = 'Demo ended. No appointment was booked. Calls use Sarvam AI or browser speech. Use fictional details.';
   if (finished !== true) { setPill('Call ended', ''); }
@@ -1278,15 +1257,6 @@ btnMic.addEventListener('click', function () {
 });
 $('btnSend').addEventListener('click', function () { handle(typed.value); });
 typed.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); handle(typed.value); } });
-langSeg.addEventListener('click', function (e) {
-  var b = e.target.closest('button[data-lang]'); if (!b || b.disabled) return;
-  if (S.active && ['done','handover'].includes(S.step)) return;
-  S.auto = b.dataset.lang === 'auto';
-  S.lang = S.auto ? AditiTurns.preferred(navigator.languages || [navigator.language]) : b.dataset.lang;
-  elSub.lang = S.lang;
-  if (S.active) say(repeatPrompt());
-  Array.prototype.forEach.call(langSeg.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-});
 $('btnWa').addEventListener('click', function () {
   window.open('https://wa.me/' + CONFIG.clinicWhatsApp + '?text=' + encodeURIComponent(summaryText()), '_blank', 'noopener');
 });
