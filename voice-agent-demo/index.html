@@ -384,7 +384,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   </div>
 </main>
 </div>
-<script src="./voice-turns.js?v=4"></script>
+<script src="./voice-turns.js?v=5"></script>
 <script src="./sarvam-call.js?v=4"></script>
 <script>
 (function () {
@@ -448,7 +448,7 @@ var L = {
     faqHours: function (h) { return 'We are open from ' + h + '.'; },
     faqFee: function (f) { return f ? 'The consultation fee is ' + f + '.' : 'Our team will share the exact fee when they confirm.'; },
     faqAddr: function (a) { return a ? 'We are at ' + a + '. The team will also send the location on WhatsApp.' : 'Our team will share the location on WhatsApp.'; },
-    retry: 'Does that time work for you?',
+    retry: 'Say yes if that time works, or no to choose a different time.',
     reasons: ['Toothache', 'Teeth cleaning', 'Braces enquiry', 'General checkup'],
     yes: 'Yes', no: 'No' },
   hi: { code: 'hi-IN', name: 'हिंदी',
@@ -467,7 +467,7 @@ var L = {
     faqHours: function (h) { return 'हम ' + h + ' खुले रहते हैं।'; },
     faqFee: function (f) { return f ? 'परामर्श शुल्क ' + f + ' है।' : 'सही शुल्क क्लिनिक की टीम पक्का करते समय बता देगी।'; },
     faqAddr: function (a) { return a ? 'हम ' + a + ' में हैं। टीम लोकेशन WhatsApp पर भी भेज देगी।' : 'लोकेशन टीम WhatsApp पर भेज देगी।'; },
-    retry: 'ये समय ठीक रहेगा?',
+    retry: 'ये समय ठीक है तो हाँ कहिए। समय बदलने के लिए नहीं कहिए।',
     reasons: ['दांत में दर्द', 'दांतों की सफाई', 'ब्रेसेस की जानकारी', 'सामान्य जांच'],
     yes: 'हाँ', no: 'नहीं' },
   mr: { code: 'mr-IN', name: 'मराठी',
@@ -486,7 +486,7 @@ var L = {
     faqHours: function (h) { return 'आम्ही ' + h + ' उघडे असतो.'; },
     faqFee: function (f) { return f ? 'सल्लामसलत फी ' + f + ' आहे.' : 'अचूक फी क्लिनिकची टीम निश्चित करताना सांगेल.'; },
     faqAddr: function (a) { return a ? 'आम्ही ' + a + ' येथे आहोत. टीम लोकेशन WhatsApp वरही पाठवेल.' : 'लोकेशन टीम WhatsApp वर पाठवेल.'; },
-    retry: 'ही वेळ चालेल का?',
+    retry: 'ही वेळ चालत असेल तर हो म्हणा. बदलायची असेल तर नाही म्हणा.',
     reasons: ['दात दुखतोय', 'दातांची स्वच्छता', 'ब्रेसेसची माहिती', 'सामान्य तपासणी'],
     yes: 'होय', no: 'नाही' }
 };
@@ -883,10 +883,6 @@ function extractName(raw) {
   s = s.replace(/\s+(hai|है|आहे|ahe|hoon|हूँ|हूं)\s*$/i, '').trim().split(/\s+/).slice(0, 3).join(' ');
   return s.replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); }) || '—';
 }
-function isYes(t) {
-  return /^(?:yes(?: please| that works| confirm(?: kara| karo| करा| करो)?| चालेल| chalel| ठीक है| बरोबर)?|yeah|yep|ok(?:ay)?|sure|confirm(?: it| kara| करो| करा| karo| kar do| कर दो)?|(?:haan|ha|हाँ|हां|जी हाँ|होय|हो|ho)(?: please| चालेल| बरोबर| chalel| ठीक है| चलेगा| confirm(?: kara| karo| कर दो| करा| करो)?| ok(?:ay)?)?|chalel|chalega|ठीक(?: है| आहे)?|बरोबर|चलेगा|चालेल|कर दो|कर द्या|कर दीजिए)$/.test(t.trim());
-}
-function isNo(t) { return /^(?:no(?: thanks)?|nope|nahi|nahin|नहीं|नाही|नको|नकोय|नाही चालणार|no change it|no दुसरी वेळ|change time|time बदला)$/.test(t.trim()); }
 function validName(value) {
   return /^[\p{L}][\p{L}\p{M}'’-]+(?:\s+[\p{L}][\p{L}\p{M}'’-]*){0,2}$/u.test(value)
     && !/(?:^|\s)(?:the|this|yes|no|please|okay|ok|thank|hello|sir|hi|testing|test|noise|music|you|your|my|name|is|how|help|can|what|want|need|would|will|have|number|appointment|आहे|माझे|माझं|मला|नाव|नंबर|तुमचं|है|नाम|मुझे|बोल|सांगा|हाँ|हो|नाही|नहीं)(?:\s|$)/i.test(value);
@@ -1110,11 +1106,11 @@ function handle(text, detected, fromMic) {
   interrupt();
   S.misses = 0;
   var request = AditiTurns.languageRequest(text);
-  var simpleReply = isYes(normalize(text)) || isNo(normalize(text));
+  var decision = AditiTurns.decision(text);
   // Use the speech service's language as an initial hint. Names, phone
   // digits and short answers should not change the language of the call.
   if (request) S.lang = request;
-  else if (!simpleReply && (S.step === 'reason' || S.step === 'slot' || faqAnswer(text))) {
+  else if (!decision && (S.step === 'reason' || S.step === 'slot' || faqAnswer(text))) {
     S.lang = AditiTurns.detect(text, S.lang, S.languageSet ? '' : (detected || S.lang));
   }
   elSub.lang = S.lang;
@@ -1177,31 +1173,31 @@ function handle(text, detected, fromMic) {
   var reason = /(dentist|dental|consultation|consult|cap fitting|whitening|extraction|gum|aligner|cleaning|check[ -]?up|braces|implant|pain|tooth|teeth|cavity|root canal|wisdom|filling|scaling|दात|दाँत|दांत|तपासणी|दुखत|सफाई|दर्द|जांच|जाँच|क्लीनिंग|चेक अप|पेन होत|ब्रेसेस|डेंटल|रूट कॅनल|रूट कैनाल|चेकअप|दाढ|हिरड|उपचार|मसूड़|daat|dant|clean kar|dukhata|dukht|dard|tapasa?ni|safai)/i.test(rest);
   var bareName = S.step === 'name' && !phone && !timeHint && !reason && !booking && !/\d/.test(t) && validName(text.replace(/[.!।,]+$/, '').trim());
   if (S.step === 'name' && S.pendingName) {
-    if (isNo(t)) { S.pendingName = ''; say(tt.askName); return; }
-    if (isYes(t)) name = S.pendingName;
+    if (decision === 'no') { S.pendingName = ''; say(tt.askName); return; }
+    if (decision === 'yes') name = S.pendingName;
   }
   if (fromMic && !faq && !phone && !name && !slot && !reason) {
     // A short name could be a nearby conversation. Confirm it by voice first.
-    if (bareName && !isYes(t) && !isNo(t)) {
+    if (bareName && !decision) {
       S.pendingName = extractName(text);
       say(repeatPrompt());
       return;
     }
     var relevant = (S.step === 'reason' && booking) ||
       (S.step === 'phone' && /\d/.test(t)) || (S.step === 'slot' && (timeHint || /\d/.test(t))) ||
-      (S.step === 'confirm' && (isYes(t) || isNo(t)));
+      S.step === 'confirm'; // Ask for clarification instead of silently dropping an ambiguous reply.
     if (!relevant) { listen(); return; }
   }
   if (faq) S.languageSet = true;
   if (faq && !slot && !phone && !name) { say(faq + ' ' + repeatPrompt()); return; }
 
   if (S.step === 'confirm' && !slot && !phone && !name) {
-    if (isNo(t)) {
+    if (decision === 'no') {
       delete d.slot;
       S.pendingTime = S.pendingDay = '';
       resetTicket(); updateTicket(); setStep('slot'); say(tt.askSlot);
     }
-    else if (isYes(t)) {
+    else if (decision === 'yes') {
       setStep('done'); setStatus(CONFIG.leadWebhookUrl ? 'Sending to the clinic…' : 'Preparing preview…');
       var generation = S.token;
       submitLead().then(function (r) {

@@ -108,13 +108,48 @@
     return close;
   }
 
+  // Accept a sequence of complete agreement phrases. Never confirm from just
+  // the first word of "yes, but…" or by treating every "नाही" as a rejection.
+  const agreements = [
+    /^(?:होय|हो|ho|haan|ha|हाँ|हां|जी हाँ|yes|yeah|yep|sure|ok|okay|ओके)$/,
+    /^(?:(?:मला |ही वेळ |मला ही वेळ )?(?:चालेल|चालते)|chalel|बरोबर|ठीक आहे|ठीक है|ठीक|चलेगा|chalega|that works(?: for me)?|sounds good)$/,
+    /^(?:(?:मला )?(?:काहीच? )?(?:हरकत|अडचण|प्रॉब्लेम|problem) नाही(?:ये)?|(?:mala )?(?:kaahi |kahi )?(?:harkat|harakat|problem) nahi|(?:मुझे )?कोई (?:दिक्कत|समस्या|प्रॉब्लम|problem) नहीं(?: है)?|koi (?:dikkat|problem) nahi[n]?|no (?:problem|issues?|worries))$/,
+    /^(?:(?:appointment |अपॉइंटमेंट )?(?:confirm|कन्फर्म|कंफर्म)(?: it| kara| करो| करा| karo| kar do| कर दो| कर द्या| कर दीजिए)?|कर दो|कर द्या|कर दीजिए)$/
+  ];
+  const declines = [
+    /^(?:no(?: thanks)?|nope|nahi|nahin|नहीं|नाही|नको|नकोय|नाही चालणार|(?:नाही )?(?:मला )?(?:ही वेळ )?(?:चालणार नाही|चालणार नाहीये|जमणार नाही|नको)|(?:नहीं )?(?:ये समय )?नहीं चलेगा|(?:that |it )?(?:won't|doesn't) work)$/,
+    /^(?:(?:हो पण |yes but |no |नाही |नहीं )?(?:वेळ बदला|दुसरी वेळ|वेळ बदलायची आहे|time बदला|समय बदल दो|change it|change (?:the )?time|change the slot))$/
+  ];
+
+  function decision(text) {
+    const reply = text.toLowerCase().normalize('NFC')
+      .replace(/’/g, "'").replace(/[,।.!?…–—]+/gu, ' ').trim().replace(/\s+/g, ' ');
+    if (!reply || reply.length > 160) return '';
+    if (declines.some(pattern => pattern.test(reply))) return 'no';
+    const words = reply.replace(/ please$/, '').split(' ');
+    // Match the longest phrase first, requiring every remaining word to agree.
+    for (let start = 0; start < words.length;) {
+      let end = words.length;
+      while (end > start) {
+        const phrase = words.slice(start, end).join(' ');
+        if (agreements.some(pattern => pattern.test(phrase))) break;
+        end--;
+      }
+      if (end === start) return '';
+      start = end;
+    }
+    return 'yes';
+  }
+
   function echo(key, prompt) {
     if (!prompt || !key) return false;
     if (key === prompt) return true;
+    // A decline can reuse most of the question's words. Do not drop a veto.
+    if (decision(key) === 'no') return false;
     const words = key.split(' ');
     if (words.length < 3) return false;
     const previous = new Set(prompt.split(' '));
     return words.filter(w => previous.has(w)).length / words.length >= .8;
   }
-  root.AditiTurns = { preferred, detect, languageRequest, voice, listen, echo };
+  root.AditiTurns = { preferred, detect, languageRequest, voice, listen, echo, decision };
 })(globalThis);
