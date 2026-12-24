@@ -37,7 +37,7 @@
 
 <script defer src="/assets/js/analytics.js"></script>
 <link rel="stylesheet" href="/assets/css/business.css">
-<link rel="stylesheet" href="/assets/css/cinema.css">
+<link rel="stylesheet" href="/assets/css/cinema.css?v=mobile2">
 </head>
 <body class="sai-page cinema">
 <a class="skip" href="#main">Skip to content</a>
@@ -51,7 +51,10 @@
 <main id="main">
 <section class="hero reception" aria-labelledby="promise">
   <div class="wrap hero-grid">
-    <div class="scene" aria-hidden="true"><canvas id="portrait" width="1500" height="850"></canvas></div>
+    <div class="scene" aria-hidden="true">
+      <img src="/assets/portrait.webp" alt="" fetchpriority="high">
+      <canvas id="portrait" width="1500" height="850"></canvas>
+    </div>
     <div class="pitch">
       <p class="label rise">AI business automation</p>
       <h1 id="promise" class="rise">Your business,<br><span>always on.</span></h1>
@@ -193,7 +196,7 @@
 </div></section>
 </main>
 <script src="/assets/js/main.js?v=actions1" defer></script>
-<script src="/assets/js/portrait.js" defer></script>
+<script src="/assets/js/portrait.js?v=mobile2" defer></script>
 <script src="/assets/js/reception.js?v=cinema1" defer></script>
 <footer class="sai-foot">
   <div class="sai-row">

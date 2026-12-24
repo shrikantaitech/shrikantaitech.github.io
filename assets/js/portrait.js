@@ -168,7 +168,9 @@ function draw(t,burst){
     return [px,y*ct+depth*st];
   }
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.clearRect(0,0,width,height);
+  // Cover the poster only in a painted frame. A transparent surface leaves it visible.
+  ctx.fillStyle='#050910';
+  ctx.fillRect(0,0,width,height);
   ctx.setTransform(s,0,0,-s,ox,oy);
   ctx.globalCompositeOperation='lighter';
   haze(0,1,12,'#003496',.35);
