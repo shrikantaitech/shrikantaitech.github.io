@@ -4,10 +4,11 @@
   const id = 'G-5RV4ZN73DK';
   const key = 'sai_analytics_consent';
   const path = location.pathname.replace(/\/index\.html$/, '/');
-  const marketing = ['/', '/services.html', '/products.html', '/about.html', '/privacy.html',
+  const marketing = ['/sales-automation.html', '/ngo-automation.html', '/', '/services.html', '/products.html', '/about.html', '/privacy.html',
     '/dental-clinic-software-pune.html', '/whatsapp-automation-for-clinics-pune.html',
     '/voice-ai-receptionist-for-clinics.html', '/laundry-ai-automation-pune.html'];
   const actions = {
+    '/consultation.html': 'Demo request',
     '/voice-agent-demo/': 'Aditi voice demo',
     '/contact.html': 'Contact',
     '/card/': 'Business card'

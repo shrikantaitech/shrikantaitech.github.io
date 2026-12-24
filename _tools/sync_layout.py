@@ -11,15 +11,33 @@ def header(path):
     active = '/' if path == 'index.html' else '/' + path
     if path.startswith(('blog/', 'tools/')):
         active = '/' + path.split('/')[0] + '/'
-    links = []
-    for href, label in PAGES:
+    menus = {
+        'Solutions': [
+            ('AI & automation', [('/services.html#s1','AI assistants'),('/services.html#s2','Voice receptionists'),('/services.html#s3','WhatsApp automation'),('/services.html#s4','Sales CRM & workflows')]),
+            ('Software', [('/products.html','Product portfolio'),('/dentaldesk/','DentalDesk'),('/services.html#s6','Web applications'),('/services.html#s7','API integration')]),
+            ('See it work', [('/voice-agent-demo/','Try the voice demo'),('/#workflow','Run a sample enquiry'),('/#portfolio','Explore workflows'),('/services.html','All services')])],
+        'Industries': [
+            ('Clinics', [('/dental-clinic-software-pune.html','Dental practices'),('/voice-ai-receptionist-for-clinics.html','Clinic reception'),('/whatsapp-automation-for-clinics-pune.html','Patient reminders')]),
+            ('Local services', [('/laundry-ai-automation-pune.html','Laundry & dry cleaning'),('/ngo-automation.html','NGOs & volunteers'),('/sales-automation.html','Sales teams')]),
+            ('Plan a pilot', [('/tools/dental-clinic-growth-audit/','Dental clinic audit'),('/tools/business-automation-assessment/','Business assessment'),('/#audit','Free consultation')])],
+        'Resources': [
+            ('Business tools', [('/tools/','All free tools'),('/tools/missed-call-revenue-calculator/','Missed call calculator'),('/tools/whatsapp-automation-roi/','WhatsApp ROI')]),
+            ('Guides', [('/blog/','All articles'),('/blog/ai-receptionist-cost-india/','AI receptionist costs'),('/blog/reduce-dental-no-shows/','Reducing no-shows')]),
+            ('Demos', [('/voice-agent-demo/','Meet Aditi'),('/#savings','Time calculator'),('/consultation.html','Request a demo')])]
+    }
+    def anchor(href, label):
         current = ' aria-current="page"' if active == href else ''
-        links.append(f'<a href="{href}"{current}>{label}</a>')
+        return f'<a href="{href}"{current}>{label}</a>'
+    links = []
+    for title, groups in menus.items():
+        cols = ''.join('<div><b>'+heading+'</b>'+''.join(anchor(*item) for item in items)+'</div>' for heading, items in groups)
+        links.append(f'<details class="sai-menu"><summary>{title}</summary><div class="sai-mega">{cols}</div></details>')
+    links.extend(anchor(*item) for item in PAGES[-2:])
     return f'''<header class="sai-bar">
   <div class="sai-row">
     {MARK}
     <button class="sai-toggle" type="button" aria-controls="sai-links" aria-expanded="false" aria-label="Open navigation"><span></span></button>
-    <nav id="sai-links" aria-label="Main navigation">{"".join(links)}<a class="sai-audit" href="/#audit">Free audit <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a></nav>
+    <nav id="sai-links" aria-label="Main navigation">{"".join(links)}<a class="sai-audit" href="/consultation.html">Book demo <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a></nav>
   </div>
 </header>'''
 
@@ -37,7 +55,7 @@ def footer(path):
         ('/dental-clinic-software-pune.html','Dental clinics'),
         ('/whatsapp-automation-for-clinics-pune.html','WhatsApp for clinics'),
         ('/voice-ai-receptionist-for-clinics.html','Voice AI for clinics'),
-        ('/laundry-ai-automation-pune.html','Laundry and dry cleaning')]
+        ('/laundry-ai-automation-pune.html','Laundry and dry cleaning'),('/ngo-automation.html','NGOs'),('/sales-automation.html','Sales teams')]
     return f'''<footer class="sai-foot">
   <div class="sai-row">
     <div>{MARK}<p>AI assistants, automation and custom software for clinics and businesses.</p>

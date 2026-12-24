@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shrikantai-dentaldesk-v6';
+const CACHE_NAME = 'shrikantai-dentaldesk-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
