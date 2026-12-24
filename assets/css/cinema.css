@@ -1,0 +1,150 @@
+/* A full-width stage followed by a working, editable example. */
+body.cinema{
+  --paper:#050910;--ink:#f5f9ff;--muted:#a5b3c8;--line:#202c3c;
+  --sai-night:#050910;--sai-mint:#7bf4ea;--accent-dark:#77ddd9;--accent:#1860b8;
+  background:#050910;color:var(--ink)
+}
+.cinema .sai-bar{background:#050910eb;backdrop-filter:blur(20px);border-color:#dae6ff17}
+.cinema .hero.reception{display:block;padding:0 0 40px;background:radial-gradient(ellipse 45% 55% at 76% 35%,#09203f75,transparent),#050910;isolation:isolate}
+.cinema .hero.reception:before{display:none}
+.cinema .hero-grid{position:relative;display:flex;align-items:center;min-height:clamp(450px,calc(100svh - 343px),690px);padding-block:clamp(35px,4.3vh,75px)}
+.cinema .pitch{width:56%;max-width:none;pointer-events:none}
+.cinema .pitch a{pointer-events:auto}
+.cinema .hero h1{font:600 clamp(60px,6.35vw,86px)/1.035 var(--sai-type);letter-spacing:-.073em;text-wrap:initial;margin-bottom:22px}
+.cinema .hero h1 span{background:linear-gradient(103deg,#8efee7,#62cfff 55%,#aea2ff);background-clip:text;-webkit-background-clip:text;color:transparent}
+.cinema .hero p.lead{max-width:42ch;font-size:clamp(16px,1.4vw,19px);color:#bdc9d9;line-height:1.6;margin:0}
+.cinema .hero .label{letter-spacing:.19em;color:#99ebee;font-size:11px;margin:0 0 19px}
+.cinema .hero .label:before{border-radius:0;width:31px;height:1px;box-shadow:none}
+.cinema .hero .btn-row{margin-top:26px}
+.cinema .hero .btn,.cinema #sai-links .sai-audit{border-radius:50px}
+.cinema .hero .btn.accent{background:linear-gradient(108deg,#8cf9e3,#7ce5ff);border:none;box-shadow:0 3px 30px #64ffef18}
+.cinema .hero .btn.ghost{border:1px solid #ffffff36;background:#10182785}
+.cinema .hero .btn.ghost:hover{background:#233554}
+.cinema .hero .btn.ghost svg{color:#83e4f4}
+.cinema .hero .estimate-link{font-size:13px;color:#b3c6df;margin-top:22px;font-weight:450}
+.cinema .hero .estimate-link span{color:var(--sai-mint);margin:0 7px 0 0}
+.scene{position:absolute;left:34%;width:77%;height:119%;max-height:730px;top:50%;transform:translateY(-50%);pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 18%,#000 96%,transparent)}
+.scene canvas{width:100%;height:100%;display:block}
+.runway{position:relative;z-index:2}
+.cinema #workflow{display:grid;grid-template-columns:auto 1fr;gap:14px 1rem;max-width:none;border-radius:22px;padding:17px 24px 12px;background:linear-gradient(116deg,#0a1522ed,#10182ae6 72%,#141627df);border:1px solid #93bbef36;box-shadow:0 20px 65px #01060f73,inset 0 1px 0 #e6f8ff09;backdrop-filter:blur(22px)}
+.cinema .demo-head,.cinema .demo-options{margin:0;gap:12px}
+.cinema .demo-head>span{display:flex;align-items:center;font:650 11px/1.5 var(--sai-type);color:#d8e6fa;gap:10px;letter-spacing:.13em}
+.cinema .demo-head>span:before{content:'';width:7px;height:7px;background:var(--sai-mint);border-radius:50%;box-shadow:0 0 14px #66fff5}
+.cinema .demo-options{justify-content:flex-end}
+.cinema #workflow :is(select,button){padding:8px 13px;font-size:13px}
+.cinema #workflow #replay,.cinema #workflow #motion{font-weight:450;padding:8px}
+.cinema .demo-options div{padding:3px;background:#0005;border:1px solid #ffffff12;border-radius:30px}
+.cinema #workflow .demo-options button{border-radius:30px}
+.cinema #workflow [aria-pressed=true]{background:#204353;color:#a3faf1}
+.cinema #workflow select{background:#111d30;border-color:#94abc73b;border-radius:30px}
+.steps{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:42px}
+.cinema #demo-output{display:contents}
+.cinema #workflow :is(.incoming,.reply,.handoff){
+ margin:0;width:100%;min-width:0;padding:14px 17px;background:#101f30a6;border:1px solid #b9d6ff24;box-shadow:none;border-radius:14px;display:block;font-size:15px;color:#e6effc}
+.cinema #workflow .reply{background:linear-gradient(105deg,#16283b,#222544)}
+.cinema #workflow .handoff{background:#10222e}
+.cinema #workflow .handoff:before{display:none}
+.cinema #workflow #task,.cinema #workflow #response{min-height:0;font-size:15px}
+.cinema #workflow :is(.incoming label,.reply b,.handoff b){font-size:13px;color:#81ecdc;min-height:21px;margin:0 0 6px}
+.cinema #workflow .reply b{color:#c4c1ff}
+.cinema #workflow .done{float:left;width:18px;height:18px;margin:1px 9px 0 0;background:#8af6e6}
+.cinema #workflow .done svg{width:12px}
+.cinema #workflow .handoff b{display:block}
+.cinema #workflow .incoming div{margin:0;gap:5px}
+.cinema #workflow #enquiry{padding:0 0 5px;width:0;font-size:16px}
+.cinema #workflow #run-demo{width:32px;height:32px;padding:5px}
+.steps .incoming:after,.steps .reply:after{content:"";position:absolute;width:42px;left:100%;height:2px;top:50%;background:linear-gradient(90deg,#425376 25%,#83f9ff,#425376 75%) 0 50%/300% 100%;animation:travel 3.2s linear infinite}
+.steps .reply:after{animation-delay:1.5s}
+@keyframes travel{from{background-position:100% 50%}to{background-position:0% 50%}}
+.cinema #workflow #demo-note{grid-column:1/-1;font-size:12px;color:#a6b4ca;margin:0;text-align:left}
+.cinema #workflow.paused *,.cinema #workflow.paused :after{animation:none!important}
+.cinema #portfolio,.cinema #savings,.cinema #work,.cinema #audit{background:#080f19}
+.cinema #work,.cinema #savings{background:#050910}
+.cinema .section{border-color:var(--line)}
+.cinema main .section .label,.cinema .cases a span,.cinema .cases a b,.cinema .stack a,.cinema .examples a,.cinema .section .eyebrow{color:var(--sai-mint)}
+.cinema .cases a,.cinema .examples article,.cinema .caps>div{background:linear-gradient(125deg,#0e1d30,#0b121d);border-color:#22324a}
+.cinema .cases a:hover{box-shadow:0 8px 35px #316ddd15;border-color:#6a94c3}
+.cinema .section p,.cinema:has(#workflow) main .section .muted,.cinema:has(#workflow) main .caps p{color:#b5c6da}
+.cinema .section h3,.cinema .section h2,.cinema .section summary{color:#f1f7ff}
+.cinema .section :is(.timeline li,.estimate,.stack li){border-color:#34435b}
+.cinema .estimate output,.cinema .sliders output{color:var(--sai-mint)}
+.cinema .section .btn.ghost{color:#fff;border-color:#8eaccb}
+.cinema .section .btn.accent{background:var(--sai-mint);color:#041622;border:none}
+.cinema #faq details{border-bottom:1px solid #ffffff26;padding:1.1em 0;cursor:pointer}
+.cinema #faq summary{font-weight:600}
+.cinema #faq details p{margin-top:14px}
+@media(max-width:1050px){
+ .cinema #workflow{padding:14px}
+ .steps{gap:24px}
+ .steps .incoming:after,.steps .reply:after{width:24px}
+ .cinema .pitch{width:54%}
+ .cinema #workflow :is(.incoming,.reply,.handoff){padding:11px}
+}
+@media(max-width:860px){
+ .cinema .hero-grid{min-height:410px}
+ .cinema .hero h1{font-size:clamp(41px,6.6vw,57px)}
+ .cinema .hero .btn-row .btn{font-size:14px;padding:12px 14px}
+ .cinema .scene{width:76%;left:36%}
+ .cinema .demo-head,.cinema .demo-options{grid-column:1/-1;justify-content:space-between}
+ .cinema #workflow{gap:10px}
+}
+@media(max-width:720px){
+ .cinema .hero-grid{display:flex;flex-direction:column;align-items:center;padding-top:0;padding-bottom:27px;gap:0}
+ .cinema .scene{position:relative;inset:auto;transform:none;width:145%;height:clamp(260px,72vw,365px);margin:-4% 0 -3%;flex:none}
+ .cinema .pitch{width:100%;text-align:center}
+ .cinema .hero .label,.cinema .btn-row{justify-content:center}
+ .cinema .hero .label{font-size:10px;margin-bottom:11px}
+ .cinema .hero .label:before{display:none}
+ .cinema .hero h1{font-size:clamp(39px,11.4vw,60px);margin-bottom:14px}
+ .cinema .hero p.lead{font-size:16px;margin:0 auto;line-height:1.5}
+ .cinema .hero .btn-row{margin-top:21px;gap:9px}
+ .cinema main .hero .btn-row .btn{flex:initial;font-size:14px;padding:11px 14px}
+ .cinema .hero .estimate-link{display:none}
+ .cinema .steps{grid-template-columns:1fr;gap:20px}
+ .cinema .steps .incoming:after,.cinema .steps .reply:after{top:100%;left:50%;width:2px;height:20px;background:linear-gradient(#78f6db,#5b73fc)}
+ .cinema #workflow :is(select,button){font-size:13px;padding:8px}
+ .cinema #workflow .demo-options{flex-wrap:wrap;gap:6px}
+ .cinema #workflow #replay,.cinema #workflow #motion{padding:6px}
+ .cinema #workflow .demo-head>span{font-size:10px}
+}
+@media(max-width:380px){
+ .cinema .demo-options div{flex:1;justify-content:space-around}
+ .cinema #workflow .demo-options select{width:100%}
+ .cinema main .hero .btn-row .btn{font-size:13px;padding:10px}
+}
+@media(prefers-reduced-motion:reduce){.cinema #workflow *,.cinema #workflow :after{animation:none!important}}
+.cinema #workflow #demo-note{max-width:none}
+.cinema .bot-panel{--ink:#102039;--paper:#f5f8fc;--line:#dae5f1;--accent-dark:#204490;color:#162842}
+.cinema .fab-btn.call:hover{color:#101e33}
+.cinema .cases b{display:flex;align-items:center;gap:7px}
+.cinema .cases b:after{content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.cinema .hero-grid{min-height:clamp(405px,calc(100svh - 340px),690px)}
+@media(min-width:861px) and (max-height:820px){
+ .cinema .hero-grid{padding-block:22px}
+ .cinema .hero h1{font-size:clamp(55px,min(6.2vw,9vh),74px);margin-bottom:16px}
+ .cinema .hero .label{margin-bottom:13px}
+ .cinema .hero .btn-row{margin-top:18px}
+ .cinema .hero .estimate-link{margin-top:14px}
+ .cinema .hero p.lead{font-size:17px}
+ .cinema #workflow{gap:11px;padding-block:12px}
+}
+@media(min-width:861px) and (max-height:710px){
+ .cinema .hero-grid{min-height:340px;padding-block:22px}
+ .cinema .hero .estimate-link{display:none}
+ .cinema .hero p.lead{font-size:16px;max-width:48ch}
+ .cinema .hero h1{font-size:clamp(50px,8.8vh,63px)}
+ .cinema #workflow :is(.incoming,.reply,.handoff){padding:9px 14px}
+ .cinema #workflow{gap:8px;padding-block:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .cinema #workflow.playing:not(.paused) .incoming{animation:highlight 7.5s ease-in-out infinite}
+ .cinema #workflow.playing:not(.paused) .reply{animation:highlight 7.5s 2.4s ease-in-out infinite}
+ .cinema #workflow.playing:not(.paused) .handoff{animation:highlight 7.5s 4.8s ease-in-out infinite}
+ .cinema #workflow.playing:not(.paused) .done{animation:confirm .56s 5s both}
+ .steps .incoming:after,.steps .reply:after{animation-duration:7.5s;animation-delay:0s}
+ .steps .reply:after{animation-delay:2.4s}
+ @keyframes highlight{0%,37%,100%{box-shadow:none;border-color:#b9d6ff24}12%,26%{border-color:#65efe588;box-shadow:0 0 20px #53c7ff17,inset 0 0 25px #48caff0c}}
+ @keyframes travel{0%,20%{background-position:100% 50%}35%,100%{background-position:0% 50%}}
+}
+/* A frame rendered from the same mesh covers startup and browsers without canvas. */
+.scene:not(.ready){background:url("/assets/portrait.webp") center / contain no-repeat}

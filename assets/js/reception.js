@@ -38,7 +38,7 @@
   const copy = {
     en: {
       labels: ['WhatsApp enquiry', 'AI assistant', 'For your team', 'Replay', 'Run demo with this message'],
-      note: 'Try a sample question and press the arrow. Rule-based demo only. Nothing is sent or booked.',
+      note: 'Edit the question to try it. Rule-based simulation. Nothing is sent or booked.',
       price: ['Which service do you need? Our team will check the current price for you.', 'Team · Check rates and send a quote'],
       call: ['What time would you prefer a call? I’ll pass your request to the team.', 'Team · Arrange a callback'],
       status: ['Do you have your order number? Our team can check when it will be ready.', 'Laundry desk · Check order status'],
@@ -166,118 +166,25 @@
   calculate();
   byId('savings').hidden = false;
 
-  // Replay starts with a burst, then settles into a slower waveform while in view.
-  const canvas = byId('wave');
-  const ctx = canvas.getContext('2d');
   const motion = byId('motion');
-  let frame = 0;
   let paused = false;
-  let visible = !('IntersectionObserver' in window);
-  let phase = 0;
-  function draw(t) {
-    const {width, height} = canvas;
-    const mid = height / 2;
-    const gradient = ctx.createLinearGradient(0, 0, width, 0);
-    gradient.addColorStop(0, '#52fdd800');
-    gradient.addColorStop(.24, '#52fdd8');
-    gradient.addColorStop(.47, '#85ebff');
-    gradient.addColorStop(.65, '#7192ff');
-    gradient.addColorStop(.82, '#b788ff');
-    gradient.addColorStop(1, '#b788ff00');
-    ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = gradient;
-    ctx.globalCompositeOperation = 'lighter';
-    for (let row = 0; row < 36; row++) {
-      ctx.beginPath();
-      ctx.lineWidth = row % 9 === 0 ? 2 : 1.2;
-      ctx.globalAlpha = row % 9 === 0 ? .72 : .28;
-      const phase = row / 35;
-      for (let x = 0; x <= width; x += 5) {
-        const u = x / width;
-        const envelope = Math.sin(Math.PI * u);
-        const y = mid + envelope * (
-          51 * Math.sin(17 * u - 3 * t + phase * 3.8) +
-          29 * Math.cos(30 * u + 1.8 * t - phase * 2) +
-          15 * Math.sin(10 * u - t + phase * 9)
-        );
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.save();
-    ctx.translate(width / 2, mid);
-    const halo = ctx.createRadialGradient(0, 0, 45, 0, 0, 119);
-    halo.addColorStop(0, '#7cfcfff5');
-    halo.addColorStop(.4, '#40adff55');
-    halo.addColorStop(1, '#527aff00');
-    ctx.fillStyle = halo;
-    ctx.fillRect(-120, -120, 240, 240);
-    const core = ctx.createRadialGradient(-21, -30, 3, 0, 0, 64);
-    core.addColorStop(0, '#67ffe7');
-    core.addColorStop(.54, '#167ccb');
-    core.addColorStop(.93, '#352894');
-    core.addColorStop(1, '#c8eaff');
-    ctx.fillStyle = core;
-    ctx.beginPath();
-    ctx.arc(0, 0, 64, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.strokeStyle = '#9cefff99';
-    ctx.lineWidth = 1.3;
-    for (let n = 0; n < 4; n++) {
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 86, 67, t * .85 + n * .42, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'white';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 7;
-    for (let bar = -2; bar <= 2; bar++) {
-      const h = 24 - 7 * Math.abs(bar) + 6 * Math.sin(8 * t + bar);
-      ctx.beginPath();
-      ctx.moveTo(bar * 13, -h);
-      ctx.lineTo(bar * 13, h);
-      ctx.stroke();
-    }
-    ctx.restore();
+  function animateSignal() {
+    window.saiPortrait?.pulse();
   }
-  function animateSignal(restart = true) {
-    if (!ctx) return;
-    cancelAnimationFrame(frame);
-    if (restart && !paused) phase = 0;
-    draw(phase);
-    if (reduced.matches || paused || !visible || document.hidden) return;
-    let previous = performance.now();
-    function update(now) {
-      if (reduced.matches || paused || !visible) return;
-      const burst = phase < 3;
-      if (now - previous >= (burst ? 50 : 80)) {
-        phase += Math.min(now - previous, 100) * (burst ? .001 : .00035);
-        draw(phase);
-        previous = now;
-      }
-      frame = requestAnimationFrame(update);
-    }
-    frame = requestAnimationFrame(update);
+  function renderMotion() {
+    motion.hidden = reduced.matches;
+    motion.dataset.paused = String(paused);
+    motion.title = paused ? 'Play animation' : 'Pause animation';
+    motion.setAttribute('aria-label', motion.title);
+    stage.classList.toggle('paused', paused || reduced.matches);
+    window.saiPortrait?.pause(paused || reduced.matches);
   }
-  document.addEventListener('visibilitychange', () => animateSignal(false));
-  motion.hidden = !ctx;
   motion.addEventListener('click', () => {
     paused = !paused;
-    motion.dataset.paused = String(paused);
-    motion.title = paused ? 'Play waveform' : 'Pause waveform';
-    motion.setAttribute('aria-label', motion.title);
-    animateSignal(false);
+    renderMotion();
   });
-  reduced.addEventListener?.('change', () => animateSignal(false));
-  if ('IntersectionObserver' in window) {
-    const visibility = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      animateSignal(false);
-    });
-    visibility.observe(canvas);
-  }
+  reduced.addEventListener?.('change', renderMotion);
+  renderMotion();
   choose();
   if ('IntersectionObserver' in window) {
     let initial = true;
