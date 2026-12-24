@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-IN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setup pricing | ShrikantAI Innovation</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1120px;padding:24px;background:radial-gradient(ellipse at top right,#102946,transparent 50%),#050910;color:#f5f9ff;font:17px/1.6 system-ui}
+nav,header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+a,small,strong{color:#7bf4ea}
+nav a{text-decoration:none;font-weight:700}
+h1{font-size:clamp(32px,5vw,60px);line-height:1.3;letter-spacing:-.03em;margin:40px 0 10px}
+p{color:#bfccdd;margin:8px 0 20px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:16px;margin:28px 0}
+article,form,details{background:#0c1626;border:1px solid #273a54;border-radius:20px;padding:22px}
+article{display:flex;flex-direction:column}
+article p{flex:1}h2{font-size:21px;margin:0}
+strong{display:block;font-size:31px}
+button,input,select{font:inherit;padding:11px 14px;border-radius:12px;width:100%;margin:8px 0 16px}
+button{background:#7bf4ea;color:#061222;border:none;font-weight:700;cursor:pointer;margin:16px 0 0}
+input,select{background:#050910;color:white;border:1px solid #54647a}
+details{margin:20px 0}summary{cursor:pointer}video{width:100%;margin-top:16px}
+form{max-width:720px;margin:32px auto}label{display:block}
+</style>
+<nav><a href="/">← ShrikantAI Innovation</a><a id="language" href="?lang=mr" lang="mr">मराठी</a></nav>
+<main>
+<h1 data-mr="व्यवसायासाठी सेवा आणि दर">Business setup pricing</h1>
+<p data-mr="हे अंदाजे सुरुवातीचे दर आहेत. मासिक सपोर्ट ऐच्छिक आहे. API, कॉल आणि मेसेजचा खर्च वेगळा असेल. काम आणि अंतिम दर आधी ठरवू.">Estimated starting prices. Monthly support is optional. API, call and messaging charges are extra. We’ll confirm scope and price before setup.</p>
+<details><summary data-mr="एका मिनिटात ३ नमुने पहा · इंग्रजी आणि मराठी">Watch three sample workflows · 60 seconds · English & Marathi</summary>
+<video controls playsinline preload="none" src="/assets/workflows.mp4"></video></details>
+<section id="offers"></section>
+<form id="quote" action="/contact.html">
+<h2 data-mr="सेटअपसाठी कोटेशन मागवा">Request a setup quote</h2>
+<p data-mr="WhatsApp वर तयार झालेला संदेश तपासून पाठवा. यामुळे बुकिंग निश्चित होत नाही. रुग्णांची माहिती देऊ नका.">Review and send the draft in WhatsApp. Booking requires confirmation. Leave out patient details.</p>
+<label><span data-mr="सेवा">Service</span><select id="service"></select></label>
+<label><span data-mr="व्यवसायाचे नाव">Business name</span><input id="business" required maxlength="80" pattern=".*\S.*" autocomplete="organization"></label>
+<label><input id="support" type="checkbox" style="width:auto"> <span data-mr="मासिक सपोर्ट हवा आहे">Include monthly support</span></label>
+<output aria-live="polite"></output>
+<button data-mr="WhatsApp वर संदेश उघडा">Open WhatsApp draft →</button>
+</form>
+<p><a href="tel:+917066100748">+91 70661 00748</a> · <a href="/contact.html" data-mr="इतर चौकशी">Other enquiries</a> · <a href="/privacy.html">Privacy</a></p>
+</main>
+<script src="/assets/js/pricing.js"></script>
+</html>
