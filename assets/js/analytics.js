@@ -9,6 +9,7 @@
     '/voice-ai-receptionist-for-clinics.html', '/laundry-ai-automation-pune.html'];
   const actions = {
     '/consultation.html': 'Demo request',
+    '/pricing.html': 'Setup pricing',
     '/voice-agent-demo/': 'Aditi voice demo',
     '/contact.html': 'Contact',
     '/card/': 'Business card'

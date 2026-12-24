@@ -1,44 +1,161 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en-IN">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Setup pricing | ShrikantAI Innovation</title>
-<style>
-*{box-sizing:border-box}
-body{margin:auto;max-width:1120px;padding:24px;background:radial-gradient(ellipse at top right,#102946,transparent 50%),#050910;color:#f5f9ff;font:17px/1.6 system-ui}
-nav,header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-a,small,strong{color:#7bf4ea}
-nav a{text-decoration:none;font-weight:700}
-h1{font-size:clamp(32px,5vw,60px);line-height:1.3;letter-spacing:-.03em;margin:40px 0 10px}
-p{color:#bfccdd;margin:8px 0 20px}
-section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:16px;margin:28px 0}
-article,form,details{background:#0c1626;border:1px solid #273a54;border-radius:20px;padding:22px}
-article{display:flex;flex-direction:column}
-article p{flex:1}h2{font-size:21px;margin:0}
-strong{display:block;font-size:31px}
-button,input,select{font:inherit;padding:11px 14px;border-radius:12px;width:100%;margin:8px 0 16px}
-button{background:#7bf4ea;color:#061222;border:none;font-weight:700;cursor:pointer;margin:16px 0 0}
-input,select{background:#050910;color:white;border:1px solid #54647a}
-details{margin:20px 0}summary{cursor:pointer}video{width:100%;margin-top:16px}
-form{max-width:720px;margin:32px auto}label{display:block}
-</style>
-<nav><a href="/">← ShrikantAI Innovation</a><a id="language" href="?lang=mr" lang="mr">मराठी</a></nav>
-<main>
-<h1 data-mr="व्यवसायासाठी सेवा आणि दर">Business setup pricing</h1>
-<p data-mr="हे अंदाजे सुरुवातीचे दर आहेत. मासिक सपोर्ट ऐच्छिक आहे. API, कॉल आणि मेसेजचा खर्च वेगळा असेल. काम आणि अंतिम दर आधी ठरवू.">Estimated starting prices. Monthly support is optional. API, call and messaging charges are extra. We’ll confirm scope and price before setup.</p>
-<details><summary data-mr="एका मिनिटात ३ नमुने पहा · इंग्रजी आणि मराठी">Watch three sample workflows · 60 seconds · English & Marathi</summary>
-<video controls playsinline preload="none" src="/assets/workflows.mp4"></video></details>
-<section id="offers"></section>
-<form id="quote" action="/contact.html">
-<h2 data-mr="सेटअपसाठी कोटेशन मागवा">Request a setup quote</h2>
-<p data-mr="WhatsApp वर तयार झालेला संदेश तपासून पाठवा. यामुळे बुकिंग निश्चित होत नाही. रुग्णांची माहिती देऊ नका.">Review and send the draft in WhatsApp. Booking requires confirmation. Leave out patient details.</p>
-<label><span data-mr="सेवा">Service</span><select id="service"></select></label>
-<label><span data-mr="व्यवसायाचे नाव">Business name</span><input id="business" required maxlength="80" pattern=".*\S.*" autocomplete="organization"></label>
-<label><input id="support" type="checkbox" style="width:auto"> <span data-mr="मासिक सपोर्ट हवा आहे">Include monthly support</span></label>
-<output aria-live="polite"></output>
-<button data-mr="WhatsApp वर संदेश उघडा">Open WhatsApp draft →</button>
-</form>
-<p><a href="tel:+917066100748">+91 70661 00748</a> · <a href="/contact.html" data-mr="इतर चौकशी">Other enquiries</a> · <a href="/privacy.html">Privacy</a></p>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup pricing for WhatsApp, AI voice and DentalDesk | ShrikantAI</title>
+<meta name="description" content="Compare setup prices for seven business services, starting at ₹1,499. Check optional monthly support and request a WhatsApp quote in English or Marathi.">
+<link rel="canonical" href="https://shrikantaitech.github.io/pricing.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Business setup pricing | ShrikantAI Innovation">
+<meta property="og:description" content="Compare one-time setup fees and optional support for seven business services.">
+<meta property="og:url" content="https://shrikantaitech.github.io/pricing.html">
+<meta property="og:image" content="https://shrikantaitech.github.io/assets/og-image.png">
+<link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/css/style.css">
+<link rel="stylesheet" href="/assets/css/pages.css">
+<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/pricing.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://shrikantaitech.github.io/"},{"@type":"ListItem","position":2,"name":"Pricing","item":"https://shrikantaitech.github.io/pricing.html"}]}</script>
+<script defer src="/assets/js/site.js"></script>
+<script defer src="/assets/js/analytics.js?v=pricing1"></script>
+<script defer src="/assets/js/main.js?v=actions1"></script>
+<script defer src="/assets/js/pricing.js?v=2"></script>
+</head>
+<body class="sai-page pricing-page">
+<a class="skip" href="#main" data-mr="मुख्य भागावर जा">Skip to content</a>
+<header class="sai-bar">
+  <div class="sai-row">
+    <a class="sai-logo" href="/" aria-label="ShrikantAI Innovation home"><img src="/assets/logo-mark.png" width="38" height="38" alt="">Shrikant<span>AI</span></a>
+    <button class="sai-toggle" type="button" aria-controls="sai-links" aria-expanded="false" aria-label="Open navigation"><span></span></button>
+    <nav id="sai-links" aria-label="Main navigation"><details class="sai-menu"><summary>Solutions</summary><div class="sai-mega"><div><b>AI & automation</b><a href="/services.html#s1">AI assistants</a><a href="/services.html#s2">Voice receptionists</a><a href="/services.html#s3">WhatsApp automation</a><a href="/services.html#s4">Sales CRM & workflows</a></div><div><b>Software</b><a href="/products.html">Product portfolio</a><a href="/dentaldesk/">DentalDesk</a><a href="/services.html#s6">Web applications</a><a href="/services.html#s7">API integration</a></div><div><b>See it work</b><a href="/voice-agent-demo/">Try the voice demo</a><a href="/#workflow">Run a sample enquiry</a><a href="/#portfolio">Explore workflows</a><a href="/services.html">All services</a></div></div></details><details class="sai-menu"><summary>Industries</summary><div class="sai-mega"><div><b>Clinics</b><a href="/dental-clinic-software-pune.html">Dental practices</a><a href="/voice-ai-receptionist-for-clinics.html">Clinic reception</a><a href="/whatsapp-automation-for-clinics-pune.html">Patient reminders</a></div><div><b>Local services</b><a href="/laundry-ai-automation-pune.html">Laundry & dry cleaning</a><a href="/ngo-automation.html">NGOs & volunteers</a><a href="/sales-automation.html">Sales teams</a></div><div><b>Plan a pilot</b><a href="/tools/dental-clinic-growth-audit/">Dental clinic audit</a><a href="/tools/business-automation-assessment/">Business assessment</a><a href="/#audit">Free consultation</a></div></div></details><details class="sai-menu"><summary>Resources</summary><div class="sai-mega"><div><b>Business tools</b><a href="/tools/">All free tools</a><a href="/tools/missed-call-revenue-calculator/">Missed call calculator</a><a href="/tools/whatsapp-automation-roi/">WhatsApp ROI</a></div><div><b>Guides</b><a href="/blog/">All articles</a><a href="/blog/ai-receptionist-cost-india/">AI receptionist costs</a><a href="/blog/reduce-dental-no-shows/">Reducing no-shows</a></div><div><b>Demos</b><a href="/voice-agent-demo/">Meet Aditi</a><a href="/#savings">Time calculator</a><a href="/consultation.html">Request a demo</a></div></div></details><a href="/about.html">About</a><a href="/contact.html">Contact</a><a class="sai-audit" href="/consultation.html">Book demo <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a></nav>
+  </div>
+</header>
+<main id="main">
+  <section class="page-head" aria-labelledby="price-heading">
+    <div class="wrap">
+      <div class="price-top">
+        <nav aria-label="Breadcrumb" class="price-trail">
+          <a href="/" data-mr="मुख्यपृष्ठ">Home</a><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span aria-current="page" data-mr="दर">Pricing</span>
+        </nav>
+        <a id="language" href="?lang=mr" lang="mr"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18"/></svg><span>मराठी</span></a>
+      </div>
+      <div class="sai-intro">
+        <h1 id="price-heading"><span class="price-title-text" data-mr="सेटअपचे">Setup</span> <span data-mr="दर">pricing</span></h1>
+        <p data-mr="सेटअपचे दर ₹१,४९९ पासून. सेवा निवडा आणि ऐच्छिक सपोर्टसह पहिल्या महिन्याचा खर्च पहा.">Setup starts at ₹1,499. Add monthly support only if you need it.</p>
+        <div class="btn-row">
+          <a href="#quote" class="btn accent"><span data-mr="कोटेशन मागवा">Get a quote</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+          <button type="button" class="btn ghost" id="watch" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg><span data-mr="डेमो पहा · १ मिनिट">1-min demo</span></button>
+        </div>
+      </div>
+      <div class="sai-art" aria-hidden="true"><svg width="62" height="62" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h13M6 8h13M7 3.5h3a5 5 0 0 1 0 10H6l8 8"/></svg></div>
+    </div>
+  </section>
+  <div class="wrap price-content">
+    <section aria-labelledby="compare">
+      <div class="compare-top">
+        <h2 id="compare" data-mr="सेवांची तुलना करा">Compare services</h2>
+        <div class="cost-switch" role="group" aria-label="Compare prices" data-mr-label="दरांची तुलना">
+          <button type="button" aria-pressed="true" data-mr="फक्त सेटअप">Setup only</button>
+          <button type="button" aria-pressed="false" data-mr="सपोर्टसह">With support</button>
+        </div>
+      </div>
+      <p class="cost-note" data-mr="हे अंदाजे सुरुवातीचे दर आहेत. API, कॉल आणि मेसेजचे शुल्क वेगळे असेल.">Prices are starting estimates. API, call and messaging charges are extra.</p>
+      <div class="price-grid" id="offers">
+      <article class="price-card" data-fee="2999" data-monthly="999">
+        <div class="price-title"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4C7 1 3 3 3 8c0 3 2 5 2.5 9 1 6 3 6 4.5 0 1-5 3-5 4 0 1.5 6 3.5 6 4.5 0C19 13 21 11 21 8c0-5-4-7-9-4Zm0 0 2 1"/></svg><h3 lang="en">DentalDesk</h3></div>
+        <p data-mr="क्लिनिकचा सेटअप आणि रुग्णांच्या फॉलोअपसाठी कर्मचाऱ्यांना प्रशिक्षण.">Set up your clinic and train staff to follow up with patients.</p>
+        <div class="amount"><strong>₹2,999</strong> <span data-mr="एकदाच">one-time setup</span></div>
+        <div class="support-cost"><span data-mr="ऐच्छिक सपोर्ट">Optional support</span> <b>₹999<span data-mr="/महिना">/month</span></b></div>
+        <button type="button" aria-label="Request setup for DentalDesk" data-mr-label="DentalDesk साठी कोटेशन मागवा"><span data-mr="कोटेशन मागवा">Request setup</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </article>
+      <article class="price-card" data-fee="1499" data-monthly="499">
+        <div class="price-title"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.4-4.8A9 9 0 1 1 21 11.5ZM8.5 9.5h7M8.5 13.5H13"/></svg><h3 lang="en">WhatsApp Business</h3></div>
+        <p data-mr="व्यवसायाची प्रोफाइल, स्वागताचा संदेश आणि तयार उत्तरे.">Welcome customers with a business profile, greeting and quick replies.</p>
+        <div class="amount"><strong>₹1,499</strong> <span data-mr="एकदाच">one-time setup</span></div>
+        <div class="support-cost"><span data-mr="ऐच्छिक सपोर्ट">Optional support</span> <b>₹499<span data-mr="/महिना">/month</span></b></div>
+        <button type="button" aria-label="Request setup for WhatsApp Business" data-mr-label="WhatsApp Business साठी कोटेशन मागवा"><span data-mr="कोटेशन मागवा">Request setup</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </article>
+      <article class="price-card" data-fee="1499" data-monthly="0">
+        <div class="price-title"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg><h3 lang="en">Google Business Profile</h3></div>
+        <p data-mr="व्यवसायाच्या वेळा, सेवा आणि संपर्क जोडा. पडताळणी Google करते.">List your hours, services and contact details. Google handles verification.</p>
+        <div class="amount"><strong>₹1,499</strong> <span data-mr="एकदाच">one-time setup</span></div>
+        <div class="support-cost"><span data-mr="मासिक शुल्क नाही">No monthly fee</span></div>
+        <button type="button" aria-label="Request setup for Google Business Profile" data-mr-label="Google Business Profile साठी कोटेशन मागवा"><span data-mr="कोटेशन मागवा">Request setup</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </article>
+      <article class="price-card" data-fee="4999" data-monthly="1499">
+        <div class="price-title"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H6a4 4 0 0 0-4 4v8a3 3 0 0 0 3 3h2v3l5-3h5a3 3 0 0 0 3-3v-4M18 1l1.4 4.6L23 7l-3.6 1.4L18 13l-1.4-4.6L13 7l3.6-1.4L18 1ZM7 10h3m-3 4h7"/></svg><h3 lang="en">WhatsApp AI</h3></div>
+        <p data-mr="सामान्य प्रश्नांच्या उत्तरांचे नियोजन आणि पुढील चौकशी तुमच्या टीमकडे.">Plan replies to common questions and pass enquiries to your team.</p>
+        <div class="amount"><strong>₹4,999</strong> <span data-mr="एकदाच">one-time setup</span></div>
+        <div class="support-cost"><span data-mr="ऐच्छिक सपोर्ट">Optional support</span> <b>₹1,499<span data-mr="/महिना">/month</span></b></div>
+        <button type="button" aria-label="Request setup for WhatsApp AI" data-mr-label="WhatsApp AI साठी कोटेशन मागवा"><span data-mr="कोटेशन मागवा">Request setup</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </article>
+      <article class="price-card" data-fee="7999" data-monthly="2999">
+        <div class="price-title"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg><h3 lang="en">AI Voice Receptionist</h3></div>
+        <p data-mr="फोनवरील चौकशी आणि परत कॉल करण्याची प्रायोगिक सुविधा.">Run a pilot for answering phone enquiries and arranging callbacks.</p>
+        <div class="amount"><strong>₹7,999</strong> <span data-mr="एकदाच">one-time setup</span></div>
+        <div class="support-cost"><span data-mr="ऐच्छिक सपोर्ट">Optional support</span> <b>₹2,999<span data-mr="/महिना">/month</span></b></div>
+        <button type="button" aria-label="Request setup for AI Voice Receptionist" data-mr-label="AI Voice Receptionist साठी कोटेशन मागवा"><span data-mr="कोटेशन मागवा">Request setup</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </article>
+      <article class="price-card" data-fee="4999" data-monthly="499">
+        <div class="price-title"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 9h18M7 6.5h.1M10 6.5h.1M9 9v11"/></svg><h3 lang="en">Business Website</h3></div>
+        <p data-mr="सेवा आणि WhatsApp वर चौकशीची लिंक असलेले एक वेबपेज.">Show your services on one page and take enquiries on WhatsApp.</p>
+        <div class="amount"><strong>₹4,999</strong> <span data-mr="एकदाच">one-time setup</span></div>
+        <div class="support-cost"><span data-mr="ऐच्छिक सपोर्ट">Optional support</span> <b>₹499<span data-mr="/महिना">/month</span></b></div>
+        <button type="button" aria-label="Request setup for Business Website" data-mr-label="Business Website साठी कोटेशन मागवा"><span data-mr="कोटेशन मागवा">Request setup</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </article>
+      <article class="price-card" data-fee="4999" data-monthly="1499">
+        <div class="price-title"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9M12 7v5l3 2m1-9 2 2 4-5"/></svg><h3 lang="en">Lead Follow-up</h3></div>
+        <p data-mr="चौकशीची नोंद ठेवा आणि पुढील संपर्कासाठी स्मरणपत्रे लावा.">Track new enquiries and set reminders to contact customers again.</p>
+        <div class="amount"><strong>₹4,999</strong> <span data-mr="एकदाच">one-time setup</span></div>
+        <div class="support-cost"><span data-mr="ऐच्छिक सपोर्ट">Optional support</span> <b>₹1,499<span data-mr="/महिना">/month</span></b></div>
+        <button type="button" aria-label="Request setup for Lead Follow-up" data-mr-label="Lead Follow-up साठी कोटेशन मागवा"><span data-mr="कोटेशन मागवा">Request setup</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </article>
+        <aside class="price-help">
+          <h3 data-mr="कोणती सेवा निवडावी?">Which service fits your business?</h3>
+          <p data-mr="तुम्ही सध्या चौकशी कशी हाताळता ते सांगा. मोफत ३० मिनिटांच्या चर्चेत सुरुवात कुठून करायची ते ठरवू.">Show us how you handle enquiries today. We’ll help you choose where to start in a free 30-minute consultation.</p>
+          <a class="btn accent" href="/consultation.html"><span data-mr="मोफत चर्चा ठरवा">Book a free consultation</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+        </aside>
+      </div>
+    </section>
+    <form id="quote" action="/contact.html" aria-labelledby="quote-heading">
+      <div class="quote-fields">
+        <h2 id="quote-heading" data-mr="सेटअपसाठी कोटेशन मागवा">Request a setup quote</h2>
+        <p data-mr="कामाची व्याप्ती आणि अंतिम दर सेटअपपूर्वी ठरवू.">We’ll confirm the scope and final price before setup.</p>
+        <label for="service" data-mr="सेवा">Service</label>
+        <select id="service" required></select>
+        <label for="business" data-mr="व्यवसायाचे नाव">Business name</label>
+        <input id="business" required maxlength="80" pattern=".*\S.*" autocomplete="organization">
+        <label class="check-support"><input id="support" type="checkbox"> <span data-mr="मासिक सपोर्ट हवा आहे">Include monthly support</span></label>
+      </div>
+      <div class="quote-summary">
+        <h3 data-mr="खर्चाचा अंदाज">Your estimate</h3>
+        <div><span data-mr="एकदाच सेटअप शुल्क">One-time setup</span><b id="initial"></b></div>
+        <div><span data-mr="मासिक सपोर्ट">Monthly support</span><b id="recurring"></b></div>
+        <div class="quote-total"><span data-mr="पहिल्या महिन्याचा अंदाज">Estimated first month</span><output for="service support" aria-live="polite"></output></div>
+        <button class="btn accent" type="submit"><span data-mr="WhatsApp वर संदेश उघडा">Open WhatsApp draft</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+        <p data-mr="संदेश तपासून पाठवा. बुकिंगसाठी पुष्टी आवश्यक आहे. रुग्णांची माहिती देऊ नका.">Review the message before sending. Booking requires confirmation. Leave out patient details.</p>
+      </div>
+    </form>
+    <noscript><p>For a setup quote, <a href="/contact.html">contact ShrikantAI</a>.</p></noscript>
+  </div>
+  <dialog id="workflows" aria-labelledby="workflow-title">
+    <div><h2 id="workflow-title" data-mr="तीन नमुने · इंग्रजी आणि मराठी">Three workflows · English &amp; Marathi</h2>
+    <button type="button" aria-label="Close video" data-mr-label="व्हिडिओ बंद करा" autofocus><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <video controls playsinline preload="none" src="/assets/workflows.mp4"></video>
+  </dialog>
 </main>
-<script src="/assets/js/pricing.js"></script>
+<footer class="sai-foot">
+  <div class="sai-row">
+    <div><a class="sai-logo" href="/" aria-label="ShrikantAI Innovation home"><img src="/assets/logo-mark.png" width="38" height="38" alt="">Shrikant<span>AI</span></a><p>AI assistants, automation and custom software for clinics and businesses.</p>
+      <a href="tel:+917066100748">+91 70661 00748</a><a href="mailto:hello.shrikantai@gmail.com">hello.shrikantai@gmail.com</a>
+      <a href="https://www.linkedin.com/company/shrikantaiinnovationpune/" target="_blank" rel="noopener">LinkedIn</a></div>
+    <nav aria-label="Footer Services"><h2>Services</h2><a href="/services.html#s1">AI agents</a><a href="/services.html#s2">Voice AI</a><a href="/services.html#s3">WhatsApp automation</a><a href="/services.html#s4">CRM and workflows</a><a href="/services.html#s5">Clinic software</a><a href="/services.html#s6">Web applications</a><a href="/services.html#s7">API integration</a></nav>
+    <nav aria-label="Footer Solutions"><h2>Solutions</h2><a href="/dentaldesk/">DentalDesk</a><a href="/voice-agent-demo/">Try voice AI</a><a href="/dental-clinic-software-pune.html">Dental clinics</a><a href="/whatsapp-automation-for-clinics-pune.html">WhatsApp for clinics</a><a href="/voice-ai-receptionist-for-clinics.html">Voice AI for clinics</a><a href="/laundry-ai-automation-pune.html">Laundry and dry cleaning</a><a href="/ngo-automation.html">NGOs</a><a href="/sales-automation.html">Sales teams</a></nav>
+    <nav aria-label="Footer Company"><h2>Company</h2><a href="/">Home</a><a href="/services.html">Services</a><a href="/products.html">Products</a><a href="/blog/">Blog</a><a href="/tools/">Free tools</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></nav>
+    <div class="sai-copy"><span>© <span data-year>2026</span> ShrikantAI Innovation</span><span>Pune, Maharashtra, India</span></div>
+  </div>
+</footer>
+</body>
 </html>

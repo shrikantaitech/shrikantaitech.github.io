@@ -1,0 +1,124 @@
+/* Shared masthead, navigation, contact controls and footer come from pages.css and site.css. */
+.pricing-page {--price-border:#d9e2ef;--price-muted:#51627a}
+.pricing-page :where(main) button {font:inherit;cursor:pointer}
+.pricing-page .page-head {padding:0}
+.pricing-page .page-head .wrap {row-gap:0}
+.price-top,.price-trail,#language,.compare-top,.price-title,.price-card button,.quote-summary>div,.check-support,#workflows>div {
+  display:flex;align-items:center;gap:10px
+}
+.price-top {grid-column:1/-1;justify-content:space-between;padding-top:20px;position:relative;z-index:1}
+.price-trail,#language {font-size:.9rem;font-weight:550;line-height:1.4}
+.price-trail a {color:var(--sai-muted);padding:10px 0;text-decoration:none}
+.price-trail svg {color:#8495ab}
+#language {padding:7px 14px;border:1px solid #ffffff45;border-radius:30px;text-decoration:none;background:#07122355}
+#language:hover,.price-trail a:hover {color:var(--sai-mint)}
+.pricing-page .sai-intro {padding:2rem 0 3.5rem}
+.pricing-page .page-head h1 .price-title-text {background:none;color:white;display:inline}
+.pricing-page .page-head h1 span {display:inline}
+.pricing-page .page-head .sai-art {max-width:390px;margin:-19% 5% -11% 0}
+.pricing-page .page-head .sai-art svg {width:16%;stroke-width:1.6}
+.pricing-page .page-head .btn-row {margin-top:1.55rem}
+.price-content {padding-block:clamp(2rem,4vw,3.3rem) 4rem}
+.compare-top {justify-content:space-between;gap:16px;flex-wrap:wrap}
+.price-content h2 {font-size:clamp(1.7rem,2.7vw,2.25rem);letter-spacing:-.045em;line-height:1.16;margin:0;font-weight:700}
+.cost-switch {display:flex;border:1px solid var(--price-border);background:#e9eff7;border-radius:14px;padding:4px}
+.cost-switch button {color:#40536f;background:none;border:none;border-radius:10px;min-height:40px;padding:7px 18px;font-weight:650;font-size:.9rem;transition:background .18s,color .18s}
+.cost-switch [aria-pressed=true] {background:#102343;color:white;box-shadow:0 2px 6px #10234322}
+.cost-switch [aria-pressed=false]:hover {background:#ffffff90}
+.price-content .cost-note,.quote-fields p {color:var(--price-muted);margin:.55rem 0 1.6rem;max-width:none;font-size:1rem}
+.price-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.price-card,.price-help,#quote {border:1px solid var(--price-border);border-radius:20px;background:white;box-shadow:0 6px 22px #0f305408}
+.price-card {display:flex;flex-direction:column;padding:clamp(1.25rem,2vw,1.75rem);transition:box-shadow .2s,border-color .2s}
+.price-card:is(:hover,:focus-within) {border-color:#96b3e7;box-shadow:0 10px 22px #0f305412}
+.price-title {gap:13px}
+.price-title svg {box-sizing:content-box;background:#ddf8f3;color:#007768;padding:11px;border-radius:14px;flex:none}
+.price-card:nth-child(2) .price-title svg {background:#e2f8eb;color:#088346}
+.price-card:nth-child(3n) .price-title svg {background:#e7f0ff;color:#285cca}
+.price-card:nth-child(4) .price-title svg {background:#f3eaff;color:#7e43cf}
+.price-card:nth-child(5) .price-title svg {background:#e8edff;color:#5244b6}
+.price-card:nth-child(7) .price-title svg {background:#fff1dd;color:#a44f0c}
+.price-grid h3,.quote-summary h3 {font-size:clamp(1.16rem,1.55vw,1.35rem);font-weight:700;line-height:1.22;letter-spacing:-.03em;margin:0}
+.price-card p {font-size:.97rem;line-height:1.55;margin:1rem 0 1.25rem;flex:1;color:var(--price-muted)}
+.amount {display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;color:var(--price-muted);font-size:.875rem}
+.amount strong {font-size:clamp(1.9rem,2.65vw,2.35rem);line-height:1.2;letter-spacing:-.045em;color:#101e33}
+.support-cost {color:var(--price-muted);font-size:.9rem;margin-top:4px;line-height:1.55}
+.support-cost b {font-weight:650;color:#1f426a}
+.price-card button {justify-content:space-between;gap:6px;border-radius:11px;border:1px solid #ceddf3;background:#f4f8ff;color:#214fa8;padding:11px 15px;font-size:.96rem;font-weight:650;margin-top:1.35rem}
+.price-card button:is(:hover,:focus-visible) {color:white;background:#2456bd;border-color:#2456bd}
+.price-help {grid-column:span 2;align-content:center;position:relative;isolation:isolate;overflow:hidden;padding:clamp(1.5rem,3.4vw,3.25rem)}
+.price-help,.quote-summary {background:var(--sai-sky);color:white}
+.price-help:after {content:"";width:50%;aspect-ratio:1;position:absolute;top:50%;right:-19%;border:1px solid #78f6db55;border-radius:50%;transform:translateY(-50%);box-shadow:0 0 0 32px #78f6db0b,0 0 0 65px #78f6db0b,0 0 0 98px #78f6db0b;z-index:-1}
+.price-help h3 {font-size:clamp(1.6rem,2.3vw,2.1rem);max-width:21ch}
+.price-help p {color:var(--sai-muted);font-size:1rem;margin:1rem 0 1.35rem;max-width:46ch}
+.pricing-page main :is(.quote-summary,.price-help) .btn.accent {color:var(--sai-night);background:var(--sai-mint);border-color:transparent}
+.pricing-page main :is(.quote-summary,.price-help) .btn.accent:hover {background:#adffee}
+#quote {display:grid;grid-template-columns:1.25fr 1fr;margin-top:clamp(2.5rem,5vw,4.5rem);overflow:hidden}
+.quote-fields,.quote-summary {min-width:0;padding:clamp(1.5rem,3.2vw,3.1rem)}
+.quote-fields label {font-weight:600;font-size:.94rem}
+.quote-fields :is(input:not([type=checkbox]),select) {display:block;margin:5px 0 15px;border:1px solid #b5c3d7;border-radius:10px;font-size:1rem}
+.check-support {cursor:pointer;min-height:42px}
+.check-support input {accent-color:var(--accent);width:20px;height:20px;margin:0}
+.check-support[hidden] {display:none}
+.quote-summary {display:flex;flex-direction:column;justify-content:center}
+.quote-summary h3 {margin-bottom:1.3rem;font-size:1.5rem}
+.quote-summary>div {justify-content:space-between;color:var(--sai-muted);font-size:1rem;margin-bottom:.65rem}
+.quote-summary b,.quote-summary output {color:white;white-space:nowrap}
+.quote-summary .quote-total {border-top:1px solid #ffffff40;margin:.6rem 0 1.7rem;padding-top:1rem;color:white;font-weight:600}
+.quote-summary output {color:var(--sai-mint);font-size:clamp(1.7rem,2.5vw,2.2rem);letter-spacing:-.045em}
+.quote-summary p {margin:1rem 0 0;color:var(--sai-muted);font-size:.88rem}
+#workflows {margin:auto;padding:16px clamp(14px,2vw,24px) 24px;background:var(--sai-night);color:white;width:min(95vw,1200px);border:1px solid #ffffff35;border-radius:18px}
+#workflows::backdrop {background:#040e20cf;backdrop-filter:blur(6px)}
+#workflows>div {justify-content:space-between;margin-bottom:.75rem}
+#workflows h2 {font-size:1.2rem;font-weight:600;margin:0;line-height:1.4}
+#workflows button {border:1px solid #ffffff45;border-radius:12px;background:transparent;color:white;display:grid;place-items:center;width:42px;height:42px;flex:none}
+#workflows video {display:block;width:100%;max-height:65dvh;background:#000;min-height:150px}
+.pricing-page:lang(mr) main :is(h1,h2,h3,.btn,button) {letter-spacing:normal;line-height:1.38}
+.pricing-page:lang(mr) .fab:before {content:"संपर्क करा"}
+@media(max-width:1020px){
+  .price-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .price-help {grid-column:auto}
+  .pricing-page .page-head .sai-art {margin-inline-end:0}
+}
+@media(max-width:860px){
+  .pricing-page .page-head .wrap {position:relative}
+  .pricing-page .sai-intro {padding:1.5rem 0 2rem}
+  .pricing-page .page-head .sai-art {display:grid;position:absolute;top:50px;right:var(--sai-gutter);margin:0;width:clamp(74px,23vw,94px);pointer-events:none}
+  .pricing-page .page-head .sai-art svg {width:26%}
+  .pricing-page .page-head h1 {padding-right:26%}
+  .pricing-page .page-head p:not(.label) {margin-top:.9rem}
+  #quote {grid-template-columns:1fr}
+  .price-top {padding-top:12px}
+}
+@media(max-width:660px){
+  .price-grid {grid-template-columns:1fr;gap:16px}
+  .price-content {padding-block:1.75rem 2.5rem}
+  .compare-top {gap:14px}
+  .cost-switch {width:100%}
+  .cost-switch button {flex:1;padding-inline:4px}
+  .price-content .cost-note {font-size:.9rem;margin:12px 0 18px}
+  .pricing-page main .page-head .btn-row {gap:8px;margin-top:1.25rem}
+  .pricing-page main .page-head .btn {padding:10px 12px;font-size:.89rem;gap:6px}
+  .price-card p {margin:.6rem 0 0;order:2}
+  .price-card .amount {margin-top:.85rem}
+  .price-card button {order:3}
+  .price-title svg {padding:9px}
+  .price-card button {margin-top:1rem}
+  .quote-fields,.quote-summary {padding:1.25rem}
+  .quote-summary .quote-total {flex-wrap:wrap}
+}
+@media(min-width:356px) and (max-width:660px){
+  .pricing-page .page-head .btn-row .btn {flex:1 1 auto}
+}
+@media(max-width:355px){
+  .pricing-page .page-head .btn {width:100%}
+  .pricing-page .page-head h1 {font-size:2rem}
+}
+/* Reserve the contact strip through focus changes so a tap cannot move the submit button. */
+@media screen and (max-width:860px) {
+  body.sai-page.pricing-page:has(.fab) {
+    height:calc(100vh - 70px);
+    height:calc(100dvh - 70px - env(safe-area-inset-bottom));
+  }
+  .pricing-page main:has(input:focus,select:focus) ~ .fab {display:flex}
+  .pricing-page #business {font-size:16px}
+}
