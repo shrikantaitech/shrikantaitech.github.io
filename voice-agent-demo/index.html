@@ -59,7 +59,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 .live.on{color:#fcb2df}
 .live.on i{animation:blink 1.5s ease-in-out infinite}
 @keyframes blink{50%{opacity:.42}}
-.state{text-align:left}
+.state{text-align:left;overflow-wrap:anywhere;min-width:0}
 .langs{gap:4px;padding:4px;width:fit-content;max-width:100%;margin:18px auto;border:1px solid var(--line);background:#080b1bd9;border-radius:40px}
 .langs button{font-size:.93rem;font-weight:550;color:#c4c9e5;border:0;border-radius:24px;background:none;padding:8px 21px;min-height:42px}
 .langs button[aria-pressed=true]{background:#313450;color:white;box-shadow:inset 0 0 0 1px #d5dbff29}
@@ -148,7 +148,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   #orb{width:100vw}
   #motion{right:0;bottom:0}
   .readout{font-size:.8rem;gap:10px}
-  .langs button{padding:7px 15px}
+  .langs button{padding:7px 10px}
   .round,.pillBtn{font-size:.92rem;gap:7px;padding:12px 18px;min-height:50px}
   .dial{gap:10px}
   .consent{font-size:.8rem}
@@ -159,7 +159,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 @media(max-width:365px){
   .round,.pillBtn{font-size:.85rem;padding:10px 12px}
   .rows dt svg{display:none}
-  .langs button{padding:7px 12px}
+  .langs button{padding:7px 7px;font-size:.85rem}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
@@ -275,7 +275,8 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
         <div class="state" id="status" aria-live="polite"></div>
       </div>
       <div class="langs" role="group" aria-label="Language" id="langSeg">
-        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="auto" aria-pressed="true">Auto</button>
+        <button type="button" data-lang="en" aria-pressed="false">English</button>
         <button type="button" lang="hi" data-lang="hi" aria-pressed="false">हिंदी</button>
         <button type="button" lang="mr" data-lang="mr" aria-pressed="false">मराठी</button>
       </div>
@@ -299,7 +300,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
         <label class="sound"><input type="checkbox" id="soundOn" checked> <span id="soundLabel">Sound on</span></label>
         <a id="viewTicket" href="#ticket" hidden>View front desk ticket ↓</a>
       </div>
-      <p class="consent" id="privacyHint">Play a sample without a mic. For a demo call, use fictional details. No appointment is booked.</p>
+      <p class="consent" id="privacyHint">Start a call to send speech and reply text to Sarvam AI via our proxy. Browser speech may be used as backup. Use fictional details. Samples stay off mic.</p>
       <details id="transcript" hidden><summary>Full transcript</summary><div id="log"></div></details>
     </section>
 
@@ -363,12 +364,14 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   </details>
 
   <div class="note">
-    <p>This demo is a rule-based receptionist that runs in your browser. A receptionist built for your clinic adds an AI language model, your records and a phone line.</p>
-    <p>Speech recognition uses your browser. In Chrome, audio is transcribed by Google and ShrikantAI does not receive it. Chrome or Edge works best. If the microphone is blocked, use the buttons or type.</p>
+    <p>Start a call and speak in Marathi, Hindi or English. Auto listens for your language. You can also set it yourself. The appointment flow uses scripted questions for a fictional request.</p>
+    <p>Calls use Sarvam AI for speech recognition and voice. When unavailable, browser speech may send audio to the browser provider and listen in one language at a time. You can use the buttons or type. Play sample uses browser voices without a microphone.</p>
     <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
 </main>
 </div>
+<script src="./voice-turns.js?v=1"></script>
+<script src="./sarvam-call.js?v=1"></script>
 <script>
 (function () {
 'use strict';
@@ -417,59 +420,59 @@ function hoursText(lang) {
 var L = {
   en: { code: 'en-IN', name: 'English',
     day: { today: 'today', tomorrow: 'tomorrow', dayafter: 'the day after tomorrow' },
-    greet: function (c) { return 'Hello, this is Aditi, the AI receptionist at ' + c + '. How can I help you today?'; },
-    askReason: 'What would you like to book?',
-    askName: 'Sure, I can help with that. May I have your name, please?',
-    askPhone: function (n) { return 'Thank you, ' + n + '. What is your mobile number? You can say it or type it.'; },
+    greet: function (c) { return 'Hi, I’m Aditi, ' + c + '’s AI receptionist. How can I help?'; },
+    askReason: 'What would you like to come in for?',
+    askName: 'Of course. What’s your name?',
+    askPhone: function () { return 'What number should I put on the demo request?'; },
     phoneAgain: 'I need a 10 digit mobile number. Please say it digit by digit, or type it below.',
-    askSlot: 'Which day and time would you prefer? For example, tomorrow at 11 AM.',
+    askSlot: 'When would you like to come in?',
     slotAgain: function (h) { return 'Sorry, I could not use that time. We are open ' + h + '. Please say a day and time, like tomorrow at 5 PM.'; },
-    confirm: function (s) { return 'Shall I request ' + s + ' for you?'; },
-    done: function (n, s, auto) { return 'Done, ' + n + '. I have noted ' + s + '. ' + (auto ? 'The clinic has received your request and will confirm on WhatsApp.' : 'In a live setup, the clinic receives this instantly and confirms on WhatsApp.'); },
+    confirm: function (s) { return 'Does ' + s + ' work for you?'; },
+    done: function (n, s, auto) { return 'Done, ' + n + '. I have noted ' + s + '. ' + (auto ? 'The clinic has received your request and will confirm on WhatsApp.' : 'This is a demo, so nothing was booked.'); },
     sendFail: function (p) { return 'I could not reach the clinic system just now. Please call ' + p + ' to confirm your slot.'; },
     urgent: function (p) { return 'I am sorry you are in discomfort. I cannot give medical advice, so I am handing this to our staff right away. Please call ' + p + ' now. If it is an emergency, go to the nearest hospital.'; },
     faqHours: function (h) { return 'We are open from ' + h + '.'; },
     faqFee: function (f) { return f ? 'The consultation fee is ' + f + '.' : 'Our team will share the exact fee when they confirm.'; },
     faqAddr: function (a) { return a ? 'We are at ' + a + '. The team will also send the location on WhatsApp.' : 'Our team will share the location on WhatsApp.'; },
-    retry: 'Sorry, I did not catch that. Could you say it again?',
+    retry: 'Does that time work for you?',
     reasons: ['Toothache', 'Teeth cleaning', 'Braces enquiry', 'General checkup'],
     yes: 'Yes', no: 'No' },
   hi: { code: 'hi-IN', name: 'हिंदी',
     day: { today: 'आज', tomorrow: 'कल', dayafter: 'परसों' },
-    greet: function (c) { return 'नमस्ते, मैं अदिति हूँ, ' + c + ' की AI रिसेप्शनिस्ट। मैं आपकी क्या मदद कर सकती हूँ?'; },
-    askReason: 'आप किस काम के लिए बुकिंग करना चाहेंगे?',
-    askName: 'ज़रूर, मैं मदद करूँगी। कृपया अपना नाम बताइए।',
-    askPhone: function (n) { return 'धन्यवाद ' + n + '। आपका मोबाइल नंबर क्या है? आप बोल सकते हैं या नीचे लिख सकते हैं।'; },
+    greet: function (c) { return 'नमस्ते, मैं अदिति, ' + c + ' की एआई रिसेप्शनिस्ट। बताइए, कैसे मदद करूँ?'; },
+    askReason: 'आप किसलिए आना चाहेंगे?',
+    askName: 'जी, आपका नाम क्या है?',
+    askPhone: function () { return 'डेमो के लिए कोई काल्पनिक मोबाइल नंबर बताइए।'; },
     phoneAgain: 'मुझे 10 अंकों का मोबाइल नंबर चाहिए। कृपया एक-एक अंक बोलिए, या नीचे लिख दीजिए।',
-    askSlot: 'आप किस दिन और किस समय आना चाहेंगे? जैसे, कल सुबह 11 बजे।',
+    askSlot: 'किस दिन, कितने बजे आना चाहेंगे?',
     slotAgain: function (h) { return 'माफ़ कीजिए, यह समय नहीं हो पाएगा। हम ' + h + ' खुले रहते हैं। कृपया दिन और समय बताइए, जैसे कल शाम 5 बजे।'; },
-    confirm: function (s) { return 'क्या मैं ' + s + ' के लिए अनुरोध दर्ज कर दूँ?'; },
-    done: function (n, s, auto) { return 'हो गया ' + n + '। मैंने ' + s + ' नोट कर लिया है। ' + (auto ? 'क्लिनिक को आपका अनुरोध मिल गया है और वे WhatsApp पर पक्का करेंगे।' : 'असली सेटअप में क्लिनिक को यह तुरंत मिल जाता है और वे WhatsApp पर पक्का करते हैं।'); },
+    confirm: function (s) { return s + ' का समय ठीक रहेगा?'; },
+    done: function (n, s, auto) { return 'हो गया ' + n + '। मैंने ' + s + ' नोट कर लिया है। ' + (auto ? 'क्लिनिक को आपका अनुरोध मिल गया है और वे WhatsApp पर पक्का करेंगे।' : 'ये सिर्फ़ डेमो है। बुकिंग नहीं हुई है।'); },
     sendFail: function (p) { return 'अभी मैं क्लिनिक के सिस्टम तक नहीं पहुँच पाई। कृपया समय पक्का करने के लिए ' + p + ' पर कॉल करें।'; },
     urgent: function (p) { return 'आपको तकलीफ़ हो रही है, इसका मुझे खेद है। मैं चिकित्सा सलाह नहीं दे सकती, इसलिए यह तुरंत हमारे स्टाफ को सौंप रही हूँ। कृपया अभी ' + p + ' पर कॉल करें। आपातकाल हो तो नज़दीकी अस्पताल जाइए।'; },
     faqHours: function (h) { return 'हम ' + h + ' खुले रहते हैं।'; },
     faqFee: function (f) { return f ? 'परामर्श शुल्क ' + f + ' है।' : 'सही शुल्क क्लिनिक की टीम पक्का करते समय बता देगी।'; },
     faqAddr: function (a) { return a ? 'हम ' + a + ' में हैं। टीम लोकेशन WhatsApp पर भी भेज देगी।' : 'लोकेशन टीम WhatsApp पर भेज देगी।'; },
-    retry: 'माफ़ कीजिए, मैं समझ नहीं पाई। क्या आप दोबारा बता सकते हैं?',
+    retry: 'ये समय ठीक रहेगा?',
     reasons: ['दांत में दर्द', 'दांतों की सफाई', 'ब्रेसेस की जानकारी', 'सामान्य जांच'],
     yes: 'हाँ', no: 'नहीं' },
   mr: { code: 'mr-IN', name: 'मराठी',
     day: { today: 'आज', tomorrow: 'उद्या', dayafter: 'परवा' },
-    greet: function (c) { return 'नमस्कार, मी अदिती, ' + c + ' ची AI रिसेप्शनिस्ट. मी तुम्हाला कशी मदत करू?'; },
-    askReason: 'तुम्हाला कशासाठी बुकिंग करायचे आहे?',
-    askName: 'नक्कीच, मी मदत करते. कृपया तुमचे नाव सांगा.',
-    askPhone: function (n) { return 'धन्यवाद ' + n + '. तुमचा मोबाइल नंबर काय आहे? तुम्ही बोलू शकता किंवा खाली लिहू शकता.'; },
+    greet: function (c) { return 'नमस्कार, मी अदिती, ' + c + ' ची एआय रिसेप्शनिस्ट. सांगा, काय मदत करू?'; },
+    askReason: 'कशासाठी भेट हवी आहे?',
+    askName: 'हो, नक्की. तुमचं नाव सांगाल?',
+    askPhone: function () { return 'डेमोसाठी एखादा काल्पनिक मोबाईल नंबर सांगाल?'; },
     phoneAgain: 'मला 10 अंकी मोबाइल नंबर हवा आहे. कृपया एकेक अंक सांगा, किंवा खाली लिहा.',
-    askSlot: 'तुम्हाला कोणत्या दिवशी आणि कोणत्या वेळी यायला आवडेल? उदा. उद्या सकाळी ११ वाजता.',
+    askSlot: 'तुम्हाला कोणत्या दिवशी, किती वाजता यायला जमेल?',
     slotAgain: function (h) { return 'माफ करा, ही वेळ जमणार नाही. आम्ही ' + h + ' उघडे असतो. कृपया दिवस आणि वेळ सांगा, उदा. उद्या संध्याकाळी ५ वाजता.'; },
-    confirm: function (s) { return 'मी ' + s + ' साठी विनंती नोंदवू का?'; },
-    done: function (n, s, auto) { return 'झाले ' + n + '. मी ' + s + ' नोंदवले आहे. ' + (auto ? 'क्लिनिकला तुमची विनंती मिळाली आहे आणि ते WhatsApp वर निश्चित करतील.' : 'प्रत्यक्ष सेटअपमध्ये क्लिनिकला हे लगेच मिळते आणि ते WhatsApp वर निश्चित करतात.'); },
+    confirm: function (s) { return s + ' तुम्हाला चालेल का?'; },
+    done: function (n, s, auto) { return 'झाले ' + n + '. मी ' + s + ' नोंदवले आहे. ' + (auto ? 'क्लिनिकला तुमची विनंती मिळाली आहे आणि ते WhatsApp वर निश्चित करतील.' : 'हा डेमो आहे, त्यामुळे बुकिंग झालेलं नाही.'); },
     sendFail: function (p) { return 'आत्ता मला क्लिनिकच्या सिस्टमपर्यंत पोहोचता आले नाही. कृपया वेळ निश्चित करण्यासाठी ' + p + ' वर कॉल करा.'; },
     urgent: function (p) { return 'तुम्हाला त्रास होत आहे, याबद्दल मला खेद आहे. मी वैद्यकीय सल्ला देऊ शकत नाही, म्हणून हे लगेच आमच्या स्टाफकडे सोपवत आहे. कृपया आत्ता ' + p + ' वर कॉल करा. आणीबाणी असल्यास जवळच्या रुग्णालयात जा.'; },
     faqHours: function (h) { return 'आम्ही ' + h + ' उघडे असतो.'; },
     faqFee: function (f) { return f ? 'सल्लामसलत फी ' + f + ' आहे.' : 'अचूक फी क्लिनिकची टीम निश्चित करताना सांगेल.'; },
     faqAddr: function (a) { return a ? 'आम्ही ' + a + ' येथे आहोत. टीम लोकेशन WhatsApp वरही पाठवेल.' : 'लोकेशन टीम WhatsApp वर पाठवेल.'; },
-    retry: 'माफ करा, मला समजले नाही. कृपया पुन्हा सांगाल का?',
+    retry: 'ही वेळ चालेल का?',
     reasons: ['दात दुखतोय', 'दातांची स्वच्छता', 'ब्रेसेसची माहिती', 'सामान्य तपासणी'],
     yes: 'होय', no: 'नाही' }
 };
@@ -634,7 +637,7 @@ resizeOrb(); syncMotion();
 /* ---------- SPEECH ---------- */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var synth = window.speechSynthesis || null;
-if (!synth) {
+if (!synth && !window.SarvamCall) {
   soundOn.checked = false;
   soundOn.disabled = true;
   $('soundLabel').textContent = 'Captions only';
@@ -642,12 +645,7 @@ if (!synth) {
 var voices = [];
 function loadVoices() { voices = synth ? synth.getVoices() : []; }
 if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
-function findVoice(code) {
-  var base = code.slice(0, 2).toLowerCase(), i;
-  for (i = 0; i < voices.length; i++) { if (voices[i].lang.replace('_', '-').toLowerCase() === code.toLowerCase()) return voices[i]; }
-  for (i = 0; i < voices.length; i++) { if (voices[i].lang.toLowerCase().indexOf(base) === 0) return voices[i]; }
-  return null;
-}
+function findVoice(code) { return AditiTurns.voice(voices, code); }
 function voiceFor(lang) {
   var v = findVoice(L[lang].code);
   if (!v && lang === 'mr') v = findVoice('hi-IN');   // Hindi voices read Devanagari acceptably
@@ -655,22 +653,31 @@ function voiceFor(lang) {
 }
 
 /* ---------- STATE ---------- */
-var S = { active: false, lang: 'en', step: 'idle', data: {}, misses: 0, token: 0, micBlocked: false, sent: null, t0: 0, tick: null };
-var rec = null;
+var S = { active: false, auto:true, lang:AditiTurns.preferred(navigator.languages || [navigator.language]), step: 'idle', data: {}, misses: 0, token: 0, micBlocked: false, sent: null, t0: 0, tick: null };
+
 function T() { return L[S.lang]; }
 
 /* ---------- UI HELPERS ---------- */
 function setStatus(kind) {
   var map = {
-    idle: SR ? 'Voice or text' : 'Text mode available',
+    idle: (SR || window.SarvamCall) ? 'Speak Marathi, Hindi or English' : 'Text mode available',
     speaking: 'Aditi is speaking…',
-    listening: 'Listening… speak now.',
+    processing: 'Understanding…',
+    listening: S.phonePart ? 'Got ' + S.phonePart.length + ' digits · continue' :
+      'Listening… ' + (S.auto ? 'Auto · ' : '') + T().name,
     tap: 'Tap the mic to speak, use a button, or type.',
     typeOnly: 'Voice input is not available here. Use the buttons or type.',
     blocked: 'Microphone is blocked. Allow it in the browser, or use the buttons and typing.',
     ended: 'Call ended.'
   };
   elStatus.textContent = map[kind] || kind;
+  if (S.active) {
+    var label = kind === 'listening' ? 'Mic on' : kind === 'speaking' ? 'Interrupt' :
+      kind === 'processing' ? 'Processing' : 'Tap to speak';
+    figMic.querySelector('figcaption').textContent = label;
+    btnMic.setAttribute('aria-label', label);
+    btnMic.disabled = kind === 'processing' || kind === 'listening';
+  }
   orbMode = kind === 'speaking' ? 'speaking' : kind === 'listening' ? 'listening' : 'idle';
   if (reduceMotion || paused) drawOrb(phase);
 }
@@ -746,12 +753,12 @@ var NUMW = { zero:0,'शून्य':0,'जीरो':0,one:1,two:2,three:3,fou
   'नौ':9,'नऊ':9,'दस':10,'दहा':10,'ग्यारह':11,'अकरा':11,'बारह':12,'बारा':12 };
 function normalize(s) {
   s = String(s).toLowerCase().replace(/[०-९]/g, function (d) { return '०१२३४५६७८९'.indexOf(d); });
-  return s.split(/\s+/).map(function (w) { return NUMW.hasOwnProperty(w) ? NUMW[w] : w; }).join(' ');
+  return s.replace(/[,।!?]/g,' ').replace(/\.(?!\d)/g,' ').split(/\s+/).map(function (w) { return NUMW.hasOwnProperty(w) ? NUMW[w] : w; }).join(' ');
 }
 var URGENT = /(severe|unbearable|bleeding|swelling|swollen|fever|accident|emergency|broken|knocked|pus\b|can'?t breathe|cannot breathe|बहुत दर्द|तेज़? दर्द|असहनीय|खून|सूजन|बुखार|आपातकाल|इमरजेंसी|एक्सीडेंट|सांस|खूप दुखत|असह्य|रक्त|सूज|ताप|आणीबाणी|अपघात|श्वास|bahut dard|tej dard|khoon|sujan|khup dukh|rakt)/i;
 var FAQ = {
   hours: /(timings?|opening hours|working hours|clinic hours|when (do|are) you open|what time (do|are) you open|कब खुल|खुलने का समय|टाइमिंग|बंद कब|वेळ काय|कधी उघड|कधी बंद|उघडण्याची वेळ|kab khul|kadhi ughad)/i,
-  fee: /(\bfees?\b|\bprice\b|\bcost\b|charges|कितने पैसे|फीस|शुल्क|खर्च|किती पैसे|\bफी\b|किंमत|kitne paise|kiti paise)/i,
+  fee: /(\bfees?\b|\bprice\b|\bcost\b|charges|कितने पैसे|फीस|शुल्क|खर्च|किती पैसे|फी|किंमत|kitne paise|kiti paise)/i,
   addr: /(address|location|where are you|directions|कहाँ|कहां|पता|लोकेशन|कुठे|पत्ता|kahan|kuthe)/i
 };
 
@@ -769,7 +776,7 @@ function parseSlot(raw) {
   if (/(morning|सुबह|सकाळी|subah|sakali)/.test(t)) period = 'morning';
   else if (/(afternoon|दोपहर|दुपारी|dopahar|dupari)/.test(t)) period = 'afternoon';
   else if (/(evening|शाम|संध्याकाळी|sham|sandhya)/.test(t)) period = 'evening';
-  m = t.match(/(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?/i);
+  m = t.match(/(?:^|[^\d])(\d{1,2})(?:[:.](\d{2}))?(?!\d)\s*(a\.?m\.?|p\.?m\.?)?/i);
   if (m) {
     h = +m[1]; min = m[2] ? +m[2] : 0;
     var ap = m[3] ? m[3].charAt(0).toLowerCase() : '';
@@ -789,6 +796,18 @@ function fmtTime(h, min) {
   return h12 + ':' + (min < 10 ? '0' : '') + min + ' ' + ap;
 }
 function slotText(s, lang) { return L[lang].day[s.day] + ' ' + fmtTime(s.h, s.min); }
+// Keep short clock notation on the ticket but speak times as people say them.
+function spokenTime(text) {
+  return text.replace(/(\d{1,2}):(\d{2}) (AM|PM)/g, function(_, hour, min, ap) {
+    if (S.lang === 'en') return hour + (min === '00' ? '' : ':' + min) + ' ' + ap;
+    var mr = S.lang === 'mr';
+    var when = ap === 'AM' ? (mr ? 'सकाळी' : 'सुबह') :
+      (+hour >= 5 && +hour < 12 ? (mr ? 'संध्याकाळी' : 'शाम') : (mr ? 'दुपारी' : 'दोपहर'));
+    var words = mr ? ' एक दोन तीन चार पाच सहा सात आठ नऊ दहा अकरा बारा' :
+      ' एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह';
+    return when + ' ' + (min === '00' ? words.split(' ')[+hour] : hour + ':' + min) + (mr ? ' वाजता' : ' बजे');
+  });
+}
 function extractName(raw) {
   var s = raw.trim(), m;
   m = s.match(/(?:my name is|name is|i am|i'm|this is|mera naam|my name)\s+([^\d,.]{2,30})/i) ||
@@ -797,7 +816,7 @@ function extractName(raw) {
   s = s.replace(/\s+(hai|है|आहे|ahe|hoon|हूँ|हूं)\s*$/i, '').trim().split(/\s+/).slice(0, 3).join(' ');
   return s.replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); }) || '—';
 }
-function isYes(t) { return /(\byes\b|\byeah\b|\bok(ay)?\b|\bsure\b|confirm|\bhaan\b|\bha\b|हाँ|हां|होय|\bho\b|ठीक|बरोबर|चलेगा|चालेल|कर दो|कर द्या|कर दीजिए)/.test(t); }
+function isYes(t) { return /(\byes\b|\byeah\b|\bok(ay)?\b|\bsure\b|confirm|\bhaan\b|\bha\b|हाँ|हां|होय|^हो[.!। ]*$|\bho\b|ठीक|बरोबर|चलेगा|चालेल|कर दो|कर द्या|कर दीजिए)/.test(t); }
 function isNo(t) { return /(\bno\b|nahi|nahin|नहीं|नाही|नको)/.test(t); }
 function faqAnswer(text) {
   var tt = T();
@@ -810,59 +829,155 @@ function repeatPrompt() {
   var tt = T();
   if (S.step === 'reason') return tt.askReason;
   if (S.step === 'name') return tt.askName;
+  if (S.step === 'phone') return tt.askPhone();
   if (S.step === 'slot') return tt.askSlot;
   if (S.step === 'confirm') return tt.confirm(slotText(S.data.slot, S.lang));
   return '';
 }
 
-/* ---------- SPEAKING ---------- */
-function say(text, next) {
-  caption('agent', text); setStatus('speaking'); clearChips();
-  var my = ++S.token;
-  var finish = function () {
-    if (my !== S.token || !S.active) return;
-    setStatus('tap');
-    if (next) next(); else listen();
-  };
-  if (!soundOn.checked || !synth) { setTimeout(finish, 900); return; }
-  var u = new SpeechSynthesisUtterance(text), v = voiceFor(S.lang);
-  if (v) u.voice = v; u.lang = v ? v.lang : T().code; u.rate = 1;
-  var fired = false;
-  var safetyTimer = setTimeout(function () {
-    if (!fired && my === S.token && S.active) { synth.cancel(); u.onerror(); }
-  }, Math.max(15000, text.length * 160));
-  u.onend = u.onerror = function () {
-    if (!fired) { fired = true; clearTimeout(safetyTimer); finish(); }
-  };
-  synth.cancel();
-  try { synth.speak(u); } catch (e) { u.onerror(); }
-}
-
-/* ---------- LISTENING ---------- */
+/* ---------- CALL AUDIO ---------- */
+var callAudio = null, opening = null, cancelBrowser = null, retryTimer, finishSpeech;
 function stopListening() {
-  if (rec) { var r = rec; rec = null; r.onend = r.onstart = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} }
+  clearTimeout(retryTimer);
+  if (callAudio) callAudio.pause();
+  if (cancelBrowser) cancelBrowser();
+  cancelBrowser = null;
+}
+function interrupt() {
+  S.token++;
+  finishSpeech = null;
+  stopListening();
+  if (callAudio) callAudio.cancel();
+  if (synth) synth.cancel();
+}
+function openMic() {
+  if (opening) return;
+  var audio = callAudio;
+  opening = audio.open().catch(function(e) {
+    if (audio !== callAudio) return;
+    audio.releaseMic();
+    S.micBlocked = e.name === 'NotAllowedError' || e.name === 'SecurityError';
+    S.browser = true;
+  }).finally(function() {
+    if (audio === callAudio) opening = null;
+  });
+}
+function say(text, next) {
+  interrupt();
+  caption('agent', text); clearChips();
+  var my = S.token, fired = false, timer;
+  function current() { return my === S.token && S.active && !fired; }
+  function finish() {
+    if (!current()) return;
+    clearTimeout(timer);
+    finishSpeech = null;
+    fired = true;
+    if (next) next(); else listen();
+  }
+  finishSpeech = finish;
+  function localVoice() {
+    if (!current()) return;
+    if (!synth || !soundOn.checked) { finish(); return; }
+    setStatus('speaking');
+    var u = new SpeechSynthesisUtterance(text), v = voiceFor(S.lang);
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : T().code;
+    timer = setTimeout(function() {
+      if (current()) { synth.cancel(); finish(); }
+    }, Math.max(13000, text.length * 150));
+    u.onend = u.onerror = finish;
+    try { synth.speak(u); } catch (_) { finish(); }
+  }
+  if (!soundOn.checked) { finish(); return; }
+  if (!callAudio || callAudio.limited || S.localVoice) { localVoice(); return; }
+  setStatus('Preparing reply…');
+  callAudio.speak(spokenTime(text), T().code, function() {
+    if (!current()) return;
+    setStatus('speaking');
+    if (!next) armMic(true);
+  }, finish).catch(function() {
+    if (!current()) return;
+    S.localVoice = true;
+    localVoice();
+  });
 }
 function listen() {
   if (!S.active) return;
-  renderChips();
-  if (!SR) { setStatus('typeOnly'); return; }
-  if (S.micBlocked) { setStatus('blocked'); return; }
   stopListening();
-  var r = new SR(), got = false;
-  r.lang = T().code; r.interimResults = false; r.maxAlternatives = 1;
-  r.onstart = function () { setStatus('listening'); };
-  r.onresult = function (e) { got = true; S.misses = 0; handle(e.results[0][0].transcript); };
-  r.onerror = function (e) {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { S.micBlocked = true; setStatus('blocked'); }
-  };
-  r.onend = function () {
-    if (rec !== r) return; rec = null;
-    if (got || !S.active || S.micBlocked) return;
-    S.misses++;
-    if (S.misses < 3) listen(); else setStatus('tap');
-  };
-  rec = r;
-  try { r.start(); } catch (e) { setStatus('tap'); }
+  renderChips();
+  armMic(false);
+}
+async function armMic(interruptible) {
+  var my = S.token, audio = callAudio;
+  if (!interruptible && !audio?.stream) setStatus('Starting microphone…');
+  if (audio) await opening;
+  if (!S.active || my !== S.token || (interruptible && !audio?.player)) return;
+  if (S.micBlocked) { figMic.hidden = true; setStatus('blocked'); return; }
+  if (!audio || S.browser || audio.limited) {
+    if (audio) audio.releaseMic();
+    if (!interruptible) browserListen();
+    return;
+  }
+  if (interruptible && !audio.canInterrupt) return;
+  if (!audio.stream) { setStatus('tap'); return; }
+  if (!interruptible) setStatus('listening');
+  audio.listen({
+    interrupt:interruptible, phone:S.step === 'phone',
+    start:function() {
+      if (interruptible) {
+        my = ++S.token;
+        finishSpeech = null;
+        audio.cancel();
+        renderChips();
+      }
+      setStatus('listening');
+    },
+    silence:function() {
+      if (my !== S.token) return;
+      audio.releaseMic();
+      setStatus('tap');
+    },
+    complete:async function(clip) {
+      if (my !== S.token) return;
+      setStatus('processing');
+      try {
+        var result = await audio.transcribe(clip, S.auto ? 'unknown' : T().code);
+        if (my !== S.token) return;
+        if (result.text) handle(result.text, result.lang);
+        else retryListen();
+      } catch (_) {
+        if (my !== S.token) return;
+        S.browser = true;
+        audio.releaseMic();
+        browserListen();
+      }
+    }
+  });
+}
+function retryListen() {
+  if (++S.misses > 2) {
+    if (callAudio) callAudio.releaseMic();
+    setStatus('tap');
+    return;
+  }
+  retryTimer = setTimeout(listen, 200);
+}
+function browserListen() {
+  if (!SR) { figMic.hidden = true; setStatus('typeOnly'); return; }
+  var my = S.token;
+  cancelBrowser = AditiTurns.listen(SR, {
+    locale:T().code, phone:S.step === 'phone', validPhone:extractPhone,
+    ready:function() { setStatus('listening'); elStatus.textContent = 'Browser mic · ' + T().name; },
+    preview:function(value) { elStatus.textContent = value.slice(-38); },
+    end:function(text, error) {
+      if (my !== S.token || !S.active) return;
+      if (error === 'not-allowed' || error === 'service-not-allowed') {
+        S.micBlocked = true; figMic.hidden = true; setStatus('blocked');
+      } else if (text) handle(text);
+      else if (error && error !== 'no-speech') setStatus('tap');
+      else retryListen();
+    }
+  });
 }
 
 /* ---------- LEAD DELIVERY ---------- */
@@ -887,17 +1002,26 @@ function submitLead() {
 }
 
 /* ---------- CONVERSATION ---------- */
-function handle(text) {
+function handle(text, detected) {
   text = String(text || '').trim();
   if (!S.active || !text || S.step === 'done' || S.step === 'handover') return;
-  stopListening(); S.token++; if (synth) synth.cancel();
+  interrupt();
+  S.misses = 0;
+  if (S.auto) {
+    var spoken = ['mr','hi','en'].includes(detected) && S.step !== 'phone' &&
+      S.step !== 'name' && S.step !== 'confirm' && !/^[\d०-९\s+.()-]+$/.test(text);
+    // Preserve the conversation language for short names, digits and confirmations.
+    S.lang = AditiTurns.detect(text, spoken ? detected : S.lang);
+    elSub.lang = S.lang;
+  }
   caption('user', text); clearChips(); typed.value = '';
-  var t = normalize(text), tt = T();
+  var t = normalize(text).trim(), tt = T();
 
   if (URGENT.test(t) || URGENT.test(text)) {
     S.data.urgent = true; S.data.reason = S.data.reason || text.slice(0, 120); updateTicket();
     setStep('handover');
-    submitLead().then(function (r) { S.sent = r; });
+    var urgentCall = S.data;
+    submitLead().then(function (r) { if (S.data === urgentCall) S.sent = r; });
     var demoAlert = {
       en: 'This demo cannot contact a clinician. For urgent symptoms, please seek immediate medical care. In an emergency call your local emergency number.',
       hi: 'इस डेमो से डॉक्टर को सूचना नहीं जाती। तुरंत चिकित्सा सहायता लें। आपात स्थिति में स्थानीय आपातकालीन नंबर पर कॉल करें।',
@@ -905,34 +1029,63 @@ function handle(text) {
     };
     say(CONFIG.leadWebhookUrl ? tt.urgent(CONFIG.clinicPhone) : demoAlert[S.lang], finishCall); return;
   }
-  if (S.step !== 'phone' && !/\d/.test(t)) {
-    var faq = faqAnswer(text);
-    if (faq) { say(faq + ' ' + repeatPrompt()); return; }
+  var d = S.data, faq = faqAnswer(text);
+  if (/^(?:hi|hello|hey|नमस्कार|नमस्ते|हॅलो|namaskar|namaste)[.!। ]*$/i.test(text) ||
+      /^(?:(?:speak|talk|switch to|in|please|मला|मुझे)\s+)*(?:marathi|hindi|english|मराठी|हिंदी|इंग्लिश)(?:त|मध्ये| में)?(?:\s+(?:please|madhe|bolo|bola|बोला|बात करो|बोलिए))*[.!। ]*$/i.test(text)) {
+    say(repeatPrompt()); return;
   }
-  if (S.step === 'reason') {
-    S.data.reason = text.slice(0, 120); updateTicket(); setStep('name'); say(tt.askName);
-  } else if (S.step === 'name') {
-    S.data.name = extractName(text); updateTicket(); setStep('phone'); say(tt.askPhone(S.data.name));
-  } else if (S.step === 'phone') {
-    var p = extractPhone(text);
-    if (!p) { say(tt.phoneAgain); return; }
-    S.data.phone = p; updateTicket(); setStep('slot'); say(tt.askSlot);
-  } else if (S.step === 'slot') {
-    var s = parseSlot(text);
-    if (!s) { say(tt.slotAgain(hoursText(S.lang))); return; }
-    S.data.slot = s; updateTicket(); setStep('confirm'); say(tt.confirm(slotText(s, S.lang)));
-  } else if (S.step === 'confirm') {
-    if (isNo(t)) { setStep('slot'); say(tt.slotAgain(hoursText(S.lang))); }
+
+  // Pull explicitly offered details out of one utterance, in any order.
+  var digits = t.match(/(?:^|[^\d])((?:\+?91[\s-]*|0)?[6-9](?:[\s-]*\d){9})(?!\d)/);
+  var phone = digits && extractPhone(digits[1]);
+  var rest = phone ? t.replace(digits[1], ' ') : t;
+  var timeHint = /(tomorrow|today|day after|उद्या|आज|परवा|कल|परसों|\budya\b|\bkal\b|\baaj\b|\bat \d|वाज|बजे|\bvajta\b|\bbaje\b|morning|evening|afternoon|सकाळी|संध्याकाळी|सुबह|शाम|\d\s*(?:am|pm)|\d:\d)/i.test(rest);
+  var slot = (timeHint || S.step === 'slot') ? parseSlot(rest) : null;
+  var nameMatch = text.match(/(?:\bmy name is|\bthis is|\bi['’]m|\bi am|mera naam|ma[jz]ha? na+a?v|मेरा नाम|माझ[ंे]?\s*नाव|^मी |^मैं )\s*([\p{L}\p{M}'’-]+(?:\s+[\p{L}\p{M}'’-]+)?)/iu);
+  var name = nameMatch && nameMatch[1].replace(/\s+(and|for|my|calling|tomorrow|today|आहे|बोलतोय|बोलतेय|है|हूँ|मला|माझा|उद्या|मुझे|कल|hai|ahe)$/i,'');
+  if (name && /^(calling|looking|having|booking|interested|in |here|उद्या|कल|आज|दात|अपॉइंटमेंट)/i.test(name)) name = '';
+  var reason = /(cleaning|check[ -]?up|braces|implant|pain|tooth|teeth|cavity|root canal|wisdom|filling|scaling|दात|दाँत|दांत|तपासणी|दुखत|सफाई|दर्द|जांच|ब्रेसेस|daat|dant|clean kar)/i.test(rest);
+  if (faq && !slot && !phone && !name) { say(faq + ' ' + repeatPrompt()); return; }
+
+  if (S.step === 'confirm' && !slot && !phone && !name) {
+    if (isNo(t)) { setStep('slot'); say(tt.askSlot); }
     else if (isYes(t)) {
       setStep('done'); setStatus(CONFIG.leadWebhookUrl ? 'Sending to the clinic…' : 'Preparing preview…');
+      var generation = S.token;
       submitLead().then(function (r) {
+        if (!S.active || S.token !== generation) return;
         S.sent = r;
-        if (!S.active) return;
         if (r === 'failed') say(tt.sendFail(CONFIG.clinicPhone), finishCall);
-        else say(tt.done(S.data.name, slotText(S.data.slot, S.lang), r === 'sent'), finishCall);
+        else say(tt.done(d.name, slotText(d.slot, S.lang), r === 'sent'), finishCall);
       });
     } else { say(tt.retry); }
+    return;
   }
+  if (phone) { d.phone = phone; S.phonePart = ''; }
+  if (name) d.name = extractName(name);
+  else if (S.step === 'name' && !phone && !timeHint && !reason && !/\d/.test(t)) d.name = extractName(text);
+  if (slot) d.slot = slot;
+  if (!d.reason && (reason || (S.step === 'reason' && !name && !phone && !slot && !faq))) {
+    d.reason = (phone ? rest : text).trim().slice(0,120);
+  }
+  if (S.step === 'phone' && !d.phone && !slot) {
+    var part = t.replace(/\D/g,'');
+    var joined = S.phonePart + part;
+    if (extractPhone(joined)) { d.phone = extractPhone(joined); S.phonePart = ''; }
+    else if (/^[6-9]\d{0,8}$/.test(joined) && part) {
+      S.phonePart = joined;
+      listen(); return;
+    } else S.phonePart = '';
+  }
+  updateTicket();
+  var previous = S.step;
+  setStep(!d.reason ? 'reason' : !d.name ? 'name' : !d.phone ? 'phone' : !d.slot ? 'slot' : 'confirm');
+  var prompt = repeatPrompt();
+  if (S.step === 'phone' && previous === 'phone' && !slot && !name) prompt = tt.phoneAgain;
+  if (previous === 'slot' && !slot && !phone && !name) {
+    setStep('slot'); prompt = tt.slotAgain(hoursText(S.lang));
+  }
+  say((faq ? faq + ' ' : '') + prompt);
 }
 
 function summaryText() {
@@ -978,7 +1131,7 @@ function showTicket(sample) {
   $('ticketIntro').textContent = (sample ? 'Sample request' : 'Appointment request') + ' · ' + CONFIG.clinicName;
   $('sample').hidden = true;
   $('privacyHint').textContent = sample ? 'Fictional example. Your microphone stays off.' :
-    'Use fictional details. Your browser may send speech to its transcription service.';
+    '5-minute demo · Sarvam AI or browser speech. Use fictional details. No appointment is booked.';
   $('transcript').open = false;
   typed.value = '';
   elLog.textContent = '';
@@ -1004,7 +1157,7 @@ function stopSample(complete) {
   setStatus(complete ? 'Sample complete' : 'Sample stopped');
   $('tMsg').hidden = !complete;
   $('tMsg').textContent = 'Reception can now confirm the requested time with the patient. No booking was made.';
-  $('privacyHint').textContent = 'Start your own demo call with fictional details, or replay the example.';
+  $('privacyHint').textContent = 'Calls use Sarvam AI or browser speech. Use fictional details only.';
   $('sample').focus({preventScroll:true});
 }
 function playSample() {
@@ -1069,25 +1222,38 @@ $('stopSample').addEventListener('click',function(){stopSample(false);});
 $('customise').addEventListener('click',function(){ $('pers').open=true; });
 soundOn.addEventListener('change',function(){
   $('soundLabel').textContent = soundOn.checked ? 'Sound on' : 'Sound off';
-  if (!soundOn.checked && synth) synth.cancel();
+  if (!soundOn.checked) {
+    if (callAudio && finishSpeech) callAudio.cancel();
+    if (synth) synth.cancel();
+    if (finishSpeech) finishSpeech();
+  }
 });
 
 function startCall() {
   if (sampleActive || S.active) return;
+  if (S.auto) S.lang = AditiTurns.preferred(navigator.languages || [navigator.language]);
   showTicket(false);
   document.dispatchEvent(new Event('aditi:interactive:start'));
   S.active = true; S.data = {}; S.misses = 0; S.micBlocked = false; S.sent = null;
+  S.phonePart = ''; S.browser = S.localVoice = false;
+  try { if (window.SarvamCall) callAudio = new SarvamCall(); } catch (_) { callAudio = null; }
+  if (callAudio) openMic();
   setStep('reason');
-  figStart.hidden = true; figEnd.hidden = false; figMic.hidden = !SR; sayRow.hidden = false;
-  Array.prototype.forEach.call(langSeg.querySelectorAll('button'), function (b) { b.disabled = true; });
+  figStart.hidden = true; figEnd.hidden = false; figMic.hidden = !SR && !callAudio; sayRow.hidden = false;
   S.t0 = Date.now(); $('live').className = 'live on'; $('timer').textContent = '00:00';
   clearInterval(S.tick);
-  S.tick = setInterval(function () { $('timer').textContent = fmtClock(Math.floor((Date.now() - S.t0) / 1000)); }, 1000);
+  S.tick = setInterval(function () {
+    var elapsed = Math.floor((Date.now() - S.t0) / 1000);
+    $('timer').textContent = fmtClock(elapsed);
+    if (elapsed >= 300) endCall();
+  }, 1000);
   btnEnd.focus({preventScroll:true});
   say(T().greet(CONFIG.clinicName));
 }
 function endCall(finished) {
-  S.active = false; S.token++; stopListening(); if (synth) synth.cancel();
+  S.active = false; interrupt();
+  if (callAudio) callAudio.close();
+  callAudio = opening = null;
   clearInterval(S.tick); $('live').className = 'live'; $('timer').textContent = 'Call ended';
   clearChips();
   $('sample').hidden = false;
@@ -1096,18 +1262,29 @@ function endCall(finished) {
   btnStart.focus({preventScroll:true});
   Array.prototype.forEach.call(langSeg.querySelectorAll('button'), function (b) { b.disabled = false; });
   setStatus('ended');
-  $('privacyHint').textContent = 'Demo ended. No appointment was booked.';
+  $('privacyHint').textContent = 'Demo ended. No appointment was booked. Calls use Sarvam AI or browser speech. Use fictional details.';
   if (finished !== true) { setPill('Call ended', ''); }
 }
 
 btnStart.addEventListener('click', startCall);
 btnEnd.addEventListener('click', function () { endCall(); });
-btnMic.addEventListener('click', function () { S.misses = 0; S.token++; if (synth) synth.cancel(); listen(); });
+window.addEventListener('pagehide', function() { if (S.active) endCall(); });
+btnMic.addEventListener('click', function () {
+  if (!S.active || S.step === 'done' || S.step === 'handover') return;
+  if ((callAudio?.turn && !callAudio.turn.interrupt) || (cancelBrowser && orbMode === 'listening')) return;
+  S.misses = 0; interrupt();
+  if (callAudio && !callAudio.stream && !S.browser && !callAudio.limited) openMic();
+  listen();
+});
 $('btnSend').addEventListener('click', function () { handle(typed.value); });
 typed.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); handle(typed.value); } });
 langSeg.addEventListener('click', function (e) {
   var b = e.target.closest('button[data-lang]'); if (!b || b.disabled) return;
-  S.lang = b.getAttribute('data-lang');
+  if (S.active && ['done','handover'].includes(S.step)) return;
+  S.auto = b.dataset.lang === 'auto';
+  S.lang = S.auto ? AditiTurns.preferred(navigator.languages || [navigator.language]) : b.dataset.lang;
+  elSub.lang = S.lang;
+  if (S.active) say(repeatPrompt());
   Array.prototype.forEach.call(langSeg.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
 });
 $('btnWa').addEventListener('click', function () {
