@@ -1,6 +1,12 @@
 ## Current browser voice recognition
 
-See [Worker setup in Marathi](worker/SETUP-MR.md) for the current auto-detected, mixed-language WAV upload and configurable provider fallback. The older streaming notes below refer to the legacy demo.
+The live browser demo uses the following Sarvam stack through the existing Worker.
+
+- `saaras:v4` receives 16 kHz mono PCM over `/stt-live` after local speech detection. A socket lasts one user turn. The browser combines final segments after its own pause threshold and waits for the session to drain. A failed stream falls back to the captured WAV via the existing recognition route.
+- `sarvam-105b-conversations` generates follow-up questions with the language, requested field and names of completed fields. It receives no caller details. The demo keeps factual answers, exact confirmation, safety notices, and the appointment state under local control. It uses a local prompt if generation fails validation or times out.
+- `bulbul:v4-flash` voices replies using a persona selected by language. The sample uses browser voices.
+
+Keep `SARVAM_API_KEY` in Worker secrets. The proxy selects the actual chat and realtime models using `SARVAM_MODEL` and `REALTIME_STT_MODEL`. Deploy the updated Worker for the explicit streaming codemix option and configurable WAV fallbacks. See [Worker setup in Marathi](worker/SETUP-MR.md). A retry can incur additional charges. Run `node ../_tools/voice-stack.test.mjs` here to check the client without network access. The older streaming notes below refer to the legacy demo.
 
 # ShrikantAI Innovation website
 

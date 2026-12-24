@@ -2,6 +2,10 @@
 
 ही मांडणी [वेब डेमो](https://shrikantaitech.github.io/voice-agent-demo/) साठी आहे. GitHub Pages वर बदल प्रसिद्ध केल्यावर Cloudflare Worker आपोआप अपडेट होत नाही. नवीन keys मिळेपर्यंत चालू Worker तसाच ठेवता येईल.
 
+## Sarvam वापरताना
+
+पहिल्या प्रयत्नासाठी `SARVAM_API_KEY` वापरली जाते. `REALTIME_STT_MODEL` मध्ये `saaras:v4` आणि `SARVAM_MODEL` मध्ये `sarvam-105b-conversations` ठेवा. पेज आवाजासाठी `bulbul:v4-flash` मागते. या मॉडेल्ससाठी खात्यावर सेवा उपलब्ध असावी. WebSocket बंद पडला तर आधीच रेकॉर्ड झालेली क्लिप पाठवली जाते. खालील `STT_CONFIG` ही त्या क्लिपसाठीची सेटिंग आहे. इतर तीन keys ऐच्छिक आहेत.
+
 ## Android वरून सेटअप
 
 1. Chrome मध्ये [Cloudflare Dashboard](https://dash.cloudflare.com/) उघडा. गरज पडल्यास Chrome च्या मेनूमधून **Desktop site** वापरा. **Workers & Pages → aditi-llm** उघडा. आधीची आवृत्ती आणि deployment नोंदवून ठेवा.

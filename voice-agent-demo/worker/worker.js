@@ -310,7 +310,8 @@ async function sttLive(request, env, cl, clientId, url, ip) {
   if (limited(ip, 'ws', num(env.WS_PER_MIN, 8))) return new Response('rate limited', { status: 429 });
   if (!env.SARVAM_API_KEY) return new Response('not configured', { status: 503 });
   if (!(await chargeStt(env, cl, clientId, 3))) return new Response('cap', { status: 402 });
-  const q = new URLSearchParams({ language_code: STT_LANG[url.searchParams.get('l')] || 'auto', model: 'saaras:v4', stream_type: 'fast', silence_duration_ms: String(num(env.STT_SILENCE_MS, 700)), sample_rate: '16000', encoding: 'linear16' });
+  const q = new URLSearchParams({ language_code: STT_LANG[url.searchParams.get('l')] || 'auto', model: env.REALTIME_STT_MODEL || 'saaras:v4', stream_type: 'fast', silence_duration_ms: String(num(env.STT_SILENCE_MS, 700)), sample_rate: '16000', encoding: 'linear16' });
+  if (url.searchParams.get('mode') === 'codemix') q.set('mode', 'codemix');
   let up = null;
   try { up = (await fetch('https://api.sarvam.ai/speech-to-text-realtime/ws?' + q, { headers: { Upgrade: 'websocket', 'api-subscription-key': env.SARVAM_API_KEY } })).webSocket; } catch (e) { console.log('aditi live net'); }
   if (!up) return new Response('upstream', { status: 502 });

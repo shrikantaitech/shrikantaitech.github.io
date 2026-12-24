@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const source = file => readFileSync(new URL('../voice-agent-demo/'+file, import.meta.url), 'utf8');
+const script = source('index.html').match(/<script src="\.\/sarvam-call\.js[^>]+>/)[0];
+const dataset = Object.fromEntries([...script.matchAll(/data-([a-z-]+)="([^"]+)"/g)].map(([,key,value]) =>
+  [key.replace(/-(.)/g, (_,c) => c.toUpperCase()),value]));
+
+function setup() {
+  const sockets = [], results = [], partials = [];
+  class Socket {
+    constructor(url) { sockets.push(this); this.url = url; this.sent = []; this.readyState = 0; }
+    open() { this.readyState = 1; this.onopen(); }
+    send(str) { this.sent.push(JSON.parse(str)); }
+    emit(event, data={}) { this.onmessage?.({data:JSON.stringify({event,...data})}); }
+    close() { this.readyState = 3; }
+  }
+  class AudioContext {
+    resume() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+  }
+  const root = {WebSocket:Socket,AudioContext,document:{currentScript:{dataset}},Blob,URL,
+    URLSearchParams,setTimeout,clearTimeout,btoa,atob,AbortController};
+  runInNewContext(source('sarvam-call.js'),root);
+  const call = new root.SarvamCall();
+  call.detect = frame => frame[0] > 0;
+  call.noise = .002;
+  call.listen({start(){},preview:value=>partials.push(value),unclear(){},complete:(...args)=>results.push(args)});
+  // Feed synthetic detector levels directly to the frame unit. Nothing is played or uploaded.
+  function feed(count,active=true) {
+    for(let i=0;i<count;i++) call.frame(new Float32Array(640).fill(active ? (i%2 ? .03 : .08) : 0));
+  }
+  return {call,sockets,results,partials,feed};
+}
+const tick = () => new Promise(resolve=>setImmediate(resolve));
+
+test('silence stays local and a partial or early final does not advance a call',async()=>{
+  const {call,sockets,results,partials,feed} = setup();
+  feed(50,false);
+  assert.equal(sockets.length,0);
+  feed(10);
+  const ws=sockets[0];
+  assert.equal(ws.url.protocol,'wss:');
+  assert.equal(ws.url.pathname,'/stt-live');
+  assert.equal(ws.url.searchParams.get('l'),'auto');
+  ws.open();
+  assert.equal(ws.sent[0].event,'audio_input');
+  ws.emit('transcript.partial',{text:'हो'});
+  ws.emit('transcript.final',{text:'हो',utterance_idx:0,language:'mr-IN'});
+  feed(27,false);
+  assert.equal(results.length,0);
+  assert.deepEqual(partials,['हो']);
+  feed(10); feed(45,false);
+  assert.equal(ws.sent.at(-1).event,'end');
+  ws.emit('transcript.final',{text:'पण वेळ बदला',utterance_idx:1,language:'mr-IN'});
+  ws.emit('session.end');
+  await tick();
+  assert.equal(results.length,1);
+  assert.equal(results[0][2].text,'हो पण वेळ बदला');
+  assert.equal(results[0][2].lang,'mr');
+  const raw=Buffer.concat(ws.sent.slice(0,-1).map(m=>Buffer.from(m.audio,'base64')));
+  const wav=Buffer.from(await results[0][0].arrayBuffer());
+  assert.equal(wav.toString('ascii',0,4),'RIFF');
+  assert.deepEqual(raw.subarray(0,wav.length-44),wav.subarray(44));
+  call.close();
+});
+
+test('a lost connection returns the full clip, never the partial transcript',async()=>{
+  const {sockets,results,feed}=setup();
+  feed(10); const ws=sockets[0]; ws.open();
+  ws.emit('transcript.partial',{text:'yes'});
+  ws.onerror(); feed(45,false); await tick();
+  assert.equal(results.length,1);
+  assert.equal(results[0][2],null);
+  assert.equal(results[0][0].type,'audio/wav');
+});
+
+test('closing the call while draining cancels a pending result',async()=>{
+  const {call,sockets,results,feed}=setup();
+  feed(10); const ws=sockets[0]; ws.open();
+  feed(45,false);
+  call.close(); ws.emit('session.end'); await tick();
+  assert.equal(ws.readyState,3);
+  assert.equal(results.length,0);
+});
+
+test('Sarvam conversation model asks only for the requested field',async()=>{
+  const {call}=setup();
+  let response='तुमचं नाव सांगाल का?';
+  call.post=async(path,body)=>{
+    const data=JSON.parse(body);
+    assert.equal(path,'v1/chat/completions');
+    assert.equal(data.model,'sarvam-105b-conversations');
+    assert.deepEqual(JSON.parse(data.messages[1].content),{language:'mr-IN',ask:'name',received:['reason']});
+    return {choices:[{message:{content:response}}]};
+  };
+  assert.equal(await call.question('name','mr-IN',['reason']),response);
+  for (response of ['Your name?', 'तुमचा नंबर सांगा?', 'तुमचं नाव आणि नंबर सांगाल का?', 'तुमची वेळ निश्चित केली. नाव काय?']) {
+    assert.equal(await call.question('name','mr-IN',['reason']),null);
+  }
+  assert.equal(await call.question('confirm','mr-IN',[]),null);
+});
+
+test('Bulbul v4 Flash receives the language and matching persona',async()=>{
+  const {call}=setup();
+  for(const code of ['mr','hi','en']){
+    let request;
+    call.post=async(path,body)=>{ request={path,...JSON.parse(body)}; throw Error('mock stop'); };
+    await assert.rejects(call.speak('fixture',code+'-IN'),/mock stop/);
+    assert.equal(request.path,'text-to-speech');
+    assert.equal(request.model,'bulbul:v4-flash');
+    assert.equal(request.language_code,code+'-IN');
+    assert.ok(request.speaker.includes('_'+code+'_'));
+  }
+});

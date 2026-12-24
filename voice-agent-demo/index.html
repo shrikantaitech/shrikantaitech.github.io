@@ -379,13 +379,17 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 
   <div class="note">
     <p>Speak naturally in Marathi, Hindi or English, even in the same sentence. To change the reply language, say “मराठीत बोला”, “हिंदी में बोलिए” or “Speak English”. The appointment flow uses scripted questions for a fictional request.</p>
-    <p>Aditi uses Sarvam for her voice. For transcription, our proxy can retry the same clip with Gemini, OpenAI or Grok if Sarvam is unavailable or returns unclear speech. Browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. Play sample uses browser voices without a microphone.</p>
+    <p>Aditi streams detected speech to Sarvam for transcription. Sarvam also helps phrase follow-up questions and voices the replies. For transcription, our proxy can retry the same clip with Gemini, OpenAI or Grok if Sarvam is unavailable or returns unclear speech. Browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. Play sample uses browser voices without a microphone.</p>
     <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
 </main>
 </div>
 <script src="./voice-turns.js?v=5"></script>
-<script src="./sarvam-call.js?v=5" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
+<script src="./sarvam-call.js?v=6" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
+  data-chat-model="sarvam-105b-conversations" data-reply-timeout="2800"
+  data-speech-model="bulbul:v4-flash" data-voice-mr="ishita_mr_conversational"
+  data-voice-hi="ritu_hi_customer" data-voice-en="simran_en_customer"
+  data-connect-timeout="3200" data-final-timeout="1400"
   data-legacy-model="saaras:v4" data-legacy-mode="codemix" data-recognition-timeout="15000"></script>
 <script>
 (function () {
@@ -939,6 +943,21 @@ function openMic() {
     if (audio === callAudio) opening = null;
   });
 }
+// Generate the next open question. Keep exact times, factual answers, safety
+// messages, corrections and confirmations under the local dialogue controller.
+async function ask(target, fallback, prefix) {
+  const audio = callAudio;
+  const token = S.token;
+  let question;
+  if (audio && !audio.limited && !S.muted) {
+    setStatus('Preparing reply…');
+    const collected = ['reason','name','phone','slot'].filter(key => S.data[key]);
+    try { question = await audio.question(target, T().code, collected); }
+    catch (_) { /* Use the localized prompt if chat is unavailable. */ }
+    if (audio !== callAudio || token !== S.token || !S.active) return;
+  }
+  say((prefix ? prefix + ' ' : '') + (question || fallback));
+}
 function say(text, next) {
   interrupt();
   S.lastPrompt = speechKey(spokenTime(text));
@@ -1012,19 +1031,22 @@ async function armMic() {
   audio.listen({
     phone:S.step === 'phone', short:S.step === 'confirm' || !!S.pendingName,
     start:function() { setStatus('hearing'); },
+    preview:function(value) { if (my === S.token) elStatus.textContent = value.slice(-38); },
+    processing:function() { if (my === S.token) setStatus('processing'); },
     unclear:function() { if (my === S.token) retryListen(); },
-    complete:async function(clip, truncated) {
+    complete:async function(clip, truncated, streamed) {
       if (my !== S.token) return;
       if (truncated) { retryListen(); return; }
       setStatus('processing');
       try {
-        var result = await audio.transcribe(clip, 'unknown');
+        if (audio.limited) { listen(); return; }
+        var result = streamed || await audio.transcribe(clip, 'unknown');
         if (my !== S.token) return;
-        const retry = result.retryable ? async function () {
+        const retry = result.retryable || streamed ? async function () {
           const token = S.token;
           setStatus('processing');
           try {
-            const second = await audio.transcribe(clip, 'unknown', true);
+            const second = await audio.transcribe(clip, 'unknown', !streamed);
             if (token === S.token && S.active) receiveSpeech(second.text, second.lang);
           } catch (_) {
             if (token === S.token && S.active) listen();
@@ -1217,7 +1239,7 @@ function handle(text, detected, fromMic, retry) {
     if (decision === 'no') {
       delete d.slot;
       S.pendingTime = S.pendingDay = '';
-      resetTicket(); updateTicket(); setStep('slot'); say(tt.askSlot);
+      resetTicket(); updateTicket(); setStep('slot'); ask('slot', tt.askSlot);
     }
     else if (decision === 'yes') {
       setStep('done'); setStatus(CONFIG.leadWebhookUrl ? 'Sending to the clinic…' : 'Preparing preview…');
@@ -1261,7 +1283,10 @@ function handle(text, detected, fromMic, retry) {
   } else if (previous === 'slot' && !slot && !phone && !name) {
     setStep('slot'); prompt = tt.slotAgain(hoursText(S.lang));
   }
-  say((faq ? faq + ' ' : '') + prompt);
+  if (S.step === 'slot' && S.pendingTime) ask('day', prompt, faq);
+  else if (S.step === 'slot' && S.pendingDay) ask('time', prompt, faq);
+  else if (S.step !== 'confirm' && !S.pendingName && prompt === repeatPrompt()) ask(S.step, prompt, faq);
+  else say((faq ? faq + ' ' : '') + prompt);
 }
 
 function summaryText() {

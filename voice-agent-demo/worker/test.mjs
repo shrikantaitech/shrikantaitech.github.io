@@ -38,8 +38,8 @@ await t('live: upstream failure 502', async () => { globalThis.fetch = async () 
 await t('live: pipes audio, filters events, hides key', async () => {
   let url = '', hdr = {}; globalThis.fetch = async (u, i) => { url = String(u); hdr = i.headers; return { webSocket: mkUp() }; };
   const e = env({ CLIENTS: env().CLIENTS.replace('100', '99999') });
-  const r = await w.fetch(wsReq('?k=demo&l=mr'), e); assert.equal(r.status, 101 === r.status ? 101 : r.status);
-  assert.ok(url.includes('language_code=mr-IN') && url.includes('saaras%3Av4') && url.includes('stream_type=fast'));
+  const r = await w.fetch(wsReq('?k=demo&l=mr&mode=codemix'), e); assert.equal(r.status, 101 === r.status ? 101 : r.status);
+  assert.ok(url.includes('language_code=mr-IN') && url.includes('saaras%3Av4') && url.includes('stream_type=fast') && url.includes('mode=codemix'));
   const [cl, sv] = pairs.at(-1); const audio = Buffer.alloc(3200).toString('base64');
   sv.emit('message', JSON.stringify({ event: 'audio_input', audio })); sv.emit('message', JSON.stringify({ event: 'evil', x: 1 })); sv.emit('message', JSON.stringify({ event: 'config.update', language_code: 'hi-IN', prompt: 'x' }));
   await new Promise(r => setTimeout(r, 20));
