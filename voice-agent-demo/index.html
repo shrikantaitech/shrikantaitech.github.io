@@ -63,6 +63,16 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 .dial,.tools,.chips,.tBtns,.tHead{flex-wrap:wrap}
 .dial{gap:14px;margin:18px 0 14px}
 .dial figure{margin:0}
+#demoOffer{margin:16px auto 0;max-width:360px}
+#demoEnquiry{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:12px 14px;border-radius:28px;background:linear-gradient(110deg,#7cf5ca,#7decef);color:#062431;font-weight:700;font-size:clamp(.91rem,4vw,1rem);text-decoration:none;box-shadow:0 5px 26px #60f6d523}
+#demoEnquiry svg{width:23px;height:23px;fill:currentColor;fill-rule:evenodd}
+#demoEnquiry:hover{background:#a4ffe4}
+#demoEnquiry:focus-visible{outline:3px solid white;outline-offset:4px}
+#demoOffer small{display:block;color:var(--muted);margin-top:6px;font-size:.84rem}
+.device:has(#demoOffer:not([hidden])) .sub{min-height:0}
+#demoOffer:not([hidden]) + .dial{margin:12px 0 6px;gap:8px}
+#demoOffer:not([hidden]) + .dial :is(.call,.secondary){background:transparent;color:var(--ice);border:1px solid #c8d4ff45;box-shadow:none;border-radius:28px;padding:8px clamp(8px,3vw,18px);font-size:.88rem;min-height:44px;gap:6px}
+#demoOffer:not([hidden]) + .dial button:hover{background:#c8d4ff1c}
 .round,.pillBtn{font-weight:650;font-size:1rem;gap:12px;min-height:56px;border-radius:40px;padding:13px 28px}
 .round{border:0}
 .round svg{width:21px;height:21px;fill:currentColor}
@@ -82,7 +92,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 #log b{color:var(--ice)}
 .grid.open{gap:clamp(20px,5vw,72px);align-items:start}
 .open .orbWrap{height:clamp(130px,21svh,210px)}
-.open #orb{width:115%}
+.open #orb{width:min(115%,100vw)}
 .open h1{font-size:clamp(2rem,4vw,3.15rem);margin:5px}
 .open .lede{font-size:.92rem}
 .open .eyebrow{display:none}
@@ -230,7 +240,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 <meta name="twitter:title" content="Meet Aditi, your AI clinic receptionist | ShrikantAI Innovation">
 <meta name="twitter:description" content="Talk to Aditi in English, Hindi or Marathi. Watch the front desk ticket build itself, see what missed calls cost your clinic, and try the demo with your own clinic’s name.">
 <meta name="twitter:image" content="https://shrikantaitech.github.io/assets/og-image.png">
-<script defer src="/assets/js/analytics.js"></script>
+<script defer src="/assets/js/analytics.js?v=aditi-enquiry1"></script>
 </head>
 <body class="sai-voice">
 <header class="sai-bar">
@@ -267,6 +277,13 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 
       <div class="sub" id="sub" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
+      <div id="demoOffer" hidden>
+        <a id="demoEnquiry" target="_blank" rel="noopener noreferrer" aria-describedby="enquiryNote">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11 11 0 0 1-4.7-4.1c-.4-.5-1.2-1.6-1.2-3s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.2-.3.3-.1.6.2.3.7 1.2 1.5 1.9 1 .9 1.900 1.200 2.200 1.300.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.100.200.100.700-.100 1.300z"/></svg>
+          Get this AI for my business
+        </a>
+        <small id="enquiryNote">Ask about pricing and setup on WhatsApp</small>
+      </div>
       <div class="dial">
         <figure id="figStart"><button type="button" class="round call" id="btnStart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg><span id="capStart">Start a call</span></button></figure>
         <button type="button" class="pillBtn secondary" id="sample"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M6 4.8c0-1.4 1-2 2.2-1.3l12 7.2c1 .6 1 2 0 2.6l-12 7.2C7 21.2 6 20.6 6 19.2z"/></svg><span id="sampleLabel">Play sample</span></button>
@@ -473,6 +490,10 @@ function applyBranding() {
   $('devClinic').textContent = CONFIG.clinicName;
   document.title = 'Aditi, AI receptionist for ' + CONFIG.clinicName + ' | ShrikantAI Innovation';
   if (!S.active) setStatus('idle');
+  // Business enquiries always go to ShrikantAI, even on personalised clinic demos.
+  $('demoEnquiry').href = 'https://wa.me/' + OWNER_WA + '?text=' + encodeURIComponent(
+    'Hi ShrikantAI, I tried the Aditi voice demo. I’d like an AI receptionist for my business. Could you share pricing and setup details?'
+  );
   var hello = 'Hello ShrikantAI Innovation, I tried the Aditi demo' + (CONFIG.clinicName !== 'Smile Dental Care' ? ' for ' + CONFIG.clinicName : '') + ' and I would like a pilot for my clinic.';
   var href = 'https://wa.me/' + OWNER_WA + '?text=' + encodeURIComponent(hello);
   $('stick').href = href; $('roiCta').href = href;
@@ -1100,14 +1121,19 @@ function finishCall() {
   msg.hidden = false;
   var call = $('btnCall');
   if (d.urgent && CONFIG.leadWebhookUrl) { call.hidden = false; call.href = 'tel:' + CONFIG.clinicPhone.replace(/[^\d+]/g, ''); call.textContent = 'Call ' + CONFIG.clinicPhone; btns.hidden = false; }
-  if (S.active && S.step === 'done') document.dispatchEvent(new Event('aditi:interactive:complete'));
+  if (S.active && S.step === 'done') completeDemo('interactive');
   endCall(true);
 }
 
 /* ---------- CALL CONTROL ---------- */
 /* Sample playback uses captions and browser speech only, never the mic or lead delivery. */
 var sampleActive = false, sampleTimer, sampleGeneration = 0;
+function completeDemo(mode) {
+  $('demoOffer').hidden = false;
+  document.dispatchEvent(new Event('aditi:' + mode + ':complete'));
+}
 function showTicket(sample) {
+  $('demoOffer').hidden = true;
   $('stage').classList.add('open');
   $('ticket').hidden = $('viewTicket').hidden = $('transcript').hidden = false;
   $('ticketIntro').textContent = (sample ? 'Sample request' : 'Appointment request') + ' · ' + CONFIG.clinicName;
@@ -1124,7 +1150,7 @@ function showTicket(sample) {
   if (window.scrollY > 100) $('stage').scrollIntoView({block:'start'});
 }
 function stopSample(complete) {
-  if (complete && sampleActive) document.dispatchEvent(new Event('aditi:sample:complete'));
+  if (complete && sampleActive) completeDemo('sample');
   sampleActive = false;
   sampleGeneration++;
   clearTimeout(sampleTimer);
@@ -1139,7 +1165,7 @@ function stopSample(complete) {
   $('tMsg').hidden = !complete;
   $('tMsg').textContent = 'Reception can now confirm the requested time with the patient. No booking was made.';
   $('privacyHint').textContent = 'Calls use Sarvam AI or browser speech. Use fictional details only.';
-  $('sample').focus({preventScroll:true});
+  $(complete ? 'demoEnquiry' : 'sample').focus({preventScroll:true});
 }
 function playSample() {
   if (sampleActive || S.active) return;
@@ -1239,7 +1265,7 @@ function endCall(finished) {
   $('sample').hidden = false;
   figStart.hidden = false; figEnd.hidden = true; figMic.hidden = true; sayRow.hidden = true;
   $('capStart').textContent = 'Call again';
-  btnStart.focus({preventScroll:true});
+  ($('demoOffer').hidden ? btnStart : $('demoEnquiry')).focus({preventScroll:true});
   setStatus('ended');
   $('privacyHint').textContent = 'Demo ended. No appointment was booked. Calls use Sarvam AI or browser speech. Use fictional details.';
   if (finished !== true) { setPill('Call ended', ''); }
@@ -1286,6 +1312,7 @@ function applyPersonalise() {
   if (o >= 5 && o <= 22) CONFIG.openHour = o;
   if (c >= 6 && c <= 23) CONFIG.closeHour = c;
   if (CONFIG.closeHour <= CONFIG.openHour) { CONFIG.openHour = 10; CONFIG.closeHour = 20; msg.textContent = 'Closing time must be after opening. Reset to 10 AM to 8 PM.'; fillPersonaliseFields(); applyBranding(); return false; }
+  $('demoOffer').hidden = true;
   $('stage').classList.remove('open');
   $('ticket').hidden = $('viewTicket').hidden = $('transcript').hidden = true;
   elSub.textContent = elLog.textContent = '';

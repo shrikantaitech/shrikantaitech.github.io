@@ -121,11 +121,17 @@
     if (target) target.gtag('event', name, {send_to: id, ...params});
     else if (frame && pending.length < 20) pending.push([name, params]);
   }
+  // Count one enquiry intent per completed run, even if the draft is reopened.
+  let completedMode = null;
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
     if ((!target && !frame) || !link || link.id === 'btnCall') return;
     if (link.origin === 'https://wa.me' && link.pathname === '/917066100748') {
       track('whatsapp_click');
+      if (completedMode && link.id === 'demoEnquiry') {
+        track('demo_enquiry_click', {demo_mode: completedMode});
+        completedMode = null;
+      }
     } else if (link.protocol === 'tel:' && link.pathname.replace(/\D/g, '') === '917066100748') {
       track('phone_click');
     } else if (link.origin === location.origin && link.pathname === '/voice-agent-demo/') {
@@ -141,6 +147,7 @@
     for (const mode of ['sample', 'interactive']) {
       for (const phase of ['start', 'complete']) {
         document.addEventListener('aditi:' + mode + ':' + phase, () => {
+          completedMode = enabled && phase === 'complete' ? mode : null;
           track('demo_' + phase, {demo_mode: mode});
         });
       }
@@ -167,7 +174,10 @@
       'Turn analytics ' + (on ? 'off' : 'on');
     if (enabled === on) return;
     enabled = on;
-    if (!on) disable();
+    if (!on) {
+      completedMode = null;
+      disable();
+    }
     else if (target) {
       // A visitor who changes their mind on this page already has a loaded tag.
       target['ga-disable-' + id] = false;
