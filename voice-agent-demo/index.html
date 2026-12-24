@@ -229,17 +229,15 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   .roiOut{padding:14px}
   .roiOut strong{font-size:1.5rem}
 }
-#noiseOption{cursor:pointer;padding:5px 10px;border-radius:18px;border:1px solid var(--line)}
-#noiseOption:has(:checked){color:var(--sea2);background:#79eddf12}
 @media(max-width:919px){
-  .wrap:has(#noiseOption:not([hidden])) .top,.device:has(#noiseOption:not([hidden])) .lede{display:none}
-  .device:has(#noiseOption:not([hidden])) .orbWrap{height:clamp(86px,15svh,130px)}
-  .device:has(#noiseOption:not([hidden])) .sub{min-height:0;margin:8px auto}
-  .device:has(#noiseOption:not([hidden])) .sub p{font-size:1rem}
-  .device:has(#noiseOption:not([hidden])) .dial{margin:10px 0 6px}
-  .device:has(#noiseOption:not([hidden])) .say{margin:8px auto}
-  .device:has(#noiseOption:not([hidden])) .tools{gap:6px 12px}
-  .device:has(#noiseOption:not([hidden])) .chips{gap:5px}
+  .wrap:has(#figEnd:not([hidden])) .top,.device:has(#figEnd:not([hidden])) .lede{display:none}
+  .device:has(#figEnd:not([hidden])) .orbWrap{height:clamp(86px,15svh,130px)}
+  .device:has(#figEnd:not([hidden])) .sub{min-height:0;margin:8px auto}
+  .device:has(#figEnd:not([hidden])) .sub p{font-size:1rem}
+  .device:has(#figEnd:not([hidden])) .dial{margin:10px 0 6px}
+  .device:has(#figEnd:not([hidden])) .say{margin:8px auto}
+  .device:has(#figEnd:not([hidden])) .tools{gap:6px 12px}
+  .device:has(#figEnd:not([hidden])) .chips{gap:5px}
   .edits button{font-size:.8rem;min-height:34px}
 }
 @media (forced-colors:active){h1 span{-webkit-text-fill-color:currentColor}}
@@ -303,7 +301,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
         <figure id="figStart"><button type="button" class="round call" id="btnStart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg><span id="capStart">Start a call</span></button></figure>
         <button type="button" class="pillBtn secondary" id="sample"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M6 4.8c0-1.4 1-2 2.2-1.3l12 7.2c1 .6 1 2 0 2.6l-12 7.2C7 21.2 6 20.6 6 19.2z"/></svg><span id="sampleLabel">Play sample</span></button>
         <button type="button" class="pillBtn secondary" id="stopSample" hidden><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg> Stop sample</button>
-        <figure id="figMic" hidden><button type="button" class="round mic" id="btnMic" aria-label="Tap to speak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg></button><figcaption>Tap to speak</figcaption></figure>
+        <figure id="figMic" hidden><button type="button" class="round mic" id="btnMic" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg></button><figcaption>Mute</figcaption></figure>
         <figure id="figEnd" hidden><button type="button" class="round hang" id="btnEnd" aria-label="End call"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(135deg)"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></button><figcaption>End call</figcaption></figure>
       </div>
 
@@ -314,7 +312,6 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 
       <div class="tools">
         <label class="sound"><input type="checkbox" id="soundOn" checked> <span id="soundLabel">Sound on</span></label>
-        <label id="noiseOption" class="sound" hidden><input type="checkbox" id="manualTalk"> Noisy room</label>
         <a id="viewTicket" href="#ticket" hidden>View front desk ticket ↓</a>
       </div>
       <p class="consent" id="privacyHint">Start a call to send speech and reply text to Sarvam AI via our proxy. Browser speech may be used as backup. Use fictional details. Samples stay off mic.</p>
@@ -382,13 +379,13 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 
   <div class="note">
     <p>Start a call and speak in Marathi, Hindi or English. Aditi detects your language automatically. The appointment flow uses scripted questions for a fictional request.</p>
-    <p>Calls use Sarvam AI for speech recognition and voice. When unavailable, browser speech may send audio to the browser provider and listen in one language at a time. Wait for Listening before speaking. Tap Interrupt to stop Aditi. In a noisy room, turn on Noisy room, tap the mic, then tap Finish and check the text before sending. You can also type. Play sample uses browser voices without a microphone.</p>
+    <p>Calls use Sarvam AI for speech recognition and voice. When unavailable, browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. Play sample uses browser voices without a microphone.</p>
     <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
 </main>
 </div>
-<script src="./voice-turns.js?v=2"></script>
-<script src="./sarvam-call.js?v=2"></script>
+<script src="./voice-turns.js?v=3"></script>
+<script src="./sarvam-call.js?v=3"></script>
 <script>
 (function () {
 'use strict';
@@ -686,26 +683,23 @@ function setStatus(kind) {
     processing: 'Understanding…',
     settling: 'Getting ready…',
     hearing: 'Listening… take your time.',
-    record: 'Speak now. Tap Finish to review.',
+    muted: 'Mic muted. You can still type.',
     review: 'Check your reply, then press Send.',
-    manual: 'Tap the mic to start. Finish when ready.',
     listening: S.phonePart ? 'Got ' + S.phonePart.length + ' digits · continue' :
       'Listening… ' + T().name,
-    tap: 'Tap the mic to speak, use a button, or type.',
+    reconnecting: 'Reconnecting the microphone…',
     typeOnly: 'Voice input is not available here. Use the buttons or type.',
     blocked: 'Microphone is blocked. Allow it in the browser, or use the buttons and typing.',
     ended: 'Call ended.'
   };
   elStatus.textContent = map[kind] || kind;
   if (S.active) {
-    var label = kind === 'listening' ? 'Mic on' : kind === 'speaking' ? 'Interrupt' :
-      kind === 'record' ? 'Finish' : kind === 'hearing' ? 'Mic on' :
-      kind === 'processing' ? 'Processing' : kind === 'settling' ? 'Wait' : 'Tap to speak';
+    var label = (kind === 'speaking' || kind === 'Preparing reply…') ? 'Interrupt' : S.muted ? 'Unmute' : 'Mute';
     figMic.querySelector('figcaption').textContent = label;
     btnMic.setAttribute('aria-label', label);
-    btnMic.disabled = ['processing','listening','hearing','settling'].includes(kind);
+    btnMic.disabled = ['processing','settling','review'].includes(kind);
   }
-  orbMode = kind === 'speaking' ? 'speaking' : ['listening','hearing','record'].includes(kind) ? 'listening' : 'idle';
+  orbMode = kind === 'speaking' ? 'speaking' : ['listening','hearing'].includes(kind) ? 'listening' : 'idle';
   if (reduceMotion || paused) drawOrb(phase);
 }
 function caption(who, text) {
@@ -733,6 +727,8 @@ function renderChips() {
     [['tomorrow', CONFIG.openHour + 1, 0], ['tomorrow', Math.min(17, CONFIG.closeHour - 1), 0], ['today', Math.min(18, CONFIG.closeHour - 1), 0]].forEach(function (s) {
       addChip(slotText({ day: s[0], h: s[1], min: s[2] }, S.lang));
     });
+  } else if (S.step === 'name' && S.pendingName) {
+    addChip(t.yes); addChip(t.no);
   } else if (S.step === 'confirm') {
     addChip(t.yes); addChip(t.no);
     var edits = document.createElement('div');
@@ -891,6 +887,9 @@ function faqAnswer(text) {
 function repeatPrompt() {
   var tt = T();
   if (S.step === 'reason') return tt.askReason;
+  if (S.step === 'name' && S.pendingName) {
+    return {en:'Did I get that right, ' + S.pendingName + '?', mr:'तुमचं नाव ' + S.pendingName + ' आहे, बरोबर?', hi:'आपका नाम ' + S.pendingName + ' है, सही है?'}[S.lang];
+  }
   if (S.step === 'name') return tt.askName;
   if (S.step === 'phone') return tt.askPhone();
   if (S.step === 'slot') return tt.askSlot;
@@ -899,7 +898,6 @@ function repeatPrompt() {
 }
 
 /* ---------- CALL AUDIO ---------- */
-var manual = $('manualTalk');
 var callAudio = null, opening = null, cancelBrowser = null, retryTimer, finishSpeech;
 function stopListening() {
   clearTimeout(retryTimer);
@@ -918,7 +916,9 @@ function interrupt() {
 function openMic() {
   if (opening) return;
   var audio = callAudio;
-  opening = audio.open().catch(function(e) {
+  opening = audio.open().then(function() {
+    if (audio === callAudio && (S.muted || typed.value || ['done','handover'].includes(S.step))) audio.releaseMic();
+  }).catch(function(e) {
     if (audio !== callAudio) return;
     audio.releaseMic();
     S.micBlocked = e.name === 'NotAllowedError' || e.name === 'SecurityError';
@@ -967,21 +967,18 @@ function say(text, next) {
     localVoice();
   });
 }
-function listen(manualStart) {
-  if (!S.active) return;
+function listen() {
+  if (!S.active || ['done','handover'].includes(S.step)) return;
   stopListening();
   renderChips();
+  if (S.muted) { setStatus('muted'); return; }
+  if (typed.value.trim()) { setStatus('review'); return; }
   // A speaker can keep ringing briefly after playback ends. Ignore that tail,
   // including when the caller tapped Interrupt or muted a spoken prompt.
   var wait = S.quietUntil - performance.now();
   if (wait > 0) {
     setStatus('settling');
-    retryTimer = setTimeout(function() { listen(manualStart); }, Math.ceil(wait));
-    return;
-  }
-  if (manual.checked && !manualStart) {
-    if (callAudio) callAudio.releaseMic();
-    setStatus('manual');
+    retryTimer = setTimeout(listen, Math.ceil(wait));
     return;
   }
   armMic();
@@ -992,31 +989,26 @@ async function armMic() {
   if (!audio?.stream) setStatus('Starting microphone…');
   if (audio && !audio.stream && !audio.limited && !S.browser) openMic();
   if (audio) await opening;
-  if (!S.active || my !== S.token) return;
+  if (!S.active || my !== S.token || S.muted) return;
   if (S.micBlocked) { figMic.hidden = true; setStatus('blocked'); return; }
   if (!audio || S.browser || audio.limited) {
     if (audio) audio.releaseMic();
     browserListen();
     return;
   }
-  setStatus(manual.checked ? 'record' : 'listening');
+  setStatus('listening');
   audio.listen({
-    phone:S.step === 'phone', short:S.step === 'confirm', manual:manual.checked,
-    start:function() { setStatus(manual.checked ? 'record' : 'hearing'); },
-    silence:function() {
-      if (my !== S.token) return;
-      audio.releaseMic();
-      setStatus('tap');
-    },
+    phone:S.step === 'phone', short:S.step === 'confirm' || !!S.pendingName,
+    start:function() { setStatus('hearing'); },
     unclear:function() { if (my === S.token) retryListen(); },
     complete:async function(clip, truncated) {
       if (my !== S.token) return;
-      if (manual.checked) audio.releaseMic();
+      if (truncated) { retryListen(); return; }
       setStatus('processing');
       try {
         var result = await audio.transcribe(clip, 'unknown');
         if (my !== S.token) return;
-        receiveSpeech(result.text, result.lang, truncated);
+        receiveSpeech(result.text, result.lang);
       } catch (_) {
         if (my !== S.token) return;
         S.browser = true;
@@ -1026,22 +1018,22 @@ async function armMic() {
     }
   });
 }
-function retryListen() {
-  if (manual.checked || ++S.misses > 2) {
-    if (callAudio) callAudio.releaseMic();
-    setStatus('tap');
-    return;
-  }
-  retryTimer = setTimeout(listen, 200);
+function retryListen(failed) {
+  if (!S.active || S.muted) return;
+  // Ignore noise without advancing. Only slow down persistent browser errors.
+  S.misses = failed ? Math.min(S.misses + 1, 5) : 0;
+  setStatus(failed ? 'reconnecting' : 'listening');
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(listen, failed ? 250 * 2 ** S.misses : 180);
 }
 function browserListen() {
   if (!SR) { figMic.hidden = true; setStatus('typeOnly'); return; }
   var my = S.token;
   cancelBrowser = AditiTurns.listen(SR, {
-    locale:T().code, phone:S.step === 'phone', manual:manual.checked,
+    locale:T().code, phone:S.step === 'phone',
     ready:function() {
-      setStatus(manual.checked ? 'record' : 'listening');
-      if (!manual.checked) elStatus.textContent = 'Browser mic · ' + T().name;
+      setStatus('listening');
+      elStatus.textContent = 'Listening… ' + T().name;
     },
     preview:function(value) { elStatus.textContent = value.slice(-38); },
     end:function(text, error, unfinished) {
@@ -1050,8 +1042,8 @@ function browserListen() {
       if (error === 'not-allowed' || error === 'service-not-allowed') {
         S.micBlocked = true; figMic.hidden = true; setStatus('blocked');
       } else if (text) receiveSpeech(text, '', unfinished || Boolean(error));
-      else if (error && error !== 'no-speech') setStatus('tap');
-      else retryListen();
+      else if (error === 'language-not-supported') { figMic.hidden = true; setStatus('typeOnly'); }
+      else retryListen(error && error !== 'no-speech');
     }
   });
 }
@@ -1066,12 +1058,7 @@ function receiveSpeech(raw, lang, uncertain) {
   }
   // Never let a late transcript replace a typed answer.
   if (typed.value.trim()) { setStatus('review'); return; }
-  if (manual.checked || uncertain || S.editing) {
-    if (callAudio) callAudio.releaseMic();
-    typed.value = text;
-    setStatus('review');
-    return;
-  }
+  if (uncertain) { retryListen(); return; }
   handle(text, lang, true);
 }
 
@@ -1151,6 +1138,7 @@ function handle(text, detected, fromMic) {
   // Do not take a ten-digit substring from an oversized or ambiguous number.
   if (S.step === 'phone' && phone && !extractPhone(t) && !requestedDay(t) && !/\b(?:am|pm)\b|वाज|बजे/.test(t)) {
     S.phonePart = '';
+    if (fromMic) { say(tt.phoneAgain); return; }
     checkReply(text);
     setStatus(tt.phoneAgain);
     return;
@@ -1168,13 +1156,21 @@ function handle(text, detected, fromMic) {
   if (name && !validName(name)) name = '';
   var reason = /(dentist|dental|consultation|consult|cap fitting|whitening|extraction|gum|aligner|cleaning|check[ -]?up|braces|implant|pain|tooth|teeth|cavity|root canal|wisdom|filling|scaling|दात|दाँत|दांत|तपासणी|दुखत|सफाई|दर्द|जांच|ब्रेसेस|डेंटल|रूट कॅनल|रूट कैनाल|चेकअप|दाढ|हिरड|उपचार|मसूड़|daat|dant|clean kar)/i.test(rest);
   var bareName = S.step === 'name' && !phone && !timeHint && !reason && !/\d/.test(t) && validName(text.replace(/[.!।,]+$/, '').trim());
+  if (S.step === 'name' && S.pendingName) {
+    if (isNo(t)) { S.pendingName = ''; say(tt.askName); return; }
+    if (isYes(t)) name = S.pendingName;
+  }
   if (fromMic && !faq && !phone && !name && !slot && !reason) {
+    // A short name could be a nearby conversation. Confirm it by voice first.
+    if (bareName && !isYes(t) && !isNo(t)) {
+      S.pendingName = extractName(text);
+      say(repeatPrompt());
+      return;
+    }
     var relevant = (S.step === 'reason' && /appointment|booking|अपॉइंटमेंट|अपॉईंटमेंट|भेट|बुकिंग/i.test(t)) ||
       (S.step === 'phone' && /\d/.test(t)) || (S.step === 'slot' && (timeHint || /\d/.test(t))) ||
       (S.step === 'confirm' && (isYes(t) || isNo(t)));
-    // Bare names are hard to distinguish from background conversation.
-    // Ask for a check rather than accepting unrelated words as patient details.
-    if (!relevant) { checkReply(text); return; }
+    if (!relevant) { listen(); return; }
   }
   if (faq && !slot && !phone && !name) { say(faq + ' ' + repeatPrompt()); return; }
 
@@ -1199,6 +1195,7 @@ function handle(text, detected, fromMic) {
   if (phone) { d.phone = phone; S.phonePart = ''; }
   if (name) d.name = extractName(name);
   else if (bareName) d.name = extractName(text);
+  if (d.name) S.pendingName = '';
   if (slot) { d.slot = slot; S.pendingDay = S.pendingTime = ''; }
   if (!d.reason && (reason || (S.step === 'reason' && !name && !phone && !slot && !faq))) {
     d.reason = (phone ? rest : text).trim().slice(0,120);
@@ -1275,7 +1272,7 @@ function showTicket(sample) {
   $('ticketIntro').textContent = (sample ? 'Sample request' : 'Appointment request') + ' · ' + CONFIG.clinicName;
   $('sample').hidden = true;
   $('privacyHint').textContent = sample ? 'Fictional example. Your microphone stays off.' :
-    '5-minute demo · Sarvam AI or browser speech. Use fictional details. No appointment is booked.';
+    'Hands-free for up to 5 minutes. Wait for Listening, then speak. Use fictional details only.';
   $('transcript').open = false;
   typed.value = '';
   elLog.textContent = '';
@@ -1377,11 +1374,11 @@ function startCall() {
   showTicket(false);
   document.dispatchEvent(new Event('aditi:interactive:start'));
   S.active = true; S.data = {}; S.misses = 0; S.micBlocked = false; S.sent = null;
-  $('noiseOption').hidden = false;
+  S.muted = false; S.pendingName = '';
   S.quietUntil = 0; S.pendingDay = ''; S.pendingTime = ''; S.editing = '';
   S.phonePart = ''; S.browser = S.localVoice = false;
   try { if (window.SarvamCall) callAudio = new SarvamCall(); } catch (_) { callAudio = null; }
-  if (callAudio && !manual.checked) openMic();
+  if (callAudio) openMic();
   setStep('reason');
   figStart.hidden = true; figEnd.hidden = false; figMic.hidden = !SR && !callAudio; sayRow.hidden = false;
   S.t0 = Date.now(); $('live').className = 'live on'; $('timer').textContent = '00:00';
@@ -1395,8 +1392,7 @@ function startCall() {
   say(T().greet(CONFIG.clinicName));
 }
 function endCall(finished) {
-  $('noiseOption').hidden = true;
-  S.active = false; interrupt();
+  S.active = false; S.pendingName = ''; interrupt();
   if (callAudio) callAudio.close();
   callAudio = opening = null;
   clearInterval(S.tick); $('live').className = 'live'; $('timer').textContent = 'Call ended';
@@ -1413,24 +1409,17 @@ function endCall(finished) {
 btnStart.addEventListener('click', startCall);
 btnEnd.addEventListener('click', function () { endCall(); });
 window.addEventListener('pagehide', function() { if (S.active) endCall(); });
-manual.addEventListener('change', function() {
-  if (!S.active || ['done','handover'].includes(S.step)) return;
-  if (finishSpeech) return;
-  interrupt();
-  listen();
-});
 btnMic.addEventListener('click', function () {
   if (!S.active || ['done','handover'].includes(S.step)) return;
-  if (manual.checked && callAudio?.turn) { callAudio.finish(); return; }
-  if (manual.checked && cancelBrowser) { cancelBrowser.finish(); return; }
-  S.misses = 0;
+  if (!finishSpeech) S.muted = !S.muted;
   interrupt();
-  if (manual.checked) typed.value = '';
-  listen(true);
+  if (S.muted && callAudio) callAudio.releaseMic();
+  listen();
 });
 typed.addEventListener('input', function() {
-  if (!S.active || !typed.value || ['done','handover'].includes(S.step)) return;
+  if (!S.active || ['done','handover'].includes(S.step)) return;
   interrupt();
+  if (!typed.value.trim()) { listen(); return; }
   if (callAudio) callAudio.releaseMic();
   setStatus('review');
 });

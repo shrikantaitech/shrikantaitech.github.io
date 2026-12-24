@@ -90,17 +90,14 @@
       this.low = Infinity;
     }
     pause() {
-      clearTimeout(this.idle);
       this.turn = null;
       this.reset();
     }
     listen(turn) {
       this.pause();
       this.turn = turn;
-      this.idle = setTimeout(() => {
-        this.pause();
-        turn.silence();
-      }, 20000);
+      // Only a speech segment triggers transcription. Silence stays local for
+      // the full call, bounded by End call, mute, pagehide and the 5-minute limit.
     }
     frame(samples) {
       const turn = this.turn;
@@ -125,7 +122,6 @@
         this.voiced = levels.length;
         this.peak = Math.max(...levels);
         this.low = Math.min(...levels);
-        clearTimeout(this.idle);
         turn.start();
       } else if (voiced) {
         this.voiced++;
@@ -135,7 +131,7 @@
       this.quiet = voiced ? 0 : this.quiet + 1;
       // Never auto-submit a truncated turn, or split at a short conversational pause.
       if (this.frames.length >= 900) this.finish(true);
-      else if (!turn.manual && this.quiet >= (turn.phone ? 63 : 45)) this.finish(false);
+      else if (this.quiet >= (turn.phone ? 63 : 45)) this.finish(false);
     }
     finish(truncated = false) {
       const turn = this.turn;

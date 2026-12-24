@@ -63,12 +63,11 @@
       if (!text) return;
       options.preview(text);
       // Interim text is for display only. Never submit partial words or guessed digits.
-      if (!options.manual && !unfinished) timer = setTimeout(() => finish(), options.phone ? 2500 : 1800);
+      if (!unfinished) timer = setTimeout(() => finish(), options.phone ? 2500 : 1800);
     };
     mic.onend = () => finish();
     mic.onerror = e => finish(e.error);
     try { mic.start(); } catch (_) { finish('unavailable'); }
-    close.finish = () => finish();
     return close;
   }
 
