@@ -167,7 +167,8 @@
       const form = new FormData();
       form.append('file', clip, 'speech.wav');
       form.append('model', 'saaras:v4');
-      form.append('mode', 'transcribe');
+      // Keep English terms in Latin script alongside Hindi and Marathi.
+      form.append('mode', 'codemix');
       form.append('language_code', language);
       const result = await this.post('speech-to-text', form);
       return {text:String(result.transcript || '').trim(), lang:(result.language_code || '').slice(0,2)};

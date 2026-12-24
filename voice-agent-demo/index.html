@@ -378,14 +378,14 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   </details>
 
   <div class="note">
-    <p>Start a call and speak in Marathi, Hindi or English. Aditi detects your language automatically. The appointment flow uses scripted questions for a fictional request.</p>
+    <p>Speak naturally in Marathi, Hindi or English, even in the same sentence. To change the reply language, say “मराठीत बोला”, “हिंदी में बोलिए” or “Speak English”. The appointment flow uses scripted questions for a fictional request.</p>
     <p>Calls use Sarvam AI for speech recognition and voice. When unavailable, browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. Play sample uses browser voices without a microphone.</p>
     <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
 </main>
 </div>
-<script src="./voice-turns.js?v=3"></script>
-<script src="./sarvam-call.js?v=3"></script>
+<script src="./voice-turns.js?v=4"></script>
+<script src="./sarvam-call.js?v=4"></script>
 <script>
 (function () {
 'use strict';
@@ -678,7 +678,7 @@ function T() { return L[S.lang]; }
 /* ---------- UI HELPERS ---------- */
 function setStatus(kind) {
   var map = {
-    idle: (SR || window.SarvamCall) ? 'Speak Marathi, Hindi or English' : 'Text mode available',
+    idle: (SR || window.SarvamCall) ? 'Mix Marathi, Hindi & English' : 'Text mode available',
     speaking: 'Aditi is speaking…',
     processing: 'Understanding…',
     settling: 'Getting ready…',
@@ -798,13 +798,21 @@ function resetTicket() {
 
 /* ---------- TEXT UNDERSTANDING ---------- */
 var NUMW = { zero:0,'शून्य':0,'जीरो':0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,
-  'एक':1,'दो':2,'दोन':2,'तीन':3,'चार':4,'पांच':5,'पाच':5,'छह':6,'छः':6,'सहा':6,'सात':7,'आठ':8,
+  ek:1,don:2,teen:3,tin:3,chaar:4,char:4,paach:5,pach:5,paanch:5,panch:5,saha:6,chhe:6,saat:7,aat:8,aath:8,nau:9,daha:10,das:10,akra:11,akara:11,gyarah:11,bara:12,barah:12,
+  'एक':1,'दो':2,'दोन':2,'तीन':3,'चार':4,'पांच':5,'पाँच':5,'पाच':5,'छह':6,'छः':6,'सहा':6,'सात':7,'आठ':8,
   'नौ':9,'नऊ':9,'दस':10,'दहा':10,'ग्यारह':11,'अकरा':11,'बारह':12,'बारा':12 };
 function normalize(s) {
   s = String(s).toLowerCase().replace(/[०-९]/g, function (d) { return '०१२३४५६७८९'.indexOf(d); });
-  return s.replace(/[,।!?]/g,' ').replace(/\.(?!\d)/g,' ').split(/\s+/).map(function (w) { return NUMW.hasOwnProperty(w) ? NUMW[w] : w; }).join(' ');
+  return s.replace(/[,।!?]/g,' ').replace(/\.(?!\d)/g,' ')
+    .replace(/(\d)(?=ला|वाजता|बजे|(?:am|pm)\b)/g,'$1 ')
+    .replace(/(एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा|अकरा|बारा)ला(?=\s|$)/g,'$1 ला')
+    .trim().split(/\s+/).map(function (w, i, words) {
+      // In "confirm कर दो" the final word is a verb, not the digit two.
+      if (w === 'दो' && /^(कर|बता|दे|लिख|लगवा)$/.test(words[i - 1])) return w;
+      return Object.hasOwn(NUMW, w) ? NUMW[w] : w;
+    }).join(' ');
 }
-var URGENT = /(severe|unbearable|bleeding|swelling|swollen|fever|accident|emergency|broken|knocked|pus\b|can'?t breathe|cannot breathe|बहुत दर्द|तेज़? दर्द|असहनीय|खून|सूजन|बुखार|आपातकाल|इमरजेंसी|एक्सीडेंट|सांस|खूप दुखत|असह्य|रक्त|सूज|ताप|आणीबाणी|अपघात|श्वास|bahut dard|tej dard|khoon|sujan|khup dukh|rakt)/i;
+var URGENT = /(severe|unbearable|bleeding|swelling|swollen|fever|accident|emergency|broken|knocked|pus\b|can'?t breathe|cannot breathe|बहुत दर्द|तेज़? दर्द|असहनीय|खून|सूजन|बुखार|आपातकाल|इमरजेंसी|एक्सीडेंट|सांस|खूप दुखत|असह्य|रक्त|सूज|ताप|आणीबाणी|अपघात|श्वास|bahut dard|tej dard|khoon|sujan|khup dukh|rakt|(?:खूप|बहुत|khup|bahut)\s+(?:pain|पेन|दर्द|dard)|severe\s+(?:दर्द|दुखत))/i;
 var FAQ = {
   hours: /(timings?|opening hours|working hours|clinic hours|when (do|are) you open|what time (do|are) you open|कब खुल|खुलने का समय|टाइमिंग|बंद कब|वेळ काय|कधी उघड|कधी बंद|उघडण्याची वेळ|kab khul|kadhi ughad)/i,
   fee: /(\bfees?\b|\bprice\b|\bcost\b|charges|कितने पैसे|फीस|शुल्क|खर्च|किती पैसे|फी|किंमत|kitne paise|kiti paise)/i,
@@ -819,16 +827,22 @@ function extractPhone(raw) {
 }
 function requestedDay(t) {
   var day = null;
-  if (/(day after|परसों|परवा|parso|parva)/.test(t)) day = 'dayafter';
-  else if (/(tomorrow|\bkal\b|कल|उद्या|udya)/.test(t)) day = 'tomorrow';
-  else if (/(today|\baaj\b|आज|aaj)/.test(t)) day = 'today';
+  if (/(day after|परसों|परवा|\b(?:parso|parva)\b)/.test(t)) day = 'dayafter';
+  else if (/(\b(?:tomorrow|tmrw|kal|udyaa?)\b|(?:^|\s)कल(?=\s|$)|उद्या)/.test(t)) day = 'tomorrow';
+  else if (/(\b(?:today|aaj)\b|आज)/.test(t)) day = 'today';
   return day;
 }
 function parseSlot(raw) {
   var t = normalize(raw), day = requestedDay(t) || S.pendingDay, period = null, h = null, min = 0, m;
-  if (/(morning|सुबह|सकाळी|subah|sakali)/.test(t)) period = 'morning';
+  // Quantities and symptom durations are not appointment times.
+  t = t.replace(/(?:^|\s)\d+\s*(?:days?\b|weeks?\b|months?\b|hours?\b|दिवस\S*|दिन\S*|हफ्ते\S*|तास\S*|घंटे\S*|divas\S*|din\b|appointments?\b|अपॉइंटमेंट\S*|बुकिंग\S*|patients?\b)/g,' ');
+  // Match clock phrases after normalising spoken digits from either script.
+  t = t.replace(/(?:साडे|साढ़े|साढे|\bsaadhe|\bsadhe|\bsade)\s*(\d{1,2})(?!\d)/g,'$1:30')
+    .replace(/\b(\d{1,2})\s+(?:thirty|तीस|30)(?=\s|$)/g,'$1:30')
+    .replace(/(\d)\s*([ap])\s+m\b/g,'$1 $2m');
+  if (/(morning|सुबह|सकाळी|subah|saka+li)/.test(t)) period = 'morning';
   else if (/(afternoon|दोपहर|दुपारी|dopahar|dupari)/.test(t)) period = 'afternoon';
-  else if (/(evening|शाम|संध्याकाळी|sham|sandhya)/.test(t)) period = 'evening';
+  else if (/(evening|शाम|संध्याकाळी|shaam|sham|sandhya)/.test(t)) period = 'evening';
   m = t.match(/(?:^|[^\d])(\d{1,2})(?:[:.](\d{2}))?(?!\d)\s*(a\.?m\.?|p\.?m\.?)?/i);
   if (m) {
     h = +m[1]; min = m[2] ? +m[2] : 0;
@@ -870,9 +884,9 @@ function extractName(raw) {
   return s.replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); }) || '—';
 }
 function isYes(t) {
-  return /^(?:yes(?: please| that works| confirm)?|yeah|yep|ok(?:ay)?|sure|confirm(?: it)?|haan|ha|हाँ|हां|जी हाँ|होय|हो(?: चालेल| बरोबर)?|ho|ठीक(?: है| आहे)?|बरोबर|चलेगा|चालेल|कर दो|कर द्या|कर दीजिए)$/.test(t.trim());
+  return /^(?:yes(?: please| that works| confirm(?: kara| karo| करा| करो)?| चालेल| chalel| ठीक है| बरोबर)?|yeah|yep|ok(?:ay)?|sure|confirm(?: it| kara| करो| करा| karo| kar do| कर दो)?|(?:haan|ha|हाँ|हां|जी हाँ|होय|हो|ho)(?: please| चालेल| बरोबर| chalel| ठीक है| चलेगा| confirm(?: kara| karo| कर दो| करा| करो)?| ok(?:ay)?)?|chalel|chalega|ठीक(?: है| आहे)?|बरोबर|चलेगा|चालेल|कर दो|कर द्या|कर दीजिए)$/.test(t.trim());
 }
-function isNo(t) { return /^(?:no(?: thanks)?|nope|nahi|nahin|नहीं|नाही|नको|नकोय|नाही चालणार)$/.test(t.trim()); }
+function isNo(t) { return /^(?:no(?: thanks)?|nope|nahi|nahin|नहीं|नाही|नको|नकोय|नाही चालणार|no change it|no दुसरी वेळ|change time|time बदला)$/.test(t.trim()); }
 function validName(value) {
   return /^[\p{L}][\p{L}\p{M}'’-]+(?:\s+[\p{L}][\p{L}\p{M}'’-]*){0,2}$/u.test(value)
     && !/(?:^|\s)(?:the|this|yes|no|please|okay|ok|thank|hello|sir|hi|testing|test|noise|music|you|your|my|name|is|how|help|can|what|want|need|would|will|have|number|appointment|आहे|माझे|माझं|मला|नाव|नंबर|तुमचं|है|नाम|मुझे|बोल|सांगा|हाँ|हो|नाही|नहीं)(?:\s|$)/i.test(value);
@@ -1095,15 +1109,20 @@ function handle(text, detected, fromMic) {
   if (!S.active || !text || S.step === 'done' || S.step === 'handover') return;
   interrupt();
   S.misses = 0;
-  var spoken = ['mr','hi','en'].includes(detected) && S.step !== 'phone' &&
-    S.step !== 'name' && S.step !== 'confirm' && !/^[\d०-९\s+.()-]+$/.test(text);
-  // Preserve the conversation language for short names, digits and confirmations.
-  S.lang = AditiTurns.detect(text, spoken ? detected : S.lang);
+  var request = AditiTurns.languageRequest(text);
+  var simpleReply = isYes(normalize(text)) || isNo(normalize(text));
+  // Use the speech service's language as an initial hint. Names, phone
+  // digits and short answers should not change the language of the call.
+  if (request) S.lang = request;
+  else if (!simpleReply && (S.step === 'reason' || S.step === 'slot' || faqAnswer(text))) {
+    S.lang = AditiTurns.detect(text, S.lang, S.languageSet ? '' : (detected || S.lang));
+  }
   elSub.lang = S.lang;
   caption('user', text); clearChips(); typed.value = '';
   var t = normalize(text).trim().replace(/\s+/g,' '), tt = T();
 
   if (URGENT.test(t) || URGENT.test(text)) {
+    S.lang = AditiTurns.detect(text, S.lang); elSub.lang = S.lang;
     S.data.urgent = true; S.data.reason = S.data.reason || text.slice(0, 120); updateTicket();
     setStep('handover');
     var urgentCall = S.data;
@@ -1127,8 +1146,8 @@ function handle(text, detected, fromMic) {
     S.editing = '';
     updateTicket(); setStep('confirm'); say(repeatPrompt()); return;
   }
-  if (/^(?:hi|hello|hey|नमस्कार|नमस्ते|हॅलो|namaskar|namaste)[.!। ]*$/i.test(text) ||
-      /^(?:(?:speak|talk|switch to|in|please|मला|मुझे)\s+)*(?:marathi|hindi|english|मराठी|हिंदी|इंग्लिश)(?:त|मध्ये| में)?(?:\s+(?:please|madhe|bolo|bola|बोला|बात करो|बोलिए))*[.!। ]*$/i.test(text)) {
+  if (request || /^(?:hi|hello|hey|नमस्कार|नमस्ते|हॅलो|namaskar|namaste)[.!। ]*$/i.test(text)) {
+    if (request) S.languageSet = true;
     say(repeatPrompt()); return;
   }
 
@@ -1144,18 +1163,19 @@ function handle(text, detected, fromMic) {
     return;
   }
   var rest = phone ? t.replace(digits[1], ' ') : t;
-  var timeHint = /(tomorrow|today|day after|उद्या|आज|परवा|कल|परसों|\budya\b|\bkal\b|\baaj\b|\bat \d|वाज|बजे|\bvajta\b|\bbaje\b|morning|evening|afternoon|सकाळी|संध्याकाळी|सुबह|शाम|\d\s*(?:am|pm)|\d:\d)/i.test(rest);
   var day = requestedDay(rest);
+  var timeHint = !!day || /(\bat \d|वाज|बजे|\b(?:va+jta|wajta|baje|morning|evening|afternoon|saka+li|dupari|sandhyakali|subah|shaam|sham)\b|सकाळी|संध्याकाळी|सुबह|शाम|\d\s*(?:[ap]\s*m|ला|la\b)|\d:\d)/i.test(rest);
   var slot = (timeHint || S.step === 'slot') ? parseSlot(rest) : null;
   if (day && S.pendingTime && !/\d/.test(rest)) slot = {day:day, h:S.pendingTime.h, min:S.pendingTime.min};
   if (slot && !slot.day) { S.pendingTime = slot; slot = null; }
   if (day && (S.step === 'slot' || timeHint)) S.pendingDay = day;
-  var nameMatch = text.match(/(?:\bmy name is|\bthis is|\bi['’]m|\bi am|mera naam|ma[jz]ha? na+a?v|मेरा नाम|माझ[ंे]?\s*नाव|^मी |^मैं )\s*([\p{L}\p{M}'’-]+(?:\s+[\p{L}\p{M}'’-]+)?)/iu);
-  var name = nameMatch && nameMatch[1].replace(/\s+(and|for|my|calling|tomorrow|today|आहे|बोलतोय|बोलतेय|है|हूँ|मला|माझा|उद्या|मुझे|कल|hai|ahe)$/i,'');
+  var nameMatch = text.match(/(?:\bmy name is|\bthis is|\bi['’]m|\bi am|(?:mera|ma[jz]h?[ae])\s+(?:naam|nam|naav|nav|name)|मेरा\s*(?:नाम|name)|माझ[ंे]?\s*(?:नाव|name)|^मी |^मैं )\s*(?:is\s+)?([\p{L}\p{M}'’-]+(?:\s+[\p{L}\p{M}'’-]+)?)/iu);
+  var name = nameMatch && nameMatch[1].replace(/\s+(and|for|my|calling|tomorrow|today|aani|aur|ani|आणि|और|आहे|बोलतोय|बोलतेय|है|हूँ|मला|माझा|उद्या|मुझे|कल|hai|ahe)$/i,'');
   if (name && /^(calling|looking|having|booking|interested|in |here|उद्या|कल|आज|दात|अपॉइंटमेंट)/i.test(name)) name = '';
   if (name && !validName(name)) name = '';
-  var reason = /(dentist|dental|consultation|consult|cap fitting|whitening|extraction|gum|aligner|cleaning|check[ -]?up|braces|implant|pain|tooth|teeth|cavity|root canal|wisdom|filling|scaling|दात|दाँत|दांत|तपासणी|दुखत|सफाई|दर्द|जांच|ब्रेसेस|डेंटल|रूट कॅनल|रूट कैनाल|चेकअप|दाढ|हिरड|उपचार|मसूड़|daat|dant|clean kar)/i.test(rest);
-  var bareName = S.step === 'name' && !phone && !timeHint && !reason && !/\d/.test(t) && validName(text.replace(/[.!।,]+$/, '').trim());
+  var booking = /\b(?:appointments?|booking|appt)\b|अपॉइंटमेंट|अपॉईंटमेंट|अपॉइंटमेन्ट|भेट|बुकिंग/i.test(rest);
+  var reason = /(dentist|dental|consultation|consult|cap fitting|whitening|extraction|gum|aligner|cleaning|check[ -]?up|braces|implant|pain|tooth|teeth|cavity|root canal|wisdom|filling|scaling|दात|दाँत|दांत|तपासणी|दुखत|सफाई|दर्द|जांच|जाँच|क्लीनिंग|चेक अप|पेन होत|ब्रेसेस|डेंटल|रूट कॅनल|रूट कैनाल|चेकअप|दाढ|हिरड|उपचार|मसूड़|daat|dant|clean kar|dukhata|dukht|dard|tapasa?ni|safai)/i.test(rest);
+  var bareName = S.step === 'name' && !phone && !timeHint && !reason && !booking && !/\d/.test(t) && validName(text.replace(/[.!।,]+$/, '').trim());
   if (S.step === 'name' && S.pendingName) {
     if (isNo(t)) { S.pendingName = ''; say(tt.askName); return; }
     if (isYes(t)) name = S.pendingName;
@@ -1167,11 +1187,12 @@ function handle(text, detected, fromMic) {
       say(repeatPrompt());
       return;
     }
-    var relevant = (S.step === 'reason' && /appointment|booking|अपॉइंटमेंट|अपॉईंटमेंट|भेट|बुकिंग/i.test(t)) ||
+    var relevant = (S.step === 'reason' && booking) ||
       (S.step === 'phone' && /\d/.test(t)) || (S.step === 'slot' && (timeHint || /\d/.test(t))) ||
       (S.step === 'confirm' && (isYes(t) || isNo(t)));
     if (!relevant) { listen(); return; }
   }
+  if (faq) S.languageSet = true;
   if (faq && !slot && !phone && !name) { say(faq + ' ' + repeatPrompt()); return; }
 
   if (S.step === 'confirm' && !slot && !phone && !name) {
@@ -1197,9 +1218,10 @@ function handle(text, detected, fromMic) {
   else if (bareName) d.name = extractName(text);
   if (d.name) S.pendingName = '';
   if (slot) { d.slot = slot; S.pendingDay = S.pendingTime = ''; }
-  if (!d.reason && (reason || (S.step === 'reason' && !name && !phone && !slot && !faq))) {
+  if (!d.reason && (reason || booking || (S.step === 'reason' && !name && !phone && !slot && !faq && !timeHint))) {
     d.reason = (phone ? rest : text).trim().slice(0,120);
   }
+  if (d.reason || slot || name) S.languageSet = true;
   if (S.step === 'phone' && !d.phone && !slot && !timeHint) {
     var part = t.replace(/\D/g,'');
     var joined = S.phonePart + part;
@@ -1374,6 +1396,7 @@ function startCall() {
   showTicket(false);
   document.dispatchEvent(new Event('aditi:interactive:start'));
   S.active = true; S.data = {}; S.misses = 0; S.micBlocked = false; S.sent = null;
+  S.languageSet = false;
   S.muted = false; S.pendingName = '';
   S.quietUntil = 0; S.pendingDay = ''; S.pendingTime = ''; S.editing = '';
   S.phonePart = ''; S.browser = S.localVoice = false;
