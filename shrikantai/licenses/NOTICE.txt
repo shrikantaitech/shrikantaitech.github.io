@@ -1,0 +1,9 @@
+ShrikantAI on-device model notices
+
+Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.
+Gemma 3 1B IT Q4_K_M: model developed by Google; GGUF distribution from ggml-org.
+Qwen3 0.6B and 1.7B: model family developed by Qwen; Apache 2.0.
+llama.cpp and ggml: native inference engine; MIT license.
+See the original model and engine licenses included with a reviewed public release.
+
+The GGUF model files are third-party quantized distributions. ShrikantAI does not claim to have trained them or modified their model weights. Packaging the advanced file in two asset parts and reassembling it does not change the original bytes. No endorsement or affiliation is implied. Preserve any upstream file modification notices and attribution.
