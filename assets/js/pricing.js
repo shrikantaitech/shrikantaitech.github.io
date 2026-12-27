@@ -100,6 +100,7 @@
       support.checked ? t('Monthly support ','मासिक सपोर्ट ') + money(monthly) : t('Setup only','फक्त सेटअप'),
       t('Estimated first month ','पहिल्या महिन्याचा अंदाज ') + form.querySelector('output').value
     ].join('\n');
+    document.dispatchEvent(new Event('sai:quote-opened'));
     location.href = 'https://wa.me/917066100748?text=' + encodeURIComponent(message);
   });
 

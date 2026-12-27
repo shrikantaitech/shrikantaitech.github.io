@@ -54,11 +54,11 @@
       { k: ['voice', 'call', 'calling', 'missed'], a: 'Our voice and calling workflows answer, collect the caller\'s details and pass them to your team. See <a href="/services.html#s2">Voice AI Calling Agents</a>.' },
       { k: ['whatsapp', 'message', 'chat'], a: 'We set up WhatsApp flows for enquiries, reminders and follow-ups, connected to your existing systems. See <a href="/services.html#s3">WhatsApp AI Automation</a>.' },
       { k: ['crm', 'lead', 'workflow', 'pipeline'], a: 'We organise leads, stages and follow-ups in one workflow and automate the hand-offs. See <a href="/services.html#s4">CRM & Workflow Automation</a>.' },
-      { k: ['clinic', 'dental', 'dermatolog', 'skin', 'doctor', 'health', 'hospital', 'patient'], a: 'We build software around how a clinic works. ShrikantAI DentalDesk is a dental practice workflow solution currently in development. See <a href="/products.html">our products</a>.' },
+      { k: ['clinic', 'dental', 'dermatolog', 'skin', 'doctor', 'health', 'hospital', 'patient'], a: 'We build software around how a clinic works. Try <a href="/dentaldesk/">DentalDesk Recall Radar</a>, a live free tool; the wider clinic software is built to order. See <a href="/products.html">our products</a>.' },
       { k: ['web', 'website', 'app', 'application', 'custom'], a: 'We design and build custom web applications for your workflow. See <a href="/services.html#s6">Custom Web Application Development</a>.' },
       { k: ['api', 'integration', 'integrate', 'consult'], a: 'We connect your tools through APIs and advise on which technology fits the problem. See <a href="/services.html#s7">API Integration & Business Consulting</a>.' },
-      { k: ['process', 'how we work', 'how do you work', 'work', 'steps', 'start'], a: 'We work in six steps: Discover, Strategize, Design, Develop, Deploy and Improve. See <a href="/index.html#process">How we work</a>.' },
-      { k: ['price', 'pricing', 'cost', 'quote', 'budget', 'charge', 'fee', 'time', 'long', 'deadline'], a: 'Cost and timeline depend on the project, so we do not list fixed prices. Share your requirement on WhatsApp or the <a href="/contact.html">contact form</a> and we will reply with an approach.' },
+      { k: ['process', 'how we work', 'how do you work', 'work', 'steps', 'start'], a: 'We work in six steps: Discover, Strategize, Design, Develop, Deploy and Improve. See <a href="/#process">How we work</a>.' },
+      { k: ['price', 'pricing', 'cost', 'quote', 'budget', 'charge', 'fee', 'time', 'long', 'deadline'], a: 'See our <a href="/pricing.html">published setup pricing and optional monthly support</a>. Final scope, costs and timeline depend on your requirements; <a href="/contact.html">request a quote</a>.' },
       { k: ['where', 'location', 'address', 'pune', 'office'], a: 'We are based in Pune, Maharashtra, India.' },
       { k: ['phone', 'email', 'contact', 'reach', 'number'], a: 'Phone: <a href="tel:+917066100748">+91 7066100748</a>. Email: <a href="mailto:hello.shrikantai@gmail.com">hello.shrikantai@gmail.com</a>.' },
       { k: ['service', 'offer', 'do you', 'what'], a: 'We offer AI agents, voice AI, WhatsApp automation, CRM workflows, clinic software, custom web apps and API integration. See <a href="/services.html">all services</a>.' }
@@ -126,8 +126,8 @@
   if (pre) { var sel = form.elements.service; Array.prototype.some.call(sel.options, function (o) { if (o.text === pre) { sel.value = o.value; return true; } }); }
   var rules = {
     name: function (v) { return v.length >= 2 ? '' : 'Enter your full name.'; },
-    email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Enter a valid email address, for example name@company.com.'; },
-    phone: function (v) { return /^\+?[\d\s\-()]{10,15}$/.test(v) ? '' : 'Enter a phone number with 10 to 15 digits.'; },
+    email: function (v) { return !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Enter a valid email address, for example name@company.com.'; },
+    phone: function (v) { return !v || (/^\+?[\d\s\-()]+$/.test(v) && /^\d{10,15}$/.test(v.replace(/\D/g, ''))) ? '' : 'Enter a phone number with 10 to 15 digits.'; },
     service: function (v) { return v ? '' : 'Choose the service you need.'; },
     industry: function (v) { return v ? '' : 'Choose your industry.'; },
     message: function (v) { return v.length >= 20 ? '' : 'Describe your project in at least 20 characters.'; }
@@ -159,8 +159,8 @@
       '',
       'Name: ' + v('name'),
       'Company: ' + (v('company') || 'Not provided'),
-      'Email: ' + v('email'),
-      'Phone: ' + v('phone'),
+      'Email: ' + (v('email') || 'Not provided'),
+      'Phone: ' + (v('phone') || 'Not provided'),
       'Service required: ' + v('service'),
       'Industry: ' + v('industry'),
       'Timeline: ' + v('timeline'),
@@ -170,15 +170,13 @@
       v('message')
     ].concat(sourceText() ? ['', 'Source: ' + sourceText()] : []).join('\n');
     var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
-    var w = null; // Explicit link avoids popup restrictions.
     status.className = 'ok';
-    status.innerHTML = '';
-    if (w) {
-      status.textContent = 'WhatsApp has opened with your enquiry. Press send in WhatsApp to deliver it. Nothing is stored on this website.';
-    } else {
-      status.appendChild(document.createTextNode('Your enquiry is ready. '));
-      var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open WhatsApp and send your enquiry';
-      status.appendChild(a);
-    }
+    status.replaceChildren(document.createTextNode('Your enquiry is ready. '));
+    var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open WhatsApp and send your enquiry';
+    status.appendChild(a);
+    document.dispatchEvent(new Event('sai:enquiry-prepared'));
+    a.focus();
   });
+  form.addEventListener('input', function () { status.replaceChildren(); status.className = ''; });
+  form.querySelector('button[type=submit]').disabled = false;
 })();
