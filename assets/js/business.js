@@ -42,6 +42,7 @@
     id('send-request').href = 'https://wa.me/917066100748?text=' + encodeURIComponent(message);
     id('review').hidden = false;
     form.querySelector('button').hidden = true;
+    document.dispatchEvent(new Event('sai:consultation-prepared'));
     id('send-request').focus();
   };
   id('send-request').onclick = event => {

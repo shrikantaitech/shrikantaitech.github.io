@@ -20,7 +20,8 @@
 
   const footer = document.querySelector('.sai-foot nav[aria-label="Footer Company"]');
   if (!footer || document.querySelector('[aria-label="Analytics preferences"]')) return;
-  const pageView = resource || (marketing.includes(path) && !document.querySelector('form:not(#demo-form)'));
+  const actionPage = ['/consultation.html', '/pricing.html', '/contact.html'].includes(path);
+  const pageView = resource || actionPage || (marketing.includes(path) && !document.querySelector('form:not(#demo-form)'));
   const tool = resource && document.getElementById('business-tool');
   const browserOptOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
   let target, frame, enabled = false;
@@ -49,7 +50,7 @@
   function enable() {
     if (target || frame) return;
     // Campaign visits count once, using only the clean path in the separate document.
-    if (pageView && !location.search && !tool) {
+    if (pageView && !actionPage && !location.search && !tool) {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
       initialise(window);
@@ -71,7 +72,7 @@
     target = context;
     const options = {
       send_page_view: pageView, page_location: location.origin + path, page_referrer: '',
-      page_title: pageView ? document.title : actions[path] || 'ShrikantAI',
+      page_title: actionPage ? actions[path] : pageView ? document.title : actions[path] || 'ShrikantAI',
       allow_google_signals: false, allow_ad_personalization_signals: false
     };
     context['ga-disable-' + id] = false;
@@ -135,10 +136,25 @@
       }
     } else if (link.protocol === 'tel:' && link.pathname.replace(/\D/g, '') === '917066100748') {
       track('phone_click');
+    } else if (link.protocol === 'mailto:' && link.pathname.toLowerCase() === 'hello.shrikantai@gmail.com') {
+      track('email_click');
+    } else if (link.origin === location.origin && link.pathname === '/consultation.html') {
+      track('consultation_click');
+    } else if (link.origin === location.origin && link.pathname === '/pricing.html') {
+      track('pricing_click');
     } else if (link.origin === location.origin && link.pathname === '/voice-agent-demo/') {
       track('demo_click');
     }
   }, true);
+
+  // Only fixed event names, never form values or draft text.
+  for (const [page, event, metric] of [
+    ['/contact.html', 'sai:enquiry-prepared', 'enquiry_prepared'],
+    ['/consultation.html', 'sai:consultation-prepared', 'consultation_prepared'],
+    ['/pricing.html', 'sai:quote-opened', 'quote_whatsapp_intent']
+  ]) {
+    if (path === page) document.addEventListener(event, () => track(metric));
+  }
 
   if (tool) {
     // No calculator inputs, checklist answers or results leave the tool.

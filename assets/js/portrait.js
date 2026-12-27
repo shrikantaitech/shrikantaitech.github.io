@@ -14,15 +14,24 @@ const poster=scene.querySelector('img');
 const compact=matchMedia('(max-width: 860px), (pointer: coarse)');
 const scriptURL=document.currentScript.src;
 let stopped=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let canvas,loop,loopReady=false;
+let canvas,loop,loopReady=false,loopScheduled=false;
 function showMobile(){
   // A decoded image avoids depending on a composited canvas in Android WebViews.
   const animate=!stopped && !navigator.connection?.saveData;
-  if(animate && !loop){
-    loop=new Image();
-    loop.alt='';
-    loop.onload=()=>{loopReady=true;if(compact.matches)showMobile()};
-    loop.src='/assets/portrait-loop.webp';
+  if(animate && !loop && !loopScheduled && inView && !document.hidden){
+    // Load the larger animated loop after the first paint and page load.
+    loopScheduled=true;
+    const loadLoop=()=>{
+      loopScheduled=false;
+      if(!compact.matches || stopped || navigator.connection?.saveData || !inView || document.hidden || loop)return;
+      loop=new Image();
+      loop.alt='';
+      loop.fetchPriority='low';
+      loop.onload=()=>{loopReady=true;if(compact.matches)showMobile()};
+      loop.src='/assets/portrait-loop.webp';
+    };
+    const afterLoad=()=>{if('requestIdleCallback' in window)requestIdleCallback(loadLoop,{timeout:2000});else setTimeout(loadLoop, 300)};
+    if(document.readyState==='complete')afterLoad();else window.addEventListener('load',afterLoad,{once:true});
   }
   const image=animate && loopReady?loop:poster;
   if(scene.firstElementChild!==image)scene.replaceChildren(image);
