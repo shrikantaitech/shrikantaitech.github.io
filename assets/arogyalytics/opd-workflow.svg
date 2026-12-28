@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="280" viewBox="0 0 1100 280" role="img" aria-label="The three steps in an OPD visit">
+ <rect width="1100" height="280" rx="24" fill="#e8f1ea"/>
+ <g fill="#fff" stroke="#b5cbc0" stroke-width="2"><rect x="32" y="42" width="302" height="196" rx="19"/><rect x="399" y="42" width="302" height="196" rx="19"/><rect x="766" y="42" width="302" height="196" rx="19"/></g>
+ <g fill="none" stroke="#137063" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M348 140h37m-10-10 10 10-10 10M715 140h37m-10-10 10 10-10 10"/><path d="M68 73h32v36H68zM75 85h18m-18 9h13M435 73h33v36h-33zM441 94l6 6 13-16M803 80h33v29h-33zM811 73v14m17-14v14m-18 10h18"/></g>
+ <g font-family="system-ui,sans-serif" fill="#183832" font-weight="700" font-size="23"><text x="68" y="151">Patient record</text><text x="435" y="151">OPD encounter</text><text x="803" y="151">Visit history</text></g>
+ <g font-family="system-ui,sans-serif" fill="#4a615a" font-size="17"><text x="68" y="184">Find or register the patient</text><text x="435" y="184">Record the consultation</text><text x="803" y="184">Find the note on return</text></g>
+</svg>
