@@ -69,6 +69,20 @@ def main():
             if u.fragment and target in pages:
                 assert any(x.get('id')==unquote(u.fragment) for _,x in pages[target].tags),(path,href,'missing fragment')
             links+=1
+    for path in sorted(paths):
+        if not path.endswith('.html') or path.startswith('.git/'):
+            continue
+        page=pages.get(path) or Page((ROOT/path).read_text())
+        url=BASE+'/'+(path[:-len('index.html')] if path.endswith('/index.html') else '' if path=='index.html' else path)
+        for a in page.attrs('a'):
+            href=a.get('href')
+            if not href or href.startswith('#'):
+                continue
+            u=urlsplit(urljoin(url,href))
+            if u.netloc!=urlsplit(BASE).netloc or u.scheme not in ('http','https'):
+                continue
+            target=path_for(u.geturl())
+            assert target in paths or target.rstrip('/')+'/index.html' in paths,(path,href,'missing link target')
     print(f'PASS: {len(urls)} unique sitemap URLs, titles, descriptions, canonicals, H1s, viewports and JSON-LD; {links} internal references.')
 
 if __name__=='__main__':main()

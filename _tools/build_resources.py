@@ -204,8 +204,7 @@ def free_tools():
 <span class="resource-label">Your result</span><h2>{'Monthly estimate' if calc else 'Your action plan'}</h2><p>{prompt}</p></div>
 {cta(t['title'])}<small>WhatsApp opens with the topic only. You choose whether to send.</small></aside></div>
 <div class="wrap notes"><h2>How it works</h2><p>{esc(t['method'])}</p><h2>Related reading</h2>{guides}</div>'''
-        page(t['url'],t['title'],t['summary'],body,{'@type':'WebApplication','name':t['title'],
-          'operatingSystem':'Web','applicationCategory':'BusinessApplication','offers':{'@type':'Offer','price':'0','priceCurrency':'INR'}},True)
+        page(t['url'],t['title'],t['summary'],body,{'@type':'WebPage','name':t['title'],'isAccessibleForFree':True},True)
 
 if __name__=='__main__':
     blog()
