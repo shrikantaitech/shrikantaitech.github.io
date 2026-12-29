@@ -1,58 +1,171 @@
-<?xml version="1.0" encoding="UTF-8"?>
-
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-
-  <url>
-       <loc>https://shrikantaitech.github.io/</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/services.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/products.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/pricing.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/about.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/contact.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/dental-clinic-software-pune.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/whatsapp-automation-for-clinics-pune.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/voice-ai-receptionist-for-clinics.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/voice-agent-demo/</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/privacy.html</loc>
-  </url>
-  <url>
-       <loc>https://shrikantaitech.github.io/card/</loc>
-  </url>
-  <url><loc>https://shrikantaitech.github.io/laundry-ai-automation-pune.html</loc></url>
-  <url><loc>https://shrikantaitech.github.io/consultation.html</loc></url>
-  <url><loc>https://shrikantaitech.github.io/ngo-automation.html</loc></url>
-  <url><loc>https://shrikantaitech.github.io/sales-automation.html</loc></url>
-  <!-- Resources -->
-  <url><loc>https://shrikantaitech.github.io/blog/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/blog/ai-receptionist-cost-india/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/blog/ai-voice-agent-vs-human-receptionist/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/blog/laundry-automation-pickup-delivery/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/blog/reduce-dental-no-shows/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/blog/whatsapp-automation-small-businesses-pune/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/tools/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/tools/missed-call-revenue-calculator/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/tools/whatsapp-automation-roi/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/tools/business-automation-assessment/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/tools/dental-clinic-growth-audit/</loc></url>
-  <url><loc>https://shrikantaitech.github.io/arogyalytics-clinic-opd-software-pune.html</loc></url>
+<?xml version="1.0" encoding="UTF-8"?> 
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"> 
+<url>
+  <loc>http://shrikantaitech.github.io/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/services.html#s1</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/services.html#s2</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/services.html#s3</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/services.html#s4</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/products.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/dentaldesk/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/services.html#s6</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/services.html#s7</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/voice-agent-demo/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/#workflow</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/#portfolio</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/services.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/dental-clinic-software-pune.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/voice-ai-receptionist-for-clinics.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/whatsapp-automation-for-clinics-pune.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/laundry-ai-automation-pune.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/ngo-automation.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/sales-automation.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/tools/dental-clinic-growth-audit/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/tools/business-automation-assessment/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/#audit</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/tools/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/tools/missed-call-revenue-calculator/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/tools/whatsapp-automation-roi/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/blog/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/blog/ai-receptionist-cost-india/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/blog/reduce-dental-no-shows/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/#savings</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/consultation.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/about.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/pricing.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/pricing.html?lang=mr</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/sales-automation.html#sample</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/arogyalytics-clinic-opd-software-pune.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html?service=Free%20enquiry%20audit</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/tel:+917066100748</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/services.html#s5</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/privacy.html</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/./#audit</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html?service=AI%20Agents%20%26%20Business%20Automation</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/voice-ai-receptionist-for-clinics.html#number</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html?service=Voice%20AI%20Calling%20Agents</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html?service=WhatsApp%20AI%20Automation</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html?service=CRM%20%26%20Workflow%20Automation</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html?service=Healthcare%20%26%20Clinic%20Management%20Software</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html?service=Custom%20Web%20Application%20Development</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/contact.html?service=API%20Integration%20%26%20Business%20Consulting</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/blog/whatsapp-automation-small-businesses-pune/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/blog/laundry-automation-pickup-delivery/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/consultation.html?topic=ngo</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/consultation.html?topic=sales</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/blog/ai-voice-agent-vs-human-receptionist/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/card/</loc>
+</url>
+<url>
+  <loc>http://shrikantaitech.github.io/?lang=mr</loc>
+</url>
 </urlset>
