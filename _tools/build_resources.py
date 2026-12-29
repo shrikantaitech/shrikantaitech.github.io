@@ -77,7 +77,7 @@ articles=sorted(map(read_article, sorted((ROOT/'_tools/articles').glob('*.txt'))
                 key=lambda x:(x.get('featured',False),x['date']), reverse=True)
 pages=[]
 
-def page(url, title, description, inner, schema, script=False):
+def page(url, title, description, inner, schema, script=False, seo_title=None):
     pages.append(BASE+url)
     section='Blog' if url.startswith('/blog/') else 'Free tools'
     parent='/blog/' if section=='Blog' else '/tools/'
@@ -88,7 +88,7 @@ def page(url, title, description, inner, schema, script=False):
         {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i,'name':label,'item':BASE+path}
           for i,(path,label) in enumerate(crumbs,1)]}]}
     structured=json.dumps(markup,ensure_ascii=False).replace('</','<\\/')
-    name=esc(title)+' | ShrikantAI'
+    name=esc(seo_title or title)+' | ShrikantAI'
     description=esc(description)
     dest=ROOT/url.strip('/')/'index.html'
     dest.parent.mkdir(exist_ok=True, parents=True)
@@ -148,7 +148,7 @@ def blog():
     header=hero('<span class="resource-label">ShrikantAI blog</span>','Automation guides for <span>local businesses</span>',desc)
     page('/blog/','AI automation blog for clinics and small businesses',desc,
         header+'<div class="wrap listing posts">'+''.join(tile(a,'Read guide') for a in articles)+'</div>',
-        index_schema('ShrikantAI blog',articles))
+        index_schema('ShrikantAI blog',articles),seo_title='AI automation blog for small businesses')
     rss=ET.Element('rss',version='2.0')
     channel=ET.SubElement(rss,'channel')
     for k,v in [('title',BRAND+' blog'), ('link',BASE+'/blog/'), ('description',desc)]:
@@ -168,7 +168,7 @@ def blog():
 </article>{aside}</div>'''
         author={'@type':'Organization','name':BRAND,'url':BASE+'/'}
         page(a['url'],a['title'],a['description'],body,{'@type':'BlogPosting','headline':a['title'],'author':author,
-            'publisher':author,'datePublished':a['date'],'mainEntityOfPage':BASE+a['url'],'articleSection':a['topic']})
+            'publisher':author,'datePublished':a['date'],'mainEntityOfPage':BASE+a['url'],'articleSection':a['topic']},seo_title=a.get('seo_title'))
     ET.ElementTree(rss).write(ROOT/'blog/feed.xml',encoding='utf-8',xml_declaration=True)
 
 def form_rows(tool):
@@ -211,5 +211,15 @@ if __name__=='__main__':
     free_tools()
     sync()
     sitemap=ROOT/'sitemap.xml'
-    original=sitemap.read_text().split('  <!-- Resources -->')[0].split('</urlset>')[0].rstrip()
-    sitemap.write_text(original+'\n  <!-- Resources -->\n'+''.join('  <url><loc>'+url+'</loc></url>\n' for url in pages)+'</urlset>\n')
+    marker='  <!-- Resources -->'
+    original, _, tail=sitemap.read_text().partition(marker)
+    original=original.split('</urlset>')[0].rstrip()
+    # Keep standalone pages added after the resource block on future rebuilds.
+    preserved=[]
+    if tail.strip():
+        node=ET.fromstring('<urlset>'+tail)
+        for item in node.findall('url'):
+            loc=item.findtext('loc','')
+            if not loc.startswith((BASE+'/blog/',BASE+'/tools/')):
+                preserved.append('  '+ET.tostring(item,encoding='unicode').strip()+'\n')
+    sitemap.write_text(original+'\n'+marker+'\n'+''.join('  <url><loc>'+url+'</loc></url>\n' for url in pages)+''.join(preserved)+'</urlset>\n')

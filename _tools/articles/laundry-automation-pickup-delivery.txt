@@ -1,4 +1,4 @@
-{"title":"How to automate laundry pickups and delivery updates","topic":"Laundry","description":"Map a laundry order from pickup to delivery, choose safe WhatsApp triggers and handle late orders without promising a time the driver cannot meet.","tool":"roi","date":"2026-12-23","art":"laundry"}
+{"title":"How to automate laundry pickups and delivery updates","seo_title":"Automate laundry pickup and delivery updates","topic":"Laundry","description":"Map a laundry order from pickup to delivery, choose safe WhatsApp triggers and handle late orders without promising a time the driver cannot meet.","tool":"roi","date":"2026-12-23","art":"laundry"}
 
 <p>When a customer asks “Is my order ready?”, the answer depends on the last thing that actually happened in the shop. A pickup booking, a bag arriving at the counter and an order passing final inspection each need a different reply.</p>
 <h2>Use one order number throughout</h2>
