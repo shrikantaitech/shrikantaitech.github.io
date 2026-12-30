@@ -89,3 +89,9 @@ Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backe
 - **Not yet:** barge-in (mic is muted while Aditi speaks), streaming LLM tokens, Sarvam streaming TTS WebSocket. Those are the next latency steps.
 - Uses `ScriptProcessorNode` (deprecated but supported everywhere); can move to an AudioWorklet later.
 - Check Cloudflare's current Workers Free WebSocket limits and your Sarvam rate limits before onboarding several clinics.
+
+## Private browser visits
+
+The public demo cannot write patient records. To offer an actual appointment, an owner unlocks DentalDesk and selects Browser bookings. Enter the dentist, IST date, start, end, visit duration and the Render service's DESK_TOKEN in that owner-only dialog. Never send the token to a patient. Share only the generated private link with the intended recipient. Possession of the link authorizes one visit, including changes to its time on the offered day and cancellation. Closing the tab, locking the workspace, losing the relay or reaching 30 minutes ends the invitation. DentalDesk auto-locks after five idle minutes. Keep the clinic device online. If save acknowledgement is lost, check the calendar before retrying.
+
+The visit page has no analytics. It strips the access fragment before connecting, sends typed identity fields only when the patient confirms a booking and offers optional voice assistance through the existing metered browser Worker. Use synthetic data for initial acceptance testing. The /office and /visit relay sockets require DESK_ORIGIN and DESK_TOKEN. The Exotel /ready endpoint is separate. Do not run multiple relay instances without shared coordination.

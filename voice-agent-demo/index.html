@@ -380,14 +380,14 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 
   <div class="note">
     <p>Speak naturally in Marathi, Hindi or English, even in the same sentence. To change the reply language, say “मराठीत बोला”, “हिंदी में बोलिए” or “Speak English”. The appointment flow uses scripted questions for a fictional request.</p>
-    <p>Aditi streams detected speech to Sarvam for transcription. Sarvam voices replies. Sarvam or Gemini interprets spoken and typed replies, recent conversation and ticket details. For transcription, our proxy can retry the same clip with Gemini, OpenAI or Grok if Sarvam is unavailable or returns unclear speech. Browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. The sample sends Aditi’s lines to Sarvam and uses browser speech for the patient and as a fallback. The microphone stays off.</p>
+    <p>Aditi streams detected speech to Sarvam for transcription. Sarvam voices replies. Sarvam or Gemini interprets spoken and typed replies, recent conversation and ticket details. For transcription, our proxy can retry the same clip with Gemini, OpenAI or Grok if Sarvam is unavailable or returns unclear speech. Browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. You can interrupt on devices with microphone echo cancellation. Otherwise wait for Listening. You can mute the microphone, type a reply or end the call at any time. The sample sends Aditi’s lines to Sarvam and uses browser speech for the patient and as a fallback. The microphone stays off.</p>
     <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
 </main>
 </div>
 <script src="./voice-turns.js?v=7"></script>
 <script src="./dialogue.js?v=1"></script>
-<script src="./sarvam-call.js?v=9" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
+<script src="./sarvam-call.js?v=10" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
   data-chat-model="sarvam-105b-conversations" data-reply-timeout="8500"
   data-speech-model="bulbul:v4-flash" data-voice-mr="ishita_mr_conversational"
   data-voice-hi="ritu_hi_customer" data-voice-en="simran_en_customer"
@@ -853,6 +853,14 @@ function say(text, next) {
   callAudio.speak(spokenTime(text), T().code, function() {
     if (!current()) return;
     setStatus('speaking');
+    if (!next && !S.muted && !S.browser && !S.micBlocked && !typed.value) {
+      armMic(function() {
+        fired=true;
+        finishSpeech=null;
+        S.quietUntil=0;
+        S.confirmationAsked=false;
+      });
+    }
   }, finish).catch(function() {
     if (!current()) return;
     localVoice();
@@ -874,21 +882,25 @@ function listen() {
   }
   armMic();
 }
-async function armMic() {
+async function armMic(interruptSpeech) {
   var my = S.token, audio = callAudio;
+  if (interruptSpeech && !audio?.stream && !opening) return;
   if (S.micBlocked) { figMic.hidden = true; setStatus('blocked'); return; }
-  if (!audio?.stream) setStatus('Starting microphone…');
+  if (!interruptSpeech && !audio?.stream) setStatus('Starting microphone…');
   if (audio && !audio.stream && !audio.limited && !S.browser) openMic();
   if (audio) await opening;
   if (!S.active || my !== S.token || S.muted) return;
   if (S.micBlocked) { figMic.hidden = true; setStatus('blocked'); return; }
+  if (interruptSpeech && (!audio?.player || !audio.stream || S.browser ||
+      audio.stream.getAudioTracks()[0]?.getSettings?.().echoCancellation !== true)) return;
   if (!audio || S.browser || audio.limited) {
     if (audio) audio.releaseMic();
     browserListen();
     return;
   }
-  setStatus('listening');
+  if (!interruptSpeech) setStatus('listening');
   audio.listen({
+    interrupt:interruptSpeech,
     phone:S.step === 'phone', short:S.step === 'confirm',
     start:function() { setStatus('hearing'); },
     preview:function(value) { if (my === S.token) elStatus.textContent = value.slice(-38); },
@@ -1023,17 +1035,26 @@ async function handle(text, detected, fromMic, retry, approved=false) {
     }
   } catch (_) {
     if (!current()) return;
+    if (fromMic && !S.voiceRetry && !chatClient?.limited) {
+      S.voiceRetry=true;
+      say({mr:'उत्तर तपासता आलं नाही. कृपया पुन्हा सांगा.',hi:'जवाब की पुष्टि नहीं हुई। दोबारा बोलिए।',en:'I couldn’t verify that. Please say it again.'}[S.lang]);
+      return;
+    }
     checkReply(text);
     setStatus('Could not verify your reply. Check the text and retry Send.');
     return;
   }
   if (!current()) return;
+  S.voiceRetry=false;
   S.lang=turn.lang;
   elSub.lang=S.lang;
   const tt=T();
   if (turn.action==='unclear') {
     if (retry) { retry(); return; }
-    checkReply(text); return;
+    if (fromMic) {
+      say({mr:'मला नीट ऐकू आलं नाही. पुन्हा सांगाल का?',hi:'मुझे साफ़ सुनाई नहीं दिया। फिर से बताएँगे?',en:'I missed that. Could you say it again?'}[S.lang]);
+    } else checkReply(text);
+    return;
   }
   if (turn.action==='stop') { endCall(); return; }
   if (turn.action==='urgent') {
@@ -1117,7 +1138,7 @@ function showTicket(sample) {
   $('ticketIntro').textContent = (sample ? 'Sample request' : 'Appointment request') + ' · ' + CONFIG.clinicName;
   $('sample').hidden = true;
   $('privacyHint').textContent = sample ? 'Fictional example. Your microphone stays off.' :
-    'Hands-free for up to 5 minutes. Wait for Listening. Use fictional details only. Conversation and ticket details go to Sarvam or Gemini.';
+    'Hands-free for up to 5 minutes. You can interrupt on supported devices. Use fictional details only. Conversation and ticket details go to Sarvam or Gemini.';
   $('transcript').open = false;
   typed.value = '';
   elLog.textContent = '';
@@ -1239,7 +1260,7 @@ function startCall() {
   showTicket(false);
   document.dispatchEvent(new Event('aditi:interactive:start'));
   S.active = true; S.data = {}; S.misses = 0; S.micBlocked = false; S.sent = null;
-  S.muted = false; S.history = []; S.confirmationAsked=false;
+  S.voiceRetry=false; S.muted = false; S.history = []; S.confirmationAsked=false;
   S.quietUntil = 0; S.editing = '';
   S.browser = false;
   try { if (window.SarvamCall) callAudio = new SarvamCall(); } catch (_) { callAudio = null; }

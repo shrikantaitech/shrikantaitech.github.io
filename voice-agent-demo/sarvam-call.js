@@ -230,7 +230,7 @@
     }
     frame(samples) {
       const turn = this.turn;
-      if (!turn || this.player) return;
+      if (!turn || (this.player && !turn.interrupt)) return;
       let sum = 0;
       for (const v of samples) sum += v * v;
       const rms = Math.sqrt(sum / samples.length);
@@ -246,7 +246,14 @@
         this.recent.push(voiced ? rms : 0);
         if (this.recent.length > 8) this.recent.shift();
         const levels = this.recent.filter(Boolean);
-        if (levels.length < (turn.short ? 3 : 4)) return;
+        if (this.player) {
+          // Preserve the beginning of an interruption, but ignore isolated
+          // clicks and steady speaker leakage during playback.
+          if (levels.length < 5 || Math.max(...levels)<Math.max(.015,this.noise*3) ||
+              Math.max(...levels)<Math.min(...levels)*1.35) return;
+          this.cancelPlayback();
+          turn.interrupt();
+        } else if (levels.length < (turn.short ? 3 : 4)) return;
         this.heard = true;
         this.voiced = levels.length;
         this.peak = Math.max(...levels);
@@ -265,7 +272,7 @@
       this.quiet = voiced ? 0 : this.quiet + 1;
       // Never auto-submit a truncated turn, or split at a short conversational pause.
       if (this.frames.length >= 900) this.finish(true);
-      else if (this.quiet >= (turn.phone ? 63 : 45)) this.finish(false);
+      else if (this.quiet >= (turn.phone ? 55 : turn.short ? 30 : 37)) this.finish(false);
     }
     hasSpeech(turn) {
       // A brief "हो" can fit in three 40 ms frames. Still require a

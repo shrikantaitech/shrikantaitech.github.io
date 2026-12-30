@@ -1,3 +1,4 @@
+import {browserVisits} from './browser-visits.js';
 import { phoneButton } from './phone-booking.js';
 import { readVault, writeVault, setup, oldData } from './device.js';
 import { buildDemoDataset } from './storage.js';
@@ -162,7 +163,12 @@ async function startWorkspace(active) {
     <button id="lockButton">${iconSvg('lock',15)} ${demo?'Exit demo':'Lock'}</button>`;
   $('#lockButton').onclick = lockNow;
   if (!demo) $('#accountButton').onclick = account;
-  if (role === "owner") disconnectPhone = phoneButton(actions, async () => {await writes; return !failed;}, () => !locking && !failed);
+  if (role === "owner") {
+    const flush=async()=>{await writes;return !failed;};
+    const enabled=()=>!locking && !failed;
+    const phone=phoneButton(actions,flush,enabled), browser=browserVisits(actions,flush,enabled);
+    disconnectPhone=()=>{phone?.();browser?.();};
+  }
 }
 
 function account() {

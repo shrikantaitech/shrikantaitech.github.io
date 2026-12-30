@@ -145,3 +145,18 @@ test('chat receives caller context and proposes changes without mutating the tic
   assert.equal(ctx.ticket.slot,undefined);
   call.close();
 });
+
+test('barge-in keeps speech onset and ignores a short noise during playback',()=>{
+  const {call,feed,sockets}=setup();
+  let interrupted=0;
+  call.player={stop(){},onended:null};
+  call.listen({interrupt(){interrupted++},start(){},unclear(){}});
+  feed(1);feed(12,false);
+  assert.equal(interrupted,0);
+  feed(8);
+  assert.equal(interrupted,1);
+  assert.equal(call.player,null);
+  assert.ok(call.frames.length>=8);
+  assert.equal(sockets.length,1);
+  call.close();
+});

@@ -224,3 +224,8 @@ body[data-role=dentist] :is([data-fab-action=invoice],#dashNewInvoiceBtn,[data-d
   .sai-vault #sai-links .sai-audit {padding-block:6px}
   .sai-vault .v-entry {padding-block:8px}
 }
+#sessionActions{flex-wrap:wrap;justify-content:flex-end}
+dialog.visit-panel{width:min(92vw,460px);max-height:90dvh;margin:auto;border:none;padding:24px;border-radius:18px;background:white;overflow:auto}
+dialog.visit-panel::backdrop{background:#102c37ab}
+dialog.visit-panel button{padding:10px}
+dialog.visit-panel [role=status]{color:#06655b;margin-top:10px}
