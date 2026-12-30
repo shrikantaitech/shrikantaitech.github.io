@@ -10,11 +10,12 @@ const {Budget}=require('./budget');
 const {makeLlmClient}=require('./llm');
 
 function createBridge({cfg,clinic,sid,streamToken,deskToken,origin,stt=opts=>new RealtimeSTT(opts),tts=speak,llm}) {
-  if(!sid || !cfg.sarvamApiKey || !origin || ![streamToken,deskToken].every(k=>typeof k==='string' && k.length>=32) ||
+  const phoneEnabled=!!(sid && cfg.sarvamApiKey && clinic.name);
+  if(!origin || !deskToken || deskToken.length<32 || (phoneEnabled && (!streamToken || streamToken.length<32 ||
     deskToken===streamToken || !clinic.name || !clinic.dentist || !Object.hasOwn(phrases,clinic.language) ||
     !Number.isInteger(clinic.duration) || clinic.duration<10 || clinic.duration>240 ||
     !Object.keys(clinic.hours).length || !Object.entries(clinic.hours).every(([day,h])=>/^[0-6]$/.test(day) &&
-      Array.isArray(h) && h.length===2 && h.every(Number.isInteger) && h[0]>=0 && h[1]<=1440 && h[0]<h[1])) throw Error('Invalid Exotel or clinic configuration');
+      Array.isArray(h) && h.length===2 && h.every(Number.isInteger) && h[0]>=0 && h[1]<=1440 && h[0]<h[1])))) throw Error('Invalid Exotel or clinic configuration');
   const budget=new Budget({file:cfg.budgetFile,globalDailyPaise:cfg.globalDailyPaise,kill:cfg.kill,
     costPerTtsChar:cfg.costTtsPerChar,costPerSttSec:cfg.costSttPerSec,costPerLlmReq:cfg.costLlmPerReq});
   const cap=cfg.globalDailyPaise*31;
@@ -24,12 +25,14 @@ function createBridge({cfg,clinic,sid,streamToken,deskToken,origin,stt=opts=>new
   const server=http.createServer((req,res)=>{
     const ready=desk?.readyState===1 && !cfg.kill;
     res.writeHead(req.url==='/health'?200:req.url==='/ready'?(ready?200:503):404);
-    res.end(JSON.stringify({ready}));
+    res.end(JSON.stringify({ready,browserRelay:!cfg.kill}));
   });
   const wss=new WebSocketServer({noServer:true,maxPayload:65536});
+  const relay=require('./browser-relay').browserRelay(wss,origin,deskToken);
   server.on('upgrade',(req,socket,head)=>{
     const path=req.url.split('?')[0];
-    if(cfg.kill || wss.clients.size>=32 || !['/desk','/exotel'].includes(path) ||
+    if(!cfg.kill && relay(req,socket,head,path))return;
+    if(!phoneEnabled || cfg.kill || wss.clients.size>=32 || !['/desk','/exotel'].includes(path) ||
       (path==='/desk' && req.headers.origin!==origin)) return socket.destroy();
     wss.handleUpgrade(req,socket,head,ws=>connect(ws,path));
   });
@@ -152,7 +155,7 @@ function createBridge({cfg,clinic,sid,streamToken,deskToken,origin,stt=opts=>new
 if(require.main===module){
   const {config:cfg}=require('./config');
   const env=process.env;
-  const required=['SARVAM_API_KEY','EXOTEL_ACCOUNT_SID','EXOTEL_STREAM_TOKEN','DESK_TOKEN','DESK_ORIGIN','CLINIC_JSON'];
+  const required=['DESK_TOKEN','DESK_ORIGIN'];
   if(required.some(key=>!env[key])){
     console.warn('Waiting for settings:',required.filter(key=>!env[key]).join(', '));
     http.createServer((req,res)=>{
