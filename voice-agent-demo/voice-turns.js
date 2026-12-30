@@ -112,9 +112,9 @@
   // the first word of "yes, but…" or by treating every "नाही" as a rejection.
   const agreements = [
     /^(?:होय|हो|ho|haan|ha|हाँ|हां|जी हाँ|yes|yeah|yep|sure|ok|okay|ओके)$/,
-    /^(?:(?:मला |ही वेळ |मला ही वेळ )?(?:चालेल|चालते)|chalel|बरोबर|ठीक आहे|ठीक है|ठीक|चलेगा|chalega|that works(?: for me)?|sounds good)$/,
+    /^(?:(?:मला |ही वेळ |मला ही वेळ )?(?:चालेल|चालते)|chalel|बरोबर(?: आहे)?|हीच वेळ चालेल|याच वेळेला चालेल|तेच चालेल|चालेल मला|ठीक आहे|ठीक है|ठीक|चलेगा|chalega|that works(?: for me)?|sounds good)$/,
     /^(?:(?:मला )?(?:काहीच? )?(?:हरकत|अडचण|प्रॉब्लेम|problem) नाही(?:ये)?|(?:mala )?(?:kaahi |kahi )?(?:harkat|harakat|problem) nahi|(?:मुझे )?कोई (?:दिक्कत|समस्या|प्रॉब्लम|problem) नहीं(?: है)?|koi (?:dikkat|problem) nahi[n]?|no (?:problem|issues?|worries))$/,
-    /^(?:(?:appointment |अपॉइंटमेंट )?(?:confirm|कन्फर्म|कंफर्म)(?: it| kara| करो| करा| karo| kar do| कर दो| कर द्या| कर दीजिए)?|कर दो|कर द्या|कर दीजिए)$/
+    /^(?:(?:appointment |अपॉइंटमेंट )?(?:confirm|कन्फर्म|कंफर्म|कन्फर्म्ड|confirmed)(?: it| kara| करो| करा| karo| kar do| कर दो| कर द्या| कर दीजिए)?|कर दो|कर द्या|कर दीजिए)$/
   ];
   const declines = [
     /^(?:no(?: thanks)?|nope|nahi|nahin|नहीं|नाही|नको|नकोय|नाही चालणार|(?:नाही )?(?:मला )?(?:ही वेळ )?(?:चालणार नाही|चालणार नाहीये|जमणार नाही|नको)|(?:नहीं )?(?:ये समय )?नहीं चलेगा|(?:that |it )?(?:won't|doesn't) work)$/,

@@ -229,7 +229,7 @@
         this.recent.push(voiced ? rms : 0);
         if (this.recent.length > 8) this.recent.shift();
         const levels = this.recent.filter(Boolean);
-        if (levels.length < 4) return;
+        if (levels.length < (turn.short ? 3 : 4)) return;
         this.heard = true;
         this.voiced = levels.length;
         this.peak = Math.max(...levels);
@@ -241,7 +241,7 @@
         this.low = Math.min(this.low, rms);
       }
       if (!this.live && root.WebSocket && !this.streamUnavailable && !this.limited &&
-          this.voiced >= (turn.short ? 4 : 6) && this.peak > this.low * 1.35) {
+          this.hasSpeech(turn)) {
         try { this.live = new LiveTurn(this, turn); } catch { this.streamUnavailable = true; }
       }
       this.live?.pump();
@@ -250,11 +250,17 @@
       if (this.frames.length >= 900) this.finish(true);
       else if (this.quiet >= (turn.phone ? 63 : 45)) this.finish(false);
     }
+    hasSpeech(turn) {
+      // A brief "हो" can fit in three 40 ms frames. Still require a
+      // changing speech envelope to reject clicks and constant noise.
+      return this.voiced >= (turn.short ? 3 : 6) &&
+        this.peak > this.low * (turn.short ? 1.2 : 1.35);
+    }
     async finish(truncated = false) {
       const turn = this.turn;
       if (!turn) return;
       const frames = this.frames.slice(0, this.frames.length - Math.max(0, this.quiet - 6));
-      const usable = this.heard && this.voiced >= (turn.short ? 4 : 6) && this.peak > this.low * 1.35;
+      const usable = this.heard && this.hasSpeech(turn);
       // Hold the original frames for HTTP recovery if the stream is interrupted.
       this.turn = null;
       const live = this.live;

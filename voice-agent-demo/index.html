@@ -385,8 +385,8 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   </div>
 </main>
 </div>
-<script src="./voice-turns.js?v=5"></script>
-<script src="./sarvam-call.js?v=7" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
+<script src="./voice-turns.js?v=6"></script>
+<script src="./sarvam-call.js?v=8" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
   data-chat-model="sarvam-105b-conversations" data-reply-timeout="2800"
   data-speech-model="bulbul:v4-flash" data-voice-mr="ishita_mr_conversational"
   data-voice-hi="ritu_hi_customer" data-voice-en="simran_en_customer"
@@ -812,6 +812,7 @@ function normalize(s) {
   s = String(s).toLowerCase().replace(/[०-९]/g, function (d) { return '०१२३४५६७८९'.indexOf(d); });
   return s.replace(/[,।!?]/g,' ').replace(/\.(?!\d)/g,' ')
     .replace(/(\d)(?=ला|वाजता|बजे|(?:am|pm)\b)/g,'$1 ')
+    .replace(/(एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा|अकरा|बारा)(?=वाजता)/g,'$1 ')
     .replace(/(एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा|अकरा|बारा)ला(?=\s|$)/g,'$1 ला')
     .trim().split(/\s+/).map(function (w, i, words) {
       // In "confirm कर दो" the final word is a verb, not the digit two.
@@ -847,6 +848,7 @@ function parseSlot(raw) {
   t = t.replace(/(?:साडे|साढ़े|साढे|\bsaadhe|\bsadhe|\bsade)\s*(\d{1,2})(?!\d)/g,'$1:30')
     .replace(/\b(\d{1,2})\s+(?:thirty|तीस|30)(?=\s|$)/g,'$1:30')
     .replace(/(\d)\s*([ap])\s+m\b/g,'$1 $2m');
+  t = t.replace(/पी\s*एम/g, 'pm').replace(/ए\s*एम/g, 'am');
   if (/(morning|सुबह|सकाळी|subah|saka+li)/.test(t)) period = 'morning';
   else if (/(afternoon|दोपहर|दुपारी|dopahar|dupari)/.test(t)) period = 'afternoon';
   else if (/(evening|शाम|संध्याकाळी|shaam|sham|sandhya)/.test(t)) period = 'evening';
@@ -864,6 +866,20 @@ function parseSlot(raw) {
   }
   if (h === null || min > 59 || h < CONFIG.openHour || h >= CONFIG.closeHour) return null;
   return { day: day, h: h, min: min };
+}
+// Only strip one complete clock phrase. Anything else must independently
+// express agreement or refusal, so a correction cannot submit a request.
+function clockReply(raw) {
+  var t = normalize(raw);
+  var clock = /(?:^|\s)(?:(?:today|tomorrow|the day after tomorrow|उद्या|आज|परवा|कल|परसों|udya|udyaa|aaj|kal)\s+)?(?:(?:at|सकाळी|दुपारी|संध्याकाळी|सुबह|दोपहर|शाम|शाम को|sakali|sandhyakali)\s+)?(?:साडे\s+|साढ़े\s+)?\d{1,2}(?:[:.]\d{2}|\s+(?:thirty|तीस|30))?(?:\s*(?:[ap]\s*m|ए एम|पी एम|पीएम|एएम))?(?:\s*(?:वाजता|बजे|ला|vajta|wajta|la))?(?=\s|$)/;
+  var match = t.match(clock);
+  if (!match) return null;
+  var slot = parseSlot(match[0]);
+  if (!slot) return null;
+  var rest = t.replace(clock, ' ').trim();
+  var answer = AditiTurns.decision(rest);
+  if (rest && !answer) return null;
+  return {slot:slot, answer:answer};
 }
 function fmtTime(h, min) {
   var ap = h >= 12 ? 'PM' : 'AM', h12 = h % 12 === 0 ? 12 : h % 12;
@@ -1095,7 +1111,8 @@ function speechKey(text) {
 }
 function receiveSpeech(raw, lang, uncertain, retry) {
   var text = raw.trim(), key = speechKey(text);
-  if (!key || AditiTurns.echo(key, S.lastPrompt) ||
+  var clockAnswer = (S.step === 'slot' || S.step === 'confirm') && clockReply(text);
+  if (!key || (!clockAnswer && AditiTurns.echo(key, S.lastPrompt)) ||
       /^(?:um+|u+h+|h+m+|ah+|noise|music|silence|background noise|thank you(?: for watching)?|thanks for watching|धन्यवाद|हम्म|अं+)$/i.test(key)) {
     retryListen(); return;
   }
@@ -1196,9 +1213,24 @@ function handle(text, detected, fromMic, retry) {
   var day = requestedDay(rest);
   var timeHint = !!day || /(\bat \d|वाज|बजे|\b(?:va+jta|wajta|baje|morning|evening|afternoon|saka+li|dupari|sandhyakali|subah|shaam|sham)\b|सकाळी|संध्याकाळी|सुबह|शाम|\d\s*(?:[ap]\s*m|ला|la\b)|\d:\d)/i.test(rest);
   var slot = (timeHint || S.step === 'slot') ? parseSlot(rest) : null;
+  if (S.step === 'confirm') {
+    var reply = clockReply(text);
+    if (reply) {
+      slot = reply.slot;
+      if (!slot.day) slot.day = d.slot.day;
+      if (reply.answer === 'no') {
+        decision = 'no';
+        slot = null;
+      } else if (slot.day === d.slot.day && slot.h === d.slot.h && slot.min === d.slot.min) {
+        // Repeating the time alone is not permission to send a lead.
+        decision = reply.answer;
+        slot = null;
+      }
+    }
+  }
   if (day && S.pendingTime && !/\d/.test(rest)) slot = {day:day, h:S.pendingTime.h, min:S.pendingTime.min};
   if (slot && !slot.day) { S.pendingTime = slot; slot = null; }
-  if (day && (S.step === 'slot' || timeHint)) S.pendingDay = day;
+  if (day && S.step !== 'confirm' && (S.step === 'slot' || timeHint)) S.pendingDay = day;
   var nameMatch = text.match(/(?:\bmy name is|\bthis is|\bi['’]m|\bi am|(?:mera|ma[jz]h?[ae])\s+(?:naam|nam|naav|nav|name)|मेरा\s*(?:नाम|name)|माझ[ंे]?\s*(?:नाव|name)|^मी |^मैं )\s*(?:is\s+)?([\p{L}\p{M}'’-]+(?:\s+[\p{L}\p{M}'’-]+)?)/iu);
   var name = nameMatch && nameMatch[1].replace(/\s+(and|for|my|calling|tomorrow|today|aani|aur|ani|आणि|और|आहे|बोलतोय|बोलतेय|है|हूँ|मला|माझा|उद्या|मुझे|कल|hai|ahe)$/i,'');
   if (name && /^(calling|looking|having|booking|interested|in |here|उद्या|कल|आज|दात|अपॉइंटमेंट)/i.test(name)) name = '';

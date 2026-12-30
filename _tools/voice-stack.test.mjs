@@ -132,3 +132,70 @@ test('temporary speech outages are isolated and budget caps still apply', async 
   assert.equal(call.limited,true);
   call.close();
 });
+
+test('short Marathi yes reaches recognition while a click stays local', () => {
+  const {call,feed,sockets} = setup();
+  call.listen({short:true,start(){},unclear(){}});
+  feed(1); feed(15,false);
+  assert.equal(sockets.length,0);
+  feed(3);
+  assert.equal(sockets.length,1);
+  call.close();
+});
+
+function conversation() {
+  const html = source('index.html');
+  const section = (start,end) => html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
+  const noop = () => {};
+  const S = {active:true,lang:'mr',step:'confirm',languageSet:true,
+    data:{slot:{day:'tomorrow',h:17,min:0},name:'Demo',phone:'9876543210',reason:'checkup'}};
+  const context = {S, CONFIG:{openHour:10,closeHour:20},typed:{value:''},elSub:{},
+    interrupt:noop,caption:noop,clearChips:noop,setStatus:noop,updateTicket:noop,
+    setStep(step){S.step=step},submitLead(){S.sentCount++;return new Promise(noop)},
+    resetTicket:noop,ask:noop,say(value){S.prompt=value},retryListen(){S.discarded=true},
+    T(){return context.L[S.lang]}};
+  S.sentCount=0;
+  runInNewContext([source('voice-turns.js'),section('var L =','var PLACEHOLDER'),
+    section('var NUMW','function stopListening'),section('function speechKey','function payload'),
+    section('function handle(text','function summaryText')].join('\n'),context);
+  S.lastPrompt=context.speechKey('उद्या संध्याकाळी पाच वाजता तुम्हाला चालेल का?');
+  return context;
+}
+
+test('one spoken answer confirms the displayed slot exactly once', () => {
+  for (const line of ['हो','तेच चालेल','हो, उद्या संध्याकाळी पाच वाजता चालेल',
+    'उद्या ५:०० PM कन्फर्म करा','हो पाच वाजता','हाँ कल शाम को पाँच बजे ठीक है','yes tomorrow at five pm']) {
+    const {S,receiveSpeech}=conversation();
+    receiveSpeech(line);
+    receiveSpeech(line);
+    assert.equal(S.sentCount,1,line);
+  }
+});
+
+test('echoes, bare times, vetoes and corrections never submit', () => {
+  for (const line of ['उद्या संध्याकाळी पाच वाजता तुम्हाला चालेल का?', 'उद्या 5:00 PM',
+    'उद्या संध्याकाळी पाच वाजता','पाच वाजता नको','हो उद्या सहा वाजता','हो पण अजून ठरलं नाही']) {
+    const {S,receiveSpeech}=conversation();
+    receiveSpeech(line);
+    assert.equal(S.sentCount,0,line);
+    if (line==='उद्या संध्याकाळी पाच वाजता') assert.ok(S.prompt && !S.discarded);
+    if (line==='हो उद्या सहा वाजता') assert.equal(S.data.slot.h,18);
+  }
+});
+
+test('all displayed choices work as labels and spoken Marathi', () => {
+  for (const [day,h,line] of [['tomorrow',11,'उद्या सकाळी अकरा वाजता'],
+    ['tomorrow',17,'उद्या संध्याकाळी पाच वाजता'],['today',18,'आज संध्याकाळी सहा वाजता']]) {
+    for (const spoken of [true,false]) {
+      const {S,receiveSpeech,slotText}=conversation();
+      S.step='slot';
+      delete S.data.slot;
+      receiveSpeech(spoken ? line : slotText({day,h,min:0},'mr'));
+      assert.equal(S.step,'confirm',line);
+      assert.equal(S.data.slot.day,day);
+      assert.equal(S.data.slot.h,h);
+      receiveSpeech('हो '+line+' चालेल');
+      assert.equal(S.sentCount,1,line);
+    }
+  }
+});
