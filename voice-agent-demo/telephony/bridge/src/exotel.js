@@ -152,7 +152,14 @@ function createBridge({cfg,clinic,sid,streamToken,deskToken,origin,stt=opts=>new
 if(require.main===module){
   const {config:cfg}=require('./config');
   const env=process.env;
-  createBridge({cfg,clinic:JSON.parse(env.CLINIC_JSON || '{}'),sid:env.EXOTEL_ACCOUNT_SID,
+  const required=['SARVAM_API_KEY','EXOTEL_ACCOUNT_SID','EXOTEL_STREAM_TOKEN','DESK_TOKEN','DESK_ORIGIN','CLINIC_JSON'];
+  if(required.some(key=>!env[key])){
+    console.warn('Waiting for settings:',required.filter(key=>!env[key]).join(', '));
+    http.createServer((req,res)=>{
+      res.writeHead(req.url==='/health'?200:503,{'Content-Type':'application/json'});
+      res.end(JSON.stringify({ready:false,status:'setup required'}));
+    }).listen(Number(env.PORT)||8080);
+  } else createBridge({cfg,clinic:JSON.parse(env.CLINIC_JSON || '{}'),sid:env.EXOTEL_ACCOUNT_SID,
     streamToken:env.EXOTEL_STREAM_TOKEN,deskToken:env.DESK_TOKEN,origin:env.DESK_ORIGIN})
     .listen(Number(env.PORT)||8080);
 }
