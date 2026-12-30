@@ -21,8 +21,9 @@ function setup() {
     resume() { return Promise.resolve(); }
     close() { return Promise.resolve(); }
   }
-  const root = {WebSocket:Socket,AudioContext,document:{currentScript:{dataset}},Blob,URL,
+  const root = {TextEncoder,WebSocket:Socket,AudioContext,document:{currentScript:{dataset}},Blob,URL,
     URLSearchParams,setTimeout,clearTimeout,btoa,atob,AbortController};
+  runInNewContext(source('dialogue.js'),root);
   runInNewContext(source('sarvam-call.js'),root);
   const call = new root.SarvamCall();
   call.detect = frame => frame[0] > 0;
@@ -86,23 +87,6 @@ test('closing the call while draining cancels a pending result',async()=>{
   assert.equal(results.length,0);
 });
 
-test('Sarvam conversation model asks only for the requested field',async()=>{
-  const {call}=setup();
-  let response='तुमचं नाव सांगाल का?';
-  call.post=async(path,body)=>{
-    const data=JSON.parse(body);
-    assert.equal(path,'v1/chat/completions');
-    assert.equal(data.model,'sarvam-105b-conversations');
-    assert.deepEqual(JSON.parse(data.messages[1].content),{language:'mr-IN',ask:'name',received:['reason']});
-    return {choices:[{message:{content:response}}]};
-  };
-  assert.equal(await call.question('name','mr-IN',['reason']),response);
-  for (response of ['Your name?', 'तुमचा नंबर सांगा?', 'तुमचं नाव आणि नंबर सांगाल का?', 'तुमची वेळ निश्चित केली. नाव काय?']) {
-    assert.equal(await call.question('name','mr-IN',['reason']),null);
-  }
-  assert.equal(await call.question('confirm','mr-IN',[]),null);
-});
-
 test('Bulbul v4 Flash receives the language and matching persona',async()=>{
   const {call}=setup();
   for(const code of ['mr','hi','en']){
@@ -143,59 +127,21 @@ test('short Marathi yes reaches recognition while a click stays local', () => {
   call.close();
 });
 
-function conversation() {
-  const html = source('index.html');
-  const section = (start,end) => html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
-  const noop = () => {};
-  const S = {active:true,lang:'mr',step:'confirm',languageSet:true,
-    data:{slot:{day:'tomorrow',h:17,min:0},name:'Demo',phone:'9876543210',reason:'checkup'}};
-  const context = {S, CONFIG:{openHour:10,closeHour:20},typed:{value:''},elSub:{},
-    interrupt:noop,caption:noop,clearChips:noop,setStatus:noop,updateTicket:noop,
-    setStep(step){S.step=step},submitLead(){S.sentCount++;return new Promise(noop)},
-    resetTicket:noop,ask:noop,say(value){S.prompt=value},retryListen(){S.discarded=true},
-    T(){return context.L[S.lang]}};
-  S.sentCount=0;
-  runInNewContext([source('voice-turns.js'),section('var L =','var PLACEHOLDER'),
-    section('var NUMW','function stopListening'),section('function speechKey','function payload'),
-    section('function handle(text','function summaryText')].join('\n'),context);
-  S.lastPrompt=context.speechKey('उद्या संध्याकाळी पाच वाजता तुम्हाला चालेल का?');
-  return context;
-}
-
-test('one spoken answer confirms the displayed slot exactly once', () => {
-  for (const line of ['हो','तेच चालेल','हो, उद्या संध्याकाळी पाच वाजता चालेल',
-    'उद्या ५:०० PM कन्फर्म करा','हो पाच वाजता','हाँ कल शाम को पाँच बजे ठीक है','yes tomorrow at five pm']) {
-    const {S,receiveSpeech}=conversation();
-    receiveSpeech(line);
-    receiveSpeech(line);
-    assert.equal(S.sentCount,1,line);
-  }
-});
-
-test('echoes, bare times, vetoes and corrections never submit', () => {
-  for (const line of ['उद्या संध्याकाळी पाच वाजता तुम्हाला चालेल का?', 'उद्या 5:00 PM',
-    'उद्या संध्याकाळी पाच वाजता','पाच वाजता नको','हो उद्या सहा वाजता','हो पण अजून ठरलं नाही']) {
-    const {S,receiveSpeech}=conversation();
-    receiveSpeech(line);
-    assert.equal(S.sentCount,0,line);
-    if (line==='उद्या संध्याकाळी पाच वाजता') assert.ok(S.prompt && !S.discarded);
-    if (line==='हो उद्या सहा वाजता') assert.equal(S.data.slot.h,18);
-  }
-});
-
-test('all displayed choices work as labels and spoken Marathi', () => {
-  for (const [day,h,line] of [['tomorrow',11,'उद्या सकाळी अकरा वाजता'],
-    ['tomorrow',17,'उद्या संध्याकाळी पाच वाजता'],['today',18,'आज संध्याकाळी सहा वाजता']]) {
-    for (const spoken of [true,false]) {
-      const {S,receiveSpeech,slotText}=conversation();
-      S.step='slot';
-      delete S.data.slot;
-      receiveSpeech(spoken ? line : slotText({day,h,min:0},'mr'));
-      assert.equal(S.step,'confirm',line);
-      assert.equal(S.data.slot.day,day);
-      assert.equal(S.data.slot.h,h);
-      receiveSpeech('हो '+line+' चालेल');
-      assert.equal(S.sentCount,1,line);
-    }
-  }
+test('chat receives caller context and proposes changes without mutating the ticket',async()=>{
+  const {call}=setup();
+  const ctx={language:'mr',clinic:{openHour:10,closeHour:20},ticket:{name:'Demo'},
+    history:[{agent:'कधी याल?',caller:'उद्या'}],latest:'दुसरा पर्याय जमेल, फी किती आहे?',
+    choices:[{day:'tomorrow',h:11,min:0},{day:'tomorrow',h:17,min:0}]};
+  call.post=async(path,body)=>{
+    assert.equal(path,'v1/chat/completions');
+    const data=JSON.parse(body);
+    assert.deepEqual(JSON.parse(data.messages[1].content),ctx);
+    const turn={lang:'mr',action:'talk',changes:{slot:ctx.choices[1]},reply:'कशासाठी भेट हवी आहे?'};
+    return {choices:[{message:{content:JSON.stringify(turn)}}]};
+  };
+  const result=await call.converse(ctx);
+  assert.equal(result.data.slot.h,17);
+  assert.equal(result.data.name,'Demo');
+  assert.equal(ctx.ticket.slot,undefined);
+  call.close();
 });

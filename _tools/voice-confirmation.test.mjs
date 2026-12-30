@@ -1,35 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../voice-agent-demo/voice-turns.js';
+import '../voice-agent-demo/dialogue.js';
 
-const { decision } = globalThis.AditiTurns;
+const {interpret,request}=globalThis.AditiDialogue;
+const ctx={clinic:{openHour:10,closeHour:20},ticket:{name:'Demo',reason:'cleaning',
+  phone:'9876543210',slot:{day:'tomorrow',h:17,min:0}},history:[],
+  confirmationAsked:true,latest:'मला तीच वेळ सोयीची आहे',lastQuestion:'उद्या पाच वाजता येणार?'};
+const yes={lang:'mr',action:'accept',changes:{},evidence:ctx.latest};
+const apply=(change={},context={})=>interpret(JSON.stringify({...yes,...change}),{...ctx,...context});
 
-test('recognises full spoken confirmations, including negated objections', () => {
-  for (const text of [
-    'हो, चालेल, काही हरकत नाही.', 'हो चालेल काहीच हरकत नाही।',
-    'हो, मला काही हरकत नाही', 'होय', 'हो confirm करा', 'हो, appointment confirm करा',
-    'Ho, chalel, kahi harkat nahi', 'हाँ, चलेगा, कोई दिक्कत नहीं।',
-    'हाँ confirm कर दो', 'Yes, that works, no problem!', 'yes please'
-  ]) assert.equal(decision(text), 'yes', text);
+test('only a complete unchanged ticket and current confirmation can advance',()=>{
+  assert.equal(apply().action,'accept');
+  for (const context of [{ticket:{}},{confirmationAsked:false},{editing:'name'},
+    {latest:'नको'},{lastQuestion:ctx.latest}]) assert.throws(()=>apply({},context));
+  assert.throws(()=>apply({changes:{name:'Different'}}));
+  assert.throws(()=>apply({evidence:''}));
 });
-
-test('recognises declines and explicit requests to change time', () => {
-  for (const text of [
-    'नाही', 'नाही, ही वेळ चालणार नाही', 'चालणार नाही', 'हो, पण वेळ बदला.',
-    'नहीं चलेगा', 'time बदला', 'Yes, but change time', 'No thanks.'
-  ]) assert.equal(decision(text), 'no', text);
+test('correction, rejection and conditional answers do not submit',()=>{
+  const talk={action:'talk',reply:'दुसरी वेळ सांगू शकाल?'};
+  const result=apply({...talk,changes:{name:'Test',slot:{day:'today',h:18,min:30}}});
+  assert.equal(result.step,'confirm');
+  assert.equal(result.data.slot.min,30);
+  assert.equal(apply({...talk,action:'decline'}).step,'slot');
+  assert.equal(apply(talk).action,'talk');
+  assert.equal(ctx.ticket.slot.h,17);
 });
-
-test('does not commit an ambiguous, conditional or unrelated response', () => {
-  for (const text of [
-    '', 'हो पण मला अजून ठरवायचं आहे', 'काही हरकत आहे', 'चालेल का?',
-    'हो, पण उद्या सात वाजता', 'हो, नाही', 'हाँ लेकिन बाद में',
-    'Yes, but not tomorrow', 'do not confirm', 'not okay', 'I think so'
-  ]) assert.equal(decision(text), '', text);
+test('malformed changes and unknown actions fail closed',()=>{
+  for (const changes of [{phone:'123'}, {slot:{day:'tomorrow',h:21,min:0}},
+    {slot:{day:'today',h:10,min:60}}, {webhook:'fake'}])
+    assert.throws(()=>apply({action:'talk',changes,reply:'ok'}));
+  assert.throws(()=>apply({action:'send'}));
+  assert.throws(()=>interpret('invalid',ctx));
 });
-
-test('a spoken veto after clarification survives echo filtering', () => {
-  const prompt = 'ही वेळ चालत असेल तर हो म्हणा बदलायची असेल तर नाही म्हणा';
-  assert.equal(globalThis.AditiTurns.echo('नाही ही वेळ चालणार नाही', prompt), false);
-  assert.equal(globalThis.AditiTurns.echo(prompt, prompt), true);
+test('oldest history is dropped before the Worker byte limit',()=>{
+  const body=request({...ctx,history:Array(8).fill('हो'.repeat(600))},'model');
+  assert.ok(Buffer.byteLength(body)<=12000);
+  assert.equal(JSON.parse(JSON.parse(body).messages[1].content).latest,ctx.latest);
+});
+test('calendar dates beyond sample choices are accepted, invalid and past times rejected',()=>{
+  const date=(day,h=11)=>apply({action:'talk',reply:'OK',changes:{slot:{day,h,min:0}}},
+    {today:'2030-02-20',minute:720});
+  assert.equal(date('2030-03-05').data.slot.day,'2030-03-05');
+  for(const day of ['2030-02-30','2030-02-19','today']) assert.throws(()=>date(day));
 });

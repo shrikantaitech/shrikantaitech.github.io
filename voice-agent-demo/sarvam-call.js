@@ -142,33 +142,50 @@
     }
   }
 
-  const targets = {
-    reason: 'reason for the visit', name: 'name', phone: 'fictional mobile number for this demo',
-    slot: 'preferred day and time', day: 'preferred day only', time: 'preferred time only'
-  };
-  // The model receives only the field names and locale, never patient values.
-  // Keep the scheduling, consent, safety and factual replies in the app.
-  const intentWords = {
-    reason:/visit|reason|help|कशा|काय|किस|क्या|कारण/i, name:/name|नाव|नाम/i,
-    phone:/number|phone|नंबर|क्रमांक|मोबाईल|मोबाइल/i,
-    day:/day|date|दिव|दिन|तारीख|तारीख़/i, time:/time|वाज|वेळ|बजे|समय|वक्त/i
-  };
-  function validQuestion(text, target, lang) {
-    if (!text || text.length > 155 || !/^[^?!<>\n\d०-९:₹]*\?$/u.test(text)) return false;
-    if ((lang !== 'en-IN') !== /[\u0900-\u097f]/u.test(text)) return false;
-    if (/booked|confirmed|scheduled|guaranteed|medicin|prescri|payment|otp|पक्का|निश्चित|बुक के|कन्फर्म|औषध|दवा|ओटीपी/i.test(text)) return false;
-    const required = target === 'slot' ? ['day','time'] : [target];
-    if (!required.every(key => intentWords[key].test(text))) return false;
-    if (target === 'phone' && !/demo|fictional|sample|made.up|डेमो|काल्पनिक/i.test(text)) return false;
-    return !['name','phone','day','time'].some(key => !required.includes(key) && intentWords[key].test(text));
-  }
+  class AditiChat {
+    constructor() { this.pending = new Set(); }
+    cancel() { this.pending.forEach(control => control.abort()); }
+    async converse(context) {
+      if (this.limited || this.closed) throw Error('Chat unavailable');
+      const body = root.AditiDialogue.request(context,settings.chatModel);
+      const result = await this.post('v1/chat/completions',body,{timeout:Number(settings.replyTimeout)});
+      return root.AditiDialogue.interpret(result.choices[0].message.content,context);
+    }
+    async post(path, body, options = {}) {
+      const control = new AbortController();
+      const headers = {'X-Client':'demo'};
+      if (typeof body === 'string') headers['Content-Type'] = 'application/json';
+      if (this.cooldowns?.get(path) > Date.now()) throw Error("Voice service cooling down");
+      this.pending.add(control);
+      const timer = setTimeout(() => control.abort(), options.timeout || 8500);
+      try {
+        const response = await fetch(endpoint + path + (options.query || ''), {method:'POST', headers, body,
+          signal:control.signal, credentials:'omit', referrerPolicy:'no-referrer'});
+        if (!response.ok) {
+          if (response.status === 402) this.limited = true;
+          if ([429,503].includes(response.status)) {
+            this.cooldowns ??= new Map();
+            const retry = Number(response.headers?.get("Retry-After"));
+            this.cooldowns.set(path, Date.now() + (retry > 0 ? retry : 5) * 1000);
+          }
+          throw Error('Voice service unavailable');
+        }
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+        this.pending.delete(control);
+      }
+    }
 
-  class SarvamCall {
+  }
+  root.AditiChat = AditiChat;
+
+  class SarvamCall extends AditiChat {
     constructor() {
+      super();
       this.ctx = new AudioEngine();
       this.ctx.resume().catch(() => {});
       this.cache = new Map();
-      this.pending = new Set();
       this.reset();
     }
 
@@ -275,32 +292,6 @@
       return turn.complete(new Blob([encode(frames, true)], {type:'audio/wav'}), false, result);
     }
 
-    async post(path, body, options = {}) {
-      const control = new AbortController();
-      const headers = {'X-Client':'demo'};
-      if (typeof body === 'string') headers['Content-Type'] = 'application/json';
-      if (this.cooldowns?.get(path) > Date.now()) throw Error("Voice service cooling down");
-      this.pending.add(control);
-      const timer = setTimeout(() => control.abort(), options.timeout || 8500);
-      try {
-        const response = await fetch(endpoint + path + (options.query || ''), {method:'POST', headers, body,
-          signal:control.signal, credentials:'omit', referrerPolicy:'no-referrer'});
-        if (!response.ok) {
-          if (response.status === 402) this.limited = true;
-          if ([429,503].includes(response.status)) {
-            this.cooldowns ??= new Map();
-            const retry = Number(response.headers?.get("Retry-After"));
-            this.cooldowns.set(path, Date.now() + (retry > 0 ? retry : 5) * 1000);
-          }
-          throw Error('Voice service unavailable');
-        }
-        return await response.json();
-      } finally {
-        clearTimeout(timer);
-        this.pending.delete(control);
-      }
-    }
-
     async transcribe(clip, language, retry = false) {
       const form = new FormData();
       form.append('file', clip, 'speech.wav');
@@ -314,19 +305,6 @@
         query:retry ? '?recognition=retry' : '?recognition=auto', timeout:Number(settings.recognitionTimeout)
       });
       return {retryable:!retry && result.retryable === true, text:String(result.transcript || '').trim(), lang:(result.language_code || '').slice(0,2)};
-    }
-
-    async question(target, lang, collected) {
-      if (!targets[target] || this.limited || this.closed) return null;
-      const messages = [
-        {role:'system', content:"You are Aditi, a friendly dental receptionist in a practice call. Write one brief spoken question in the requested language asking for exactly the requested detail. Use conversational Devanagari for Marathi or Hindi. For a phone number explicitly ask for a fictional demo number. Do not ask again for details already received. Do not offer advice, prices, availability or bookings. Return only the question ending in ? without quotes."},
-        {role:'user', content:JSON.stringify({language:lang, ask:targets[target], received:collected})}
-      ];
-      const data = await this.post('v1/chat/completions', JSON.stringify({
-        model:settings.chatModel, messages, temperature:0.45, max_tokens:96, stream:false
-      }), {timeout:Number(settings.replyTimeout)});
-      const text = data.choices?.[0]?.message?.content?.trim();
-      return validQuestion(text, target, lang) ? text : null;
     }
 
     async speak(text, lang, started, finished) {
@@ -353,7 +331,7 @@
     }
 
     cancel() {
-      this.pending.forEach(control => control.abort());
+      super.cancel();
       this.cancelPlayback();
     }
     cancelPlayback() {
