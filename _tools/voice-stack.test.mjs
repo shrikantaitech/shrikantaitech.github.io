@@ -32,7 +32,7 @@ function setup() {
   function feed(count,active=true) {
     for(let i=0;i<count;i++) call.frame(new Float32Array(640).fill(active ? (i%2 ? .03 : .08) : 0));
   }
-  return {call,sockets,results,partials,feed};
+  return {call,sockets,results,partials,feed,root};
 }
 const tick = () => new Promise(resolve=>setImmediate(resolve));
 
@@ -114,4 +114,21 @@ test('Bulbul v4 Flash receives the language and matching persona',async()=>{
     assert.equal(request.language_code,code+'-IN');
     assert.ok(request.speaker.includes('_'+code+'_'));
   }
+});
+
+test('temporary speech outages are isolated and budget caps still apply', async () => {
+  const {root,call} = setup();
+  let status = 503;
+  root.fetch = async () => ({ok:status === 200,status,json:async () => 'ok'});
+  await assert.rejects(call.post('text-to-speech','{}'));
+  assert.ok(!call.limited);
+  status = 200;
+  assert.equal(await call.post('speech-to-text','{}'), 'ok');
+  await assert.rejects(call.post('text-to-speech','{}'), /cooling down/);
+  call.cooldowns.set('text-to-speech',0);
+  assert.equal(await call.post('text-to-speech','{}'), 'ok');
+  status = 402;
+  await assert.rejects(call.post('text-to-speech','{}'));
+  assert.equal(call.limited,true);
+  call.close();
 });

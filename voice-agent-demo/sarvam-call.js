@@ -273,13 +273,19 @@
       const control = new AbortController();
       const headers = {'X-Client':'demo'};
       if (typeof body === 'string') headers['Content-Type'] = 'application/json';
+      if (this.cooldowns?.get(path) > Date.now()) throw Error("Voice service cooling down");
       this.pending.add(control);
       const timer = setTimeout(() => control.abort(), options.timeout || 8500);
       try {
         const response = await fetch(endpoint + path + (options.query || ''), {method:'POST', headers, body,
           signal:control.signal, credentials:'omit', referrerPolicy:'no-referrer'});
         if (!response.ok) {
-          if ([402,429,503].includes(response.status)) this.limited = true;
+          if (response.status === 402) this.limited = true;
+          if ([429,503].includes(response.status)) {
+            this.cooldowns ??= new Map();
+            const retry = Number(response.headers?.get("Retry-After"));
+            this.cooldowns.set(path, Date.now() + (retry > 0 ? retry : 5) * 1000);
+          }
           throw Error('Voice service unavailable');
         }
         return await response.json();

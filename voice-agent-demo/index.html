@@ -380,13 +380,13 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 
   <div class="note">
     <p>Speak naturally in Marathi, Hindi or English, even in the same sentence. To change the reply language, say “मराठीत बोला”, “हिंदी में बोलिए” or “Speak English”. The appointment flow uses scripted questions for a fictional request.</p>
-    <p>Aditi streams detected speech to Sarvam for transcription. Sarvam also helps phrase follow-up questions and voices the replies. For transcription, our proxy can retry the same clip with Gemini, OpenAI or Grok if Sarvam is unavailable or returns unclear speech. Browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. Play sample uses browser voices without a microphone.</p>
+    <p>Aditi streams detected speech to Sarvam for transcription. Sarvam also helps phrase follow-up questions and voices the replies. For transcription, our proxy can retry the same clip with Gemini, OpenAI or Grok if Sarvam is unavailable or returns unclear speech. Browser speech may send audio to the browser provider and listen in one language at a time. Once you allow microphone access, Aditi listens automatically after each question. Wait for Listening, then speak. You can mute the microphone, type a reply or end the call at any time. The sample sends Aditi’s lines to Sarvam and uses browser speech for the patient and as a fallback. The microphone stays off.</p>
     <p>This demo cannot contact a clinician or provide medical advice. For an emergency, call your local emergency number.</p>
   </div>
 </main>
 </div>
 <script src="./voice-turns.js?v=5"></script>
-<script src="./sarvam-call.js?v=6" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
+<script src="./sarvam-call.js?v=7" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
   data-chat-model="sarvam-105b-conversations" data-reply-timeout="2800"
   data-speech-model="bulbul:v4-flash" data-voice-mr="ishita_mr_conversational"
   data-voice-hi="ritu_hi_customer" data-voice-en="simran_en_customer"
@@ -978,7 +978,7 @@ function say(text, next) {
     if (!current()) return;
     if (!synth || !soundOn.checked) { finish(); return; }
     setStatus('speaking');
-    var u = new SpeechSynthesisUtterance(text), v = voiceFor(S.lang);
+    var u = new SpeechSynthesisUtterance(spokenTime(text)), v = voiceFor(S.lang);
     if (v) u.voice = v;
     u.lang = v ? v.lang : T().code;
     timer = setTimeout(function() {
@@ -988,14 +988,13 @@ function say(text, next) {
     try { synth.speak(u); } catch (_) { finish(); }
   }
   if (!soundOn.checked) { finish(); return; }
-  if (!callAudio || callAudio.limited || S.localVoice) { localVoice(); return; }
+  if (!callAudio || callAudio.limited) { localVoice(); return; }
   setStatus('Preparing reply…');
   callAudio.speak(spokenTime(text), T().code, function() {
     if (!current()) return;
     setStatus('speaking');
   }, finish).catch(function() {
     if (!current()) return;
-    S.localVoice = true;
     localVoice();
   });
 }
@@ -1056,9 +1055,8 @@ async function armMic() {
         receiveSpeech(result.text, result.lang, false, retry);
       } catch (_) {
         if (my !== S.token) return;
-        S.browser = true;
         audio.releaseMic();
-        listen();
+        if (SR || audio.limited) browserListen(); else retryListen(true);
       }
     }
   });
@@ -1325,7 +1323,8 @@ function finishCall() {
 }
 
 /* ---------- CALL CONTROL ---------- */
-/* Sample playback uses captions and browser speech only, never the mic or lead delivery. */
+/* Sample playback never opens the mic or delivers leads. */
+var sampleAudio = null, sampleResume = null;
 var sampleActive = false, sampleTimer, sampleGeneration = 0;
 function completeDemo(mode) {
   $('demoOffer').hidden = false;
@@ -1352,6 +1351,8 @@ function stopSample(complete) {
   if (complete && sampleActive) completeDemo('sample');
   sampleActive = false;
   sampleGeneration++;
+  if (sampleAudio) sampleAudio.close();
+  sampleAudio = sampleResume = null;
   clearTimeout(sampleTimer);
   if (synth) synth.cancel();
   $('sampleLabel').textContent = 'Replay sample';
@@ -1369,6 +1370,9 @@ function stopSample(complete) {
 function playSample() {
   if (sampleActive || S.active) return;
   sampleActive = true;
+  try {
+    if (soundOn.checked && window.SarvamCall) sampleAudio = new SarvamCall();
+  } catch (_) { sampleAudio = null; }
   document.dispatchEvent(new Event('aditi:sample:start'));
   var generation = ++sampleGeneration;
   showTicket(true);
@@ -1402,23 +1406,37 @@ function playSample() {
       clearTimeout(sampleTimer);
       sampleTimer = setTimeout(function(){turn(i+1);},ms);
     }
-    if (!synth || !soundOn.checked) { advance(delay); return; }
-    var u = new SpeechSynthesisUtterance(line), voice = voiceFor(S.lang);
-    if (voice && patient) {
-      voice = voices.find(function(v){return v !== voice && v.lang === voice.lang;}) || voice;
-    }
-    if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang : T().code;
-    u.pitch = patient ? .9 : 1.06;
     var settled = false;
+    if (!patient && soundOn.checked && sampleAudio && !sampleAudio.limited) {
+      setStatus('Preparing reply…');
+      sampleResume = function() { next(delay); };
+      sampleAudio.speak(spokenTime(line), T().code, function() {
+        if (generation === sampleGeneration) setStatus('speaking');
+      }, function() { next(350); }).catch(browserLine);
+    } else browserLine();
+
     function next(ms) {
       if (settled || generation !== sampleGeneration) return;
-      settled = true; advance(ms);
+      settled = true;
+      sampleResume = null;
+      advance(ms);
     }
-    u.onend = function(){ next(350); };
-    u.onerror = function(){ next(delay); };
-    sampleTimer = setTimeout(function(){next(200); synth.cancel();},delay*2+4000);
-    try { synth.speak(u); } catch (err) { next(delay); }
+    function browserLine() {
+      if (settled || generation !== sampleGeneration) return;
+      if (!synth || !soundOn.checked) { next(delay); return; }
+      if (!patient) setStatus('speaking');
+      var u = new SpeechSynthesisUtterance(spokenTime(line)), voice = voiceFor(S.lang);
+      if (voice && patient) {
+        voice = voices.find(function(v){return v !== voice && v.lang === voice.lang;}) || voice;
+      }
+      if (voice) u.voice = voice;
+      u.lang = voice ? voice.lang : T().code;
+      u.pitch = patient ? .9 : 1.06;
+      u.onend = function(){ next(350); };
+      u.onerror = function(){ next(delay); };
+      sampleTimer = setTimeout(function(){next(200); synth.cancel();},delay*2+4000);
+      try { synth.speak(u); } catch (err) { next(delay); }
+    }
   }
   turn(0);
 }
@@ -1428,6 +1446,7 @@ $('customise').addEventListener('click',function(){ $('pers').open=true; });
 soundOn.addEventListener('change',function(){
   $('soundLabel').textContent = soundOn.checked ? 'Sound on' : 'Sound off';
   if (!soundOn.checked) {
+    if (sampleResume) { sampleAudio.cancel(); sampleResume(); }
     if (callAudio && finishSpeech) callAudio.cancel();
     if (synth) synth.cancel();
     if (finishSpeech) finishSpeech();
@@ -1443,7 +1462,7 @@ function startCall() {
   S.languageSet = false;
   S.muted = false; S.pendingName = '';
   S.quietUntil = 0; S.pendingDay = ''; S.pendingTime = ''; S.editing = '';
-  S.phonePart = ''; S.browser = S.localVoice = false;
+  S.phonePart = ''; S.browser = false;
   try { if (window.SarvamCall) callAudio = new SarvamCall(); } catch (_) { callAudio = null; }
   if (callAudio) openMic();
   setStep('reason');
