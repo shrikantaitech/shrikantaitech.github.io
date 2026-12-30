@@ -35,7 +35,7 @@ class RealtimeSTT {
   }
   _connect() {
     const q = new URLSearchParams({ language_code: this.languageCode, model: 'saaras:v4', stream_type: 'fast', silence_duration_ms: String(this.silenceMs), sample_rate: '16000', encoding: 'linear16' });
-    this.ws = new WebSocket(ENDPOINT + '?' + q, { headers: { 'api-subscription-key': this.apiKey } });
+    this.ws = new WebSocket(ENDPOINT + '?' + q, { handshakeTimeout: 7000, headers: { 'api-subscription-key': this.apiKey } });
     this.ws.on('open', () => { this.ready = true; this._queue.splice(0).forEach(b => this.ws.send(b)); });
     this.ws.on('message', raw => {
       let m; try { m = JSON.parse(raw.toString()); } catch (e) { return; }
@@ -49,7 +49,7 @@ class RealtimeSTT {
   /** pcm16: 16kHz, 16-bit, mono, little-endian. */
   feed(pcm16) {
     const msg = JSON.stringify({ event: 'audio_input', audio: pcm16.toString('base64') });
-    if (this.ready && this.ws.readyState === WebSocket.OPEN) this.ws.send(msg); else this._queue.push(msg);
+    if (this.ready && this.ws.readyState === WebSocket.OPEN) this.ws.send(msg); else if (this._queue.length < 200) this._queue.push(msg); else this.onError(new Error('STT unavailable'));
   }
   setLanguage(code) {
     this.languageCode = code;

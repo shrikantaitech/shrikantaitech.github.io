@@ -1,8 +1,10 @@
+import { phoneButton } from './phone-booking.js';
 import { readVault, writeVault, setup, oldData } from './device.js';
 import { buildDemoDataset } from './storage.js';
 import { changeAccess, saveVault, unlock } from './vault.js';
 import { escapeHtml as esc, todayISO } from './utils.js';
 import { iconSvg } from './icons.js';
+let disconnectPhone;
 
 const $ = selector => document.querySelector(selector);
 const gate = $('#access');
@@ -111,6 +113,7 @@ function persist(state, options) {
 async function lockNow() {
   if (locking) return;
   locking = true;
+  disconnectPhone?.();
   dialog.close();
   document.body.replaceChildren('Locking DentalDesk…');
   await writes;
@@ -159,6 +162,7 @@ async function startWorkspace(active) {
     <button id="lockButton">${iconSvg('lock',15)} ${demo?'Exit demo':'Lock'}</button>`;
   $('#lockButton').onclick = lockNow;
   if (!demo) $('#accountButton').onclick = account;
+  if (role === "owner") disconnectPhone = phoneButton(actions, async () => {await writes; return !failed;}, () => !locking && !failed);
 }
 
 function account() {

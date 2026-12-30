@@ -18,7 +18,7 @@ async function fetchTtsMp3(cfg, text, role, lang, mode) {
   if (mode === 'v4') { body.model = 'bulbul:v4-flash'; body.speaker = TTS_V4[lang][i]; }
   else { body.model = 'bulbul:v3'; body.speaker = TTS_V3[i]; }
   if (mode !== 'min') { body.pace = 1.0; body.output_audio_codec = 'mp3'; body.speech_sample_rate = 24000; }
-  const res = await fetch('https://api.sarvam.ai/text-to-speech', { method: 'POST', headers: { 'Content-Type': 'application/json', 'api-subscription-key': cfg.sarvamApiKey }, body: JSON.stringify(body) });
+  const res = await fetch('https://api.sarvam.ai/text-to-speech', { signal: AbortSignal.timeout(9000), method: 'POST', headers: { 'Content-Type': 'application/json', 'api-subscription-key': cfg.sarvamApiKey }, body: JSON.stringify(body) });
   if (!res.ok) { const err = new Error('sarvam tts http ' + res.status); err.status = res.status; throw err; }
   const d = await res.json();
   const b64 = d.audios && d.audios[0];
@@ -35,6 +35,7 @@ function decodeToPCM(input, rate) {
     ff.stderr.on('data', c => { errOut += c.toString(); });
     ff.on('error', reject);
     ff.on('close', code => code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error('ffmpeg exited ' + code + ': ' + errOut.slice(0, 300))));
+    ff.stdin.on('error', reject);
     ff.stdin.write(input); ff.stdin.end();
   });
 }

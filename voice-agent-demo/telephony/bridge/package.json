@@ -4,10 +4,13 @@
   "private": true,
   "description": "Self-built Voice AI calling bridge: Asterisk (AudioSocket/AMI) <-> Sarvam AI + Gemini. No third-party Voice AI platform.",
   "main": "src/server.js",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js",
+    "exotel": "node src/exotel.js"
   },
   "dependencies": {
     "ws": "^8.18.0"

@@ -896,7 +896,7 @@ export function savePatient(data, editingId = null) {
     medicalAlerts: String(data.medicalAlerts || '').trim(),
     allergies: String(data.allergies || '').trim(),
     treatmentType: data.treatmentType || TREATMENT_TYPES[0],
-    lastVisitDate: data.lastVisitDate || today,
+    lastVisitDate: data.appointmentOnly ? "" : data.lastVisitDate || today,
     nextVisitDate: data.nextVisitDate || '',
     nextRecallDate: data.nextRecallDate,
     dentistName: resolvedDentist,

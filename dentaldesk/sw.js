@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shrikantai-dentaldesk-v7';
+const CACHE_NAME = 'shrikantai-dentaldesk-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const CORE_ASSETS = [
   './assets/clinic.svg',
   './css/access.css',
   './js/gate.js',
+  './js/phone-booking.js',
   './js/vault.js',
   './js/device.js',
   './js/reception.js',
