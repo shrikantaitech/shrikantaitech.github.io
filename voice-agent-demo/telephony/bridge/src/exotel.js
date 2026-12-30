@@ -22,7 +22,11 @@ function createBridge({cfg,clinic,sid,streamToken,deskToken,origin,stt=opts=>new
   const chat=llm || makeLlmClient(cfg,budget,'clinic',cap);
   const pending=new Map(), calls=new Set();
   let desk;
+  const {calendar,handler}=require('./calendar');
+  const database=calendar({connection:process.env.DEMO_DATABASE_URL});
+  const schedule=handler(origin,database);
   const server=http.createServer((req,res)=>{
+    if(req.url==='/demo-calendar' && !cfg.kill)return schedule(req,res);
     const ready=desk?.readyState===1 && !cfg.kill;
     res.writeHead(req.url==='/health'?200:req.url==='/ready'?(ready?200:503):404);
     res.end(JSON.stringify({ready,browserRelay:!cfg.kill}));
@@ -150,6 +154,7 @@ function createBridge({cfg,clinic,sid,streamToken,deskToken,origin,stt=opts=>new
   }},25000);
   ping.unref();
   server.on('close',()=>clearInterval(ping));
+  server.on('close',()=>database.close());
   return server;
 }
 if(require.main===module){
