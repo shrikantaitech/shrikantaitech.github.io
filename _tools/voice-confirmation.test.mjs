@@ -43,3 +43,17 @@ test('calendar dates beyond sample choices are accepted, invalid and past times 
   assert.equal(date('2030-03-05').data.slot.day,'2030-03-05');
   for(const day of ['2030-02-30','2030-02-19','today']) assert.throws(()=>date(day));
 });
+
+test('anonymous demo needs only a slot and requires separate cancellation confirmation',()=>{
+  const demo={...ctx,calendarMode:true,confirmationAsked:false,ticket:{},latest:'उद्या पाच वाजता'};
+  const slot={day:'tomorrow',h:17,min:0};
+  const scheduled=apply({action:'talk',changes:{slot},reply:''},demo);
+  assert.equal(scheduled.step,'confirm');
+  assert.throws(()=>apply({action:'cancel'},demo));
+  const active={...demo,existingVisit:'2030-01-01T17:00',latest:'रद्द करा'};
+  assert.equal(apply({action:'cancel'},active).action,'cancel');
+  assert.throws(()=>apply({evidence:active.latest},active));
+  const confirm={...active,confirmationAsked:true,ticket:{slot},pendingAction:'cancel',latest:'हो'};
+  assert.equal(apply({evidence:'हो'},confirm).action,'accept');
+  assert.throws(()=>apply({evidence:'नाही'},confirm));
+});

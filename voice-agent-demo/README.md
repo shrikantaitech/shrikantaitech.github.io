@@ -95,3 +95,15 @@ Lives in `dentaldesk/` (`index.html`, `app.css`, `app.js`). Vanilla JS, no backe
 The public demo cannot write patient records. To offer an actual appointment, an owner unlocks DentalDesk and selects Browser bookings. Enter the dentist, IST date, start, end, visit duration and the Render service's DESK_TOKEN in that owner-only dialog. Never send the token to a patient. Share only the generated private link with the intended recipient. Possession of the link authorizes one visit, including changes to its time on the offered day and cancellation. Closing the tab, locking the workspace, losing the relay or reaching 30 minutes ends the invitation. DentalDesk auto-locks after five idle minutes. Keep the clinic device online. If save acknowledgement is lost, check the calendar before retrying.
 
 The visit page has no analytics. It strips the access fragment before connecting, sends typed identity fields only when the patient confirms a booking and offers optional voice assistance through the existing metered browser Worker. Use synthetic data for initial acceptance testing. The /office and /visit relay sockets require DESK_ORIGIN and DESK_TOKEN. The Exotel /ready endpoint is separate. Do not run multiple relay instances without shared coordination.
+
+## Unattended demo calendar
+
+The public page uses the existing Render bridge at /demo-calendar and a random per-browser booking key. The DentalDesk demo links to this same calendar. No owner session, patient identity, invitation or Exotel account is needed. This fictional resource has 30-minute visits from 10:00 to 20:00 IST over the next 30 days. Keep it separate from clinic records. A public demo visitor can reserve only one future time per key. Clearing storage loses that key. Other devices cannot manage its booking. Audio and model providers still process conversation as described in the privacy notice.
+
+The server uses Node 24 and SQLite on its local filesystem by default. On a free Render instance this is temporary, including possible data loss after sleep or restart. Do not use this database for patient care. Confirmation follows a successful write. A revision protects against stale changes and a unique slot prevents duplicate bookings. Access controls and rate limits are designed for a demo, not verified patient identity.
+
+### Optional dedicated PostgreSQL database
+
+1. Apply telephony/bridge/calendar-postgres.sql to an empty, dedicated PostgreSQL database as its owner. Give a restricted application role USAGE on schema aditi_demo and SELECT, INSERT, UPDATE and DELETE on aditi_demo.visits.
+2. Configure DEMO_DATABASE_URL as a server secret with verified TLS for network connections. Restart the bridge. The SQLite demo state is not migrated. Never put the URL in GitHub Pages or browser code.
+3. In telephony/bridge run npm ci and npm test. Setting TEST_CALENDAR_URL to an isolated disposable database with the schema installed also exercises concurrent writes and rollback against PostgreSQL. Never use an existing calendar database for this test.

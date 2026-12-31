@@ -163,6 +163,12 @@ async function startWorkspace(active) {
     <button id="lockButton">${iconSvg('lock',15)} ${demo?'Exit demo':'Lock'}</button>`;
   $('#lockButton').onclick = lockNow;
   if (!demo) $('#accountButton').onclick = account;
+  if (demo) {
+    const calendar=document.createElement('button');
+    calendar.textContent='Voice calendar · demo';
+    calendar.onclick=()=>window.open('../voice-agent-demo/#schedule','_blank','noopener,noreferrer');
+    actions.prepend(calendar);
+  }
   if (role === "owner") {
     const flush=async()=>{await writes;return !failed;};
     const enabled=()=>!locking && !failed;

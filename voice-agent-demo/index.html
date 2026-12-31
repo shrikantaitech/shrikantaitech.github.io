@@ -241,6 +241,12 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
   .edits button{font-size:.8rem;min-height:34px}
 }
 @media (forced-colors:active){h1 span{-webkit-text-fill-color:currentColor}}
+#schedule{margin:14px auto 0;text-align:left;max-width:490px;color:var(--ice);padding:12px 16px;border:1px solid var(--line);border-radius:16px}
+#schedule summary{cursor:pointer;font-weight:600}#visitStatus{color:var(--sea2)}
+#schedule input,#availableTimes button{font:inherit;background:#16364b;color:white;border:1px solid #487485;border-radius:10px;padding:9px}
+#schedule .pillBtn{margin:6px 2px}#availableTimes{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:6px;margin-bottom:10px}
+#availableTimes button{cursor:pointer;font-size:14px}#availableTimes button:hover{border-color:var(--sea2)}
+#visitNotice,#visitQuestion{font-size:15px;margin:12px 0}
 </style>
 <link rel="stylesheet" href="/assets/css/site.css">
 <script defer src="/assets/js/site.js"></script>
@@ -316,6 +322,20 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
         <a id="viewTicket" href="#ticket" hidden>View front desk ticket ↓</a>
       </div>
       <p class="consent" id="privacyHint">Use fictional details only. Recent conversation and demo ticket details go to Sarvam or Gemini. Speech may go to Sarvam, Gemini, OpenAI, Grok or your browser’s speech service. Samples keep the mic off.</p>
+      <details id="schedule">
+        <summary>Demo calendar · <span id="visitStatus">Check availability</span></summary>
+        <p class="consent">India time · 30-minute visits · Next 30 days. This temporary demo never books a real clinic. Manage one visit per browser.</p>
+        <label>Choose a date <input id="visitDay" type="date"></label>
+        <button class="pillBtn secondary" type="button" id="refreshVisits">Refresh</button>
+        <p id="visitNotice" role="status"></p>
+        <div id="availableTimes"></div>
+        <button id="cancelVisit" class="pillBtn secondary" type="button" hidden>Cancel demo visit</button>
+        <div id="visitReview" hidden>
+          <p id="visitQuestion"></p>
+          <button type="button" id="verifyVisit" class="pillBtn">Confirm</button>
+          <button type="button" id="dropVisit" class="pillBtn secondary">Go back</button>
+        </div>
+      </details>
       <details id="transcript" hidden><summary>Full transcript</summary><div id="log"></div></details>
     </section>
 
@@ -386,7 +406,8 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 </main>
 </div>
 <script src="./voice-turns.js?v=7"></script>
-<script src="./dialogue.js?v=1"></script>
+<script src="./calendar.js?v=1"></script>
+<script src="./dialogue.js?v=3"></script>
 <script src="./sarvam-call.js?v=10" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
   data-chat-model="sarvam-105b-conversations" data-reply-timeout="8500"
   data-speech-model="bulbul:v4-flash" data-voice-mr="ishita_mr_conversational"
@@ -701,14 +722,15 @@ function renderChips() {
     visibleSlots().forEach(slot=>addChip(slotText(slot,S.lang)));
   } else if (S.step === 'confirm') {
     addChip(t.yes,true); addChip(t.no);
+    if(S.cancelling)return;
     var edits = document.createElement('div');
     edits.className = 'edits';
     var labels = {en:['Edit','Reason','Name','Phone','Time'],mr:['बदला','कारण','नाव','नंबर','वेळ'],hi:['बदलें','कारण','नाम','नंबर','समय']}[S.lang];
     edits.append(labels[0]);
-    ['reason','name','phone','slot'].forEach(function(field, i) {
+    (CONFIG.leadWebhookUrl?['reason','name','phone','slot']:['slot']).forEach(function(field, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = labels[i+1] + ' · ' + (field === 'slot' ? slotText(S.data.slot, S.lang) : S.data[field]);
+      b.textContent = labels[field==='slot'?4:i+1] + ' · ' + (field === 'slot' ? slotText(S.data.slot, S.lang) : S.data[field]);
       b.addEventListener('click', function() {
         interrupt();
         if (callAudio) callAudio.releaseMic();
@@ -750,6 +772,11 @@ function setField(id, value) {
 function setPill(text, cls) { var p = $('tPill'); p.textContent = text; p.className = 'pill' + (cls ? ' ' + cls : ''); }
 function updateTicket() {
   var d = S.data;
+  if(!CONFIG.leadWebhookUrl && d.slot && !d.urgent){
+    setField('tName',d.name || 'Demo visitor');
+    setField('tPhone','Not required');
+    setField('tReason',d.reason || 'Demo visit');
+  }
   if (d.name) setField('tName', d.name);
   if (d.phone) setField('tPhone', '+91 ' + d.phone.slice(0, 5) + ' ' + d.phone.slice(5));
   if (d.reason) setField('tReason', d.reason);
@@ -1002,7 +1029,82 @@ function clinicClock() {
   const {year,month,day,hour,minute,weekday}=Object.fromEntries(parts.map(p=>[p.type,p.value]));
   return {today:[year,month,day].join('-'),minute:Number(hour)*60+Number(minute),weekday};
 }
+const schedule=$('schedule'),dayField=$('visitDay'),notice=$('visitNotice');
+const {call:calendarCall,parts:slotParts,iso:slotISO}=DemoCalendar;
+let calendar, calendarVersion=0, pendingVisit, savingVisit=false;
+const clockLabel=value=>slotText(slotParts(value),'en');
+function showCalendar(data){
+  calendar=data;
+  pendingVisit=null;
+  $('visitReview').hidden=true;
+  $('cancelVisit').hidden=!data.current;
+  $('visitStatus').textContent=data.current?clockLabel(data.current.slot):'Choose a time';
+  dayField.min=data.today;dayField.max=data.last;dayField.value=data.date;
+  notice.textContent=data.available.length?'Select a time to review.':'No openings left. Choose another day.';
+  $('availableTimes').replaceChildren();
+  for(const value of data.available){
+    const button=document.createElement('button'),slot=slotParts(value);
+    button.type='button';button.textContent=fmtTime(slot.h,slot.min);
+    button.onclick=()=>previewVisit(value);
+    $('availableTimes').append(button);
+  }
+}
+function calendarError(){
+  notice.textContent='Calendar unavailable. Refresh to check the result before retrying.';
+  $('visitStatus').textContent='Refresh to verify';
+  $('availableTimes').replaceChildren();
+  $('visitReview').hidden=$('cancelVisit').hidden=true;
+  calendar=pendingVisit=null;
+}
+async function refreshSchedule(date){
+  if(savingVisit)return;
+  const version=++calendarVersion;
+  pendingVisit=null;$('visitReview').hidden=$('cancelVisit').hidden=true;
+  $('availableTimes').replaceChildren();
+  notice.textContent='Checking the demo calendar…';
+  try{
+    const result=await calendarCall('read',date);
+    if(version===calendarVersion)showCalendar(result);
+  }catch{if(version===calendarVersion)calendarError();}
+}
+function previewVisit(value){
+  if(!calendar || savingVisit || S.active || sampleActive)return;
+  const old=calendar.current;
+  pendingVisit={action:value?(old?'move':'book'):'cancel',value,revision:old?.revision};
+  $('visitQuestion').textContent=value?(old?'Move '+clockLabel(old.slot)+' to ':'Book ')+clockLabel(value)+'?':'Cancel '+clockLabel(old.slot)+'?';
+  $('visitReview').hidden=false;
+}
+async function saveVisit(proposal){
+  if(savingVisit)throw Error('Busy');
+  savingVisit=true;++calendarVersion;pendingVisit=null;
+  $('visitReview').hidden=true;
+  dayField.disabled=btnStart.disabled=$('sample').disabled=true;
+  notice.textContent='Checking your time…';
+  try{
+    const data=await calendarCall(proposal.action,proposal.value?.slice(0,10),proposal.value,proposal.revision);
+    showCalendar(data);
+    const ok={book:'saved',move:'moved',cancel:'cancelled'}[proposal.action]===data.status;
+    notice.textContent=ok?({book:'Demo visit booked.',move:'Demo visit moved.',cancel:'Demo visit cancelled.'})[proposal.action]:
+      'The time or booking changed. Review the calendar and choose again.';
+    return ok;
+  }catch(e){calendarError();throw e;}
+  finally{savingVisit=false;dayField.disabled=btnStart.disabled=$('sample').disabled=false;}
+}
+$('verifyVisit').onclick=()=>{if(pendingVisit && !S.active)saveVisit(pendingVisit).catch(()=>{});};
+$('dropVisit').onclick=()=>{pendingVisit=null;$('visitReview').hidden=true;};
+$('cancelVisit').onclick=()=>previewVisit(null);
+$('refreshVisits').onclick=()=>refreshSchedule(dayField.value || undefined);
+dayField.onchange=()=>refreshSchedule(dayField.value || undefined);
+if(location.hash==='#schedule')schedule.open=true;
+schedule.ontoggle=()=>{if(schedule.open && !S.active && !pendingVisit)refreshSchedule(dayField.value || undefined);};
+const visitWords={
+  mr:{cancel:'ही डेमो भेट रद्द करू का?',cancelled:'डेमो भेट रद्द झाली.',saved:'डेमो भेट नोंदवली.',moved:'डेमो भेटीची वेळ बदलली.',busy:'ती वेळ उपलब्ध नाही. दुसरी वेळ सांगाल का?',offline:'नोंद तपासता आली नाही. डेमो कॅलेंडर पुन्हा तपासा.',keep:'आधीची वेळ कायम आहे.',move:'या वेळेला डेमो भेट बदलू का?'},
+  hi:{cancel:'यह डेमो अपॉइंटमेंट रद्द करूँ?',cancelled:'डेमो अपॉइंटमेंट रद्द हो गई।',saved:'डेमो अपॉइंटमेंट दर्ज हुई।',moved:'डेमो का समय बदल गया।',busy:'यह समय उपलब्ध नहीं है। दूसरा समय बताएँगे?',offline:'पुष्टि नहीं हो सकी। कैलेंडर फिर से जाँचें।',keep:'पहले का समय कायम है।',move:'इस समय पर डेमो अपॉइंटमेंट बदल दूँ?'},
+  en:{cancel:'Cancel this demo visit?',cancelled:'Demo visit cancelled.',saved:'Demo visit booked.',moved:'Demo visit moved.',busy:'That time is unavailable. What other time works?',offline:'I could not verify the booking. Refresh the demo calendar to check.',keep:'Your previous time is unchanged.',move:'Move the demo visit to this time?'}
+};
+
 function visibleSlots() {
+  if(calendar)return calendar.available.slice(0,4).map(slotParts);
   const {minute}=clinicClock();
   return [['tomorrow',CONFIG.openHour+1],['tomorrow',17],['today',18]]
     .map(([day,h])=>({day,h:Math.max(CONFIG.openHour,Math.min(h,CONFIG.closeHour-1)),min:0}))
@@ -1010,20 +1112,27 @@ function visibleSlots() {
 }
 async function handle(text, detected, fromMic, retry, approved=false) {
   text = String(text || '').trim();
-  if (!S.active || !text || ['done','handover'].includes(S.step)) return;
+  if (!S.active || savingVisit || !text || ['done','handover'].includes(S.step)) return;
   interrupt();
   const token = S.token;
   const current = () => S.active && S.token===token;
+  typed.value=''; clearChips(); caption('user',text); setStatus('processing');
   const {clinicName,address,consultFee,openHour,closeHour} = CONFIG;
+  if(!CONFIG.leadWebhookUrl && S.calendarLoad){
+    await S.calendarLoad;
+    if(!current())return;
+    S.calendarLoad=null;
+  }
   const context = {
     clinic:{clinicName,address,consultFee,openHour,closeHour},
+    calendarMode:!CONFIG.leadWebhookUrl,existingVisit:calendar?.current?.slot || null,
+    pendingAction:S.proposal?.action || null,revision:calendar?.current?.revision,
     ...clinicClock(), timezone:'Asia/Kolkata',
     language:S.lang, detected, ticket:S.data, editing:S.editing,
     confirmationAsked:S.step==='confirm' && S.confirmationAsked,
     choices:S.step==='slot' ? visibleSlots() : [], lastQuestion:S.lastPrompt,
     history:S.history, latest:text
   };
-  typed.value=''; clearChips(); caption('user',text); setStatus('processing');
   S.misses=0;
   let turn;
   try {
@@ -1069,6 +1178,29 @@ async function handle(text, detected, fromMic, retry, approved=false) {
   S.history=S.history.concat({agent:S.lastPrompt,caller:text}).slice(-8);
   S.editing='';
   if (turn.action==='accept') {
+    if(context.calendarMode){
+      const words=visitWords[S.lang];
+      const proposal=S.proposal;
+      if(!proposal || !context.confirmationAsked){say(tt.retry || words.offline);return;}
+      S.confirmationAsked=false;S.proposal=null;
+      setStatus('Checking demo calendar…');
+      stopListening();setStep('done');
+      try{
+        const ok=await saveVisit(proposal);
+        if(!current())return;
+        if(!ok){
+          delete S.data.slot;S.cancelling=false;resetTicket();updateTicket();setStep('slot');
+          sayRow.hidden=false;figMic.hidden=!SR && !callAudio;
+          say(words.busy);return;
+        }
+        S.sent={book:'saved',move:'moved',cancel:'cancelled'}[proposal.action];
+        setStep('done');
+        say(words[S.sent]+(calendar.current?' '+slotText(slotParts(calendar.current.slot),S.lang):''),finishCall);
+      }catch{
+        if(current()){S.sent='unknown';setStep('done');say(words.offline,finishCall);}
+      }
+      return;
+    }
     // A real outgoing webhook needs a deliberate UI action.
     if (CONFIG.leadWebhookUrl && !approved) {
       say({mr:'विनंती पाठवण्यासाठी हो बटण दाबा.',hi:'अनुरोध भेजने के लिए हाँ दबाएँ।',en:'Tap Yes to send the request.'}[S.lang]);
@@ -1082,10 +1214,48 @@ async function handle(text, detected, fromMic, retry, approved=false) {
       tt.done(S.data.name,slotText(S.data.slot,S.lang),result==='sent'),finishCall);
     return;
   }
+  if(context.calendarMode){
+    S.proposal=null;S.confirmationAsked=false;
+    const words=visitWords[S.lang];
+    if(turn.action==='decline' && S.cancelling){
+      S.cancelling=false;setStep('slot');say(words.keep);return;
+    }
+    if(S.cancelling && turn.action==='talk' && turn.data?.slot &&
+       slotISO(turn.data.slot,context.today)===calendar?.current?.slot){
+      delete turn.data.slot;turn.step='slot';
+    }
+    S.cancelling=turn.action==='cancel';
+    if(S.cancelling){
+      if(!calendar?.current){say(words.offline);return;}
+      S.proposal={action:'cancel',revision:calendar.current.revision};
+      S.confirmationAsked=true;
+      S.data.slot=slotParts(calendar.current.slot);
+      setStep('confirm');updateTicket();
+      say(slotText(S.data.slot,S.lang)+' · '+words.cancel);return;
+    }
+    if(turn.step==='confirm'){
+      const value=slotISO(turn.data.slot,context.today);
+      const date=value.slice(0,10);
+      if(calendar && (date<calendar.today || date>calendar.last)){
+        delete turn.data.slot;S.data=turn.data;setStep('slot');say(words.busy);return;
+      }
+      if(!calendar || date!==calendar.date)await refreshSchedule(date);
+      if(!current())return;
+      if(!calendar || !calendar.available.includes(value)){
+        delete turn.data.slot;S.data=turn.data;setStep('slot');resetTicket();updateTicket();
+        say(calendar?words.busy:words.offline);return;
+      }
+      if(calendar.current?.revision!==context.revision){
+        setStep('slot');say(words.offline);return;
+      }
+      S.proposal={action:calendar.current?'move':'book',value,revision:calendar.current?.revision};
+    }
+  }
   S.data=turn.data;
   resetTicket(); updateTicket(); setStep(turn.step);
   S.confirmationAsked=turn.step==='confirm';
-  const confirm=S.confirmationAsked ? tt.confirm(slotText(S.data.slot,S.lang)) : '';
+  const confirm=S.confirmationAsked ? (S.proposal?.action==='move'?
+    slotText(S.data.slot,S.lang)+' · '+visitWords[S.lang].move:tt.confirm(slotText(S.data.slot,S.lang))) : '';
   say([turn.reply,confirm].filter(Boolean).join(' '));
 }
 
@@ -1102,7 +1272,11 @@ function summaryText() {
 function finishCall() {
   var d = S.data, msg = $('tMsg'), btns = $('tBtns');
   updateTicket();
-  if (S.sent === 'sent') {
+  if(['saved','cancelled','moved','unknown'].includes(S.sent)){
+    setPill({saved:'Demo booked',cancelled:'Demo cancelled',moved:'Demo moved',unknown:'Check calendar'}[S.sent],'demo');
+    msg.textContent=notice.textContent+' No real clinic appointment was made.';
+    btns.hidden=true;
+  } else if (S.sent === 'sent') {
     setPill('Sent to the clinic', 'ok');
     msg.textContent = d.phone ? 'The patient gets a WhatsApp confirmation on +91 ' + d.phone + '.' : 'The clinic has been alerted.';
     btns.hidden = true;
@@ -1119,7 +1293,7 @@ function finishCall() {
   msg.hidden = false;
   var call = $('btnCall');
   if (d.urgent && CONFIG.leadWebhookUrl) { call.hidden = false; call.href = 'tel:' + CONFIG.clinicPhone.replace(/[^\d+]/g, ''); call.textContent = 'Call ' + CONFIG.clinicPhone; btns.hidden = false; }
-  if (S.active && S.step === 'done') completeDemo('interactive');
+  if (S.active && S.step === 'done' && S.sent!=='unknown') completeDemo('interactive');
   endCall(true);
 }
 
@@ -1138,7 +1312,7 @@ function showTicket(sample) {
   $('ticketIntro').textContent = (sample ? 'Sample request' : 'Appointment request') + ' · ' + CONFIG.clinicName;
   $('sample').hidden = true;
   $('privacyHint').textContent = sample ? 'Fictional example. Your microphone stays off.' :
-    'Hands-free for up to 5 minutes. You can interrupt on supported devices. Use fictional details only. Conversation and ticket details go to Sarvam or Gemini.';
+    'Hands-free for up to 5 minutes. You can interrupt on supported devices. Demo only. No name or number required. Conversation and ticket details go to Sarvam or Gemini.';
   $('transcript').open = false;
   typed.value = '';
   elLog.textContent = '';
@@ -1150,6 +1324,7 @@ function showTicket(sample) {
 }
 function stopSample(complete) {
   if (complete && sampleActive) completeDemo('sample');
+  schedule.hidden=false;
   sampleActive = false;
   sampleGeneration++;
   if (sampleAudio) sampleAudio.close();
@@ -1169,7 +1344,8 @@ function stopSample(complete) {
   $(complete ? 'demoEnquiry' : 'sample').focus({preventScroll:true});
 }
 function playSample() {
-  if (sampleActive || S.active) return;
+  if (sampleActive || S.active || savingVisit) return;
+  schedule.hidden=true;
   sampleActive = true;
   try {
     if (soundOn.checked && window.SarvamCall) sampleAudio = new SarvamCall();
@@ -1255,8 +1431,11 @@ soundOn.addEventListener('change',function(){
 });
 
 function startCall() {
-  if (sampleActive || S.active) return;
+  if (sampleActive || S.active || savingVisit) return;
   S.lang = AditiTurns.preferred(navigator.languages || [navigator.language]);
+  schedule.open=false;schedule.hidden=true;
+  S.proposal=null;S.cancelling=false;
+  S.calendarLoad=CONFIG.leadWebhookUrl?null:refreshSchedule();
   showTicket(false);
   document.dispatchEvent(new Event('aditi:interactive:start'));
   S.active = true; S.data = {}; S.misses = 0; S.micBlocked = false; S.sent = null;
@@ -1287,10 +1466,11 @@ function endCall(finished) {
   clearChips();
   $('sample').hidden = false;
   figStart.hidden = false; figEnd.hidden = true; figMic.hidden = true; sayRow.hidden = true;
+  schedule.hidden=false;
   $('capStart').textContent = 'Call again';
   ($('demoOffer').hidden ? btnStart : $('demoEnquiry')).focus({preventScroll:true});
   setStatus('ended');
-  $('privacyHint').textContent = 'No appointment was booked. ' + voiceNotice;
+  $('privacyHint').textContent = 'No real appointment was booked. ' + voiceNotice;
   if (finished !== true) { setPill('Call ended', ''); }
 }
 
