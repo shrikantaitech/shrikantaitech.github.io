@@ -81,7 +81,10 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 .call:hover{box-shadow:0 7px 40px #7fd3ff73}
 .hang{background:#fe889c;color:#310a1a}
 .dial figcaption{font-size:.81rem;margin-top:6px;color:var(--muted)}
-.tools{gap:18px;font-size:.88rem}
+.tools{gap:8px 14px;font-size:.88rem}
+.voice-volume{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.voice-volume input{width:88px;accent-color:var(--sea2);cursor:pointer}
+.voice-volume output{min-width:4ch;font-variant-numeric:tabular-nums}
 .sound{color:var(--muted);gap:6px;min-height:34px}
 .sound input{width:16px;height:16px;accent-color:var(--gold)}
 .consent{font-size:.84rem;color:#a6adc9;margin:6px auto 0;max-width:57ch;text-wrap:balance}
@@ -319,6 +322,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 
       <div class="tools">
         <label class="sound"><input type="checkbox" id="soundOn" checked> <span id="soundLabel">Sound on</span></label>
+        <label class="voice-volume">Volume <input type="range" id="voiceVolume" min="5" max="100" step="5" value="100"><output id="volumeLevel" for="voiceVolume">100%</output></label>
         <a id="viewTicket" href="#ticket" hidden>View front desk ticket ↓</a>
       </div>
       <p class="consent" id="privacyHint">Use fictional details only. Recent conversation and demo ticket details go to Sarvam or Gemini. Speech may go to Sarvam, Gemini, OpenAI, Grok or your browser’s speech service. Samples keep the mic off.</p>
@@ -408,7 +412,7 @@ h1 span{color:#a3caff;background:linear-gradient(110deg,#8deeff,#9bafff 48%,#e5a
 <script src="./voice-turns.js?v=7"></script>
 <script src="./calendar.js?v=1"></script>
 <script src="./dialogue.js?v=3"></script>
-<script src="./sarvam-call.js?v=10" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
+<script src="./sarvam-call.js?v=11" data-base="https://aditi-llm.shrikantai-dd.workers.dev/sarvam/"
   data-chat-model="sarvam-105b-conversations" data-reply-timeout="8500"
   data-speech-model="bulbul:v4-flash" data-voice-mr="ishita_mr_conversational"
   data-voice-hi="ritu_hi_customer" data-voice-en="simran_en_customer"
@@ -651,6 +655,13 @@ resizeOrb(); syncMotion();
 /* ---------- SPEECH ---------- */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var synth = window.speechSynthesis || null;
+const voiceVolume=$('voiceVolume');
+function playbackLevel(){ return voiceVolume.valueAsNumber/100; }
+voiceVolume.oninput=()=>{
+  $('volumeLevel').textContent=voiceVolume.value+'%';
+  callAudio?.setVolume(playbackLevel());
+  sampleAudio?.setVolume(playbackLevel());
+};
 if (!synth && !window.SarvamCall) {
   soundOn.checked = false;
   soundOn.disabled = true;
@@ -866,6 +877,7 @@ function say(text, next) {
     if (!synth || !soundOn.checked) { finish(); return; }
     setStatus('speaking');
     var u = new SpeechSynthesisUtterance(spokenTime(text)), v = voiceFor(S.lang);
+    u.volume=playbackLevel();
     if (v) u.voice = v;
     u.lang = v ? v.lang : T().code;
     timer = setTimeout(function() {
@@ -877,6 +889,7 @@ function say(text, next) {
   if (!soundOn.checked) { finish(); return; }
   if (!callAudio || callAudio.limited) { localVoice(); return; }
   setStatus('Preparing reply…');
+  callAudio.setVolume(playbackLevel());
   callAudio.speak(spokenTime(text), T().code, function() {
     if (!current()) return;
     setStatus('speaking');
@@ -1387,6 +1400,7 @@ function playSample() {
     if (!patient && soundOn.checked && sampleAudio && !sampleAudio.limited) {
       setStatus('Preparing reply…');
       sampleResume = function() { next(delay); };
+      sampleAudio.setVolume(playbackLevel());
       sampleAudio.speak(spokenTime(line), T().code, function() {
         if (generation === sampleGeneration) setStatus('speaking');
       }, function() { next(350); }).catch(browserLine);
@@ -1403,6 +1417,7 @@ function playSample() {
       if (!synth || !soundOn.checked) { next(delay); return; }
       if (!patient) setStatus('speaking');
       var u = new SpeechSynthesisUtterance(spokenTime(line)), voice = voiceFor(S.lang);
+      u.volume=playbackLevel();
       if (voice && patient) {
         voice = voices.find(function(v){return v !== voice && v.lang === voice.lang;}) || voice;
       }

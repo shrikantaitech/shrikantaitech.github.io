@@ -18,6 +18,7 @@ function setup() {
     close() { this.readyState = 3; }
   }
   class AudioContext {
+    createGain() { return {connect(){},gain:{setTargetAtTime(v){this.value=v;}}}; }
     resume() { return Promise.resolve(); }
     close() { return Promise.resolve(); }
   }
@@ -158,5 +159,33 @@ test('barge-in keeps speech onset and ignores a short noise during playback',()=
   assert.equal(call.player,null);
   assert.ok(call.frames.length>=8);
   assert.equal(sockets.length,1);
+  call.close();
+});
+
+test('quiet replies get louder without clipping, changing silence or amplifying cached audio twice',async()=>{
+  const {call}=setup();
+  const quiet=new Float32Array(24000);
+  for(let i=4800;i<quiet.length;i++)quiet[i]=.025*Math.sin(2*Math.PI*200*i/24000);
+  const right=quiet.slice();
+  right[12000]=-.98;
+  const buffer={sampleRate:24000,length:quiet.length,numberOfChannels:2,getChannelData:i=>[quiet,right][i]};
+  call.ctx.state='running';
+  call.ctx.decodeAudioData=async()=>buffer;
+  call.ctx.createBufferSource=()=>({connect(output){assert.equal(output,call.output);},start(){},stop(){}});
+  let requests=0;
+  call.post=async()=>{requests++;return {audios:['AA==']};};
+  const play=()=>call.speak('test','mr-IN',()=>{},()=>{});
+  await play();
+  assert.equal(quiet.slice(0,4800).every(x=>x===0),true);
+  assert.ok(Math.max(...quiet)>.15);
+  assert.ok(right.every(x=>Math.abs(x)<=.911));
+  assert.ok(right[12000]<-.89);
+  const snapshot=quiet.slice();
+  call.cancelPlayback();
+  await play();
+  assert.equal(requests,1);
+  assert.deepEqual(quiet,snapshot);
+  call.setVolume(.45);
+  assert.equal(call.output.gain.value,.45);
   call.close();
 });

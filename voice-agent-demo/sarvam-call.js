@@ -180,10 +180,59 @@
   }
   root.AditiChat = AditiChat;
 
+  // Work on decoded replies once, before caching. Ignore pauses when measuring
+  // speech and share one gain envelope across channels to keep the mix stable.
+  function levelReply(buffer) {
+    const channels = Array.from({length:buffer.numberOfChannels}, (_,i)=>buffer.getChannelData(i));
+    const block = Math.max(1, Math.round(buffer.sampleRate * .005));
+    const count = Math.ceil(buffer.length / block);
+    const peaks = new Float32Array(count);
+    const power = new Float64Array(count);
+    let loudest = 0;
+    for (const channel of channels) {
+      for (let b=0; b<count; b++) {
+        const start=b*block, end=Math.min(buffer.length,start+block);
+        let sum=0, peak=0;
+        for (let i=start; i<end; i++) {
+          const sample=channel[i];
+          peak=Math.max(peak,Math.abs(sample));
+          sum+=sample*sample;
+        }
+        peaks[b]=Math.max(peaks[b],peak);
+        power[b]=Math.max(power[b],sum/(end-start));
+        loudest=Math.max(loudest,power[b]);
+      }
+    }
+    let total=0, active=0;
+    for (const p of power) {
+      if (p>Math.max(1e-6,loudest*.001)) { total+=p; active++; }
+    }
+    if (!active) return;
+    const boost=Math.min(10,Math.max(1,.22/Math.sqrt(total/active)));
+    // Limit peaks below full scale. Look ahead 10 ms and recover gradually
+    // over roughly 80 ms, avoiding hard clipping on stressed syllables.
+    const gain=new Float64Array(count+1).fill(boost);
+    for(let b=0;b<count;b++){
+      const limit=peaks[b] ? .91/peaks[b] : boost;
+      gain[b]=Math.min(gain[b],limit);
+      gain[b+1]=Math.min(gain[b+1],limit);
+    }
+    for(let b=count-1;b>=0;b--) gain[b]=Math.min(gain[b],gain[b+1]+.4*(boost-gain[b+1]));
+    for(let b=1;b<=count;b++) gain[b]=Math.min(gain[b],gain[b-1]+.06*(boost-gain[b-1]));
+    for(const channel of channels) {
+      for(let i=0;i<channel.length;i++){
+        const b=Math.floor(i/block);
+        channel[i]*=gain[b]+(gain[b+1]-gain[b])*(i%block)/block;
+      }
+    }
+  }
+
   class SarvamCall extends AditiChat {
     constructor() {
       super();
       this.ctx = new AudioEngine();
+      this.output = this.ctx.createGain();
+      this.output.connect(this.ctx.destination);
       this.ctx.resume().catch(() => {});
       this.cache = new Map();
       this.reset();
@@ -314,6 +363,11 @@
       return {retryable:!retry && result.retryable === true, text:String(result.transcript || '').trim(), lang:(result.language_code || '').slice(0,2)};
     }
 
+    setVolume(level) {
+      if (!this.closed && Number.isFinite(level))
+        this.output.gain.setTargetAtTime(Math.min(1,Math.max(0,level)),this.ctx.currentTime,.015);
+    }
+
     async speak(text, lang, started, finished) {
       const key = lang + '|' + text;
       const generation = this.generation = (this.generation || 0) + 1;
@@ -325,13 +379,14 @@
         }));
         const bytes = Uint8Array.from(atob(result.audios[0]), c => c.charCodeAt(0));
         buffer = await this.ctx.decodeAudioData(bytes.buffer);
+        levelReply(buffer);
         if (this.cache.size < 20) this.cache.set(key, buffer);
       }
       if (this.closed || generation !== this.generation) return;
       if (this.ctx.state !== 'running') throw Error('Audio suspended');
       const player = this.player = this.ctx.createBufferSource();
       player.buffer = buffer;
-      player.connect(this.ctx.destination);
+      player.connect(this.output);
       player.onended = () => { if (this.player === player) { this.player = null; finished(); } };
       player.start();
       started();
